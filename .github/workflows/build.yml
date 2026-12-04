@@ -20,8 +20,8 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # The ubuntu runner ships with the Android SDK preinstalled and
+      # ANDROID_HOME already set, so no SDK setup action is needed.
 
       - name: Gradle cache
         uses: actions/cache@v4
@@ -43,8 +43,7 @@ jobs:
 
       - name: Show build output
         if: always()
-        run: |
-          find app/build/outputs -name "*.apk" -exec ls -lh {} \;
+        run: find app/build/outputs -name "*.apk" -exec ls -lh {} \; || true
 
       - name: Upload APKs
         if: always()
@@ -60,8 +59,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          cp app/build/outputs/apk/debug/app-debug.apk INC-CRM-$TAG.apk
-          gh release create "$TAG" INC-CRM-$TAG.apk \
+          cp app/build/outputs/apk/debug/app-debug.apk "INC-CRM-$TAG.apk"
+          gh release create "$TAG" "INC-CRM-$TAG.apk" \
             --title "INC CRM $TAG" \
             --notes "Automatically built from commit ${{ github.sha }}." \
             --latest || true
