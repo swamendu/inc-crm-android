@@ -16,6 +16,14 @@ object Prefs {
         return if (p.contains(KEY_DARK)) p.getBoolean(KEY_DARK, false) else null
     }
 
+    private const val KEY_TABLE = "table_view"
+
+    fun tableView(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_TABLE, true)
+
+    fun setTableView(ctx: Context, table: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_TABLE, table).apply()
+    }
+
     fun setDarkMode(ctx: Context, dark: Boolean?) {
         val e = sp(ctx).edit()
         if (dark == null) e.remove(KEY_DARK) else e.putBoolean(KEY_DARK, dark)

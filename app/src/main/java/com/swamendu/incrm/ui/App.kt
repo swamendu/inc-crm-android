@@ -61,6 +61,7 @@ import com.swamendu.incrm.ImportProgress
 import com.swamendu.incrm.ImportResult
 import com.swamendu.incrm.Importer
 import com.swamendu.incrm.Note
+import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.Store
 import com.swamendu.incrm.Xlsx
@@ -79,6 +80,9 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 
     val customers = mutableStateListOf<Customer>()
     var filter by mutableStateOf(FilterState())
+    var page by mutableStateOf(1)
+    val pageSize = 50
+    var tableView by mutableStateOf(true)
     var tab by mutableStateOf(Tab.HOME)
 
     var detailId by mutableStateOf<String?>(null)
@@ -106,6 +110,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     private val main = Handler(Looper.getMainLooper())
 
     init {
+        tableView = Prefs.tableView(ctx)
         val loaded = Store.load(ctx)
         customers.addAll(loaded.customers)
         canUndoImport = Store.hasSnapshot(ctx)
@@ -489,13 +494,19 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
 
         // full-screen overlays
         if (state.editorOpen) {
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Surface(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+                color = MaterialTheme.colorScheme.background
+            ) {
                 EditorPane(state, state.editorId) { state.editorOpen = false }
             }
         } else {
             val id = state.detailId
             if (id != null) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     DetailPane(
                         state = state,
                         id = id,

@@ -28,7 +28,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,11 +45,13 @@ import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.FollowUp
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.SortKey
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.applyFilter
 import com.swamendu.incrm.followUp
+import kotlinx.coroutines.delay
 
 @Composable
 fun CustomersPane(
@@ -57,6 +61,21 @@ fun CustomersPane(
 ) {
     val ctx = LocalContext.current
     var sortOpen by remember { mutableStateOf(false) }
+
+    // search is debounced: filtering 3,600 rows on every keystroke is what made it stutter
+    var query by remember { mutableStateOf(state.filter.query) }
+    LaunchedEffect(query) {
+        if (query != state.filter.query) {
+            delay(220)
+            state.filter = state.filter.copy(query = query)
+            state.page = 1
+        }
+    }
+
+    // counts are computed once per data change, not per frame
+    val stageCounts = remember(state.customers.size) {
+        Stage.all.associateWith { s -> state.customers.count { it.stage == s } }
+    }
 
     val filtered = remember(
         state.customers.size,
@@ -69,7 +88,17 @@ fun CustomersPane(
         state.customers.toList().applyFilter(state.filter, state.searchIndex)
     }
 
+    val totalPages = if (filtered.isEmpty()) 1 else ((filtered.size - 1) / state.pageSize) + 1
+    val page = state.page.coerceIn(1, totalPages)
+    val start = (page - 1) * state.pageSize
+    val pageItems = filtered.drop(start).take(state.pageSize)
+    val pageValue = remember(state.customers.size, state.filter.query, state.filter.stage, page) {
+        pageItems.sumOf { it.totalSpend }
+    }
+
     Column(Modifier.fillMaxSize()) {
+
+        /* ---- search, filters, view toggle ---- */
         Column(
             Modifier
                 .fillMaxWidth()
@@ -78,8 +107,8 @@ fun CustomersPane(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
-                    value = state.filter.query,
-                    onValueChange = { state.filter = state.filter.copy(query = it) },
+                    value = query,
+                    onValueChange = { query = it },
                     placeholder = { Text("Name, phone, product, bill…", fontSize = 12.sp) },
                     leadingIcon = { Icon(Icons.Filled.Search, null, Modifier.size(17.dp)) },
                     singleLine = true,
@@ -87,6 +116,17 @@ fun CustomersPane(
                     textStyle = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
+                IconButton(onClick = {
+                    state.tableView = !state.tableView
+                    Prefs.setTableView(ctx, state.tableView)
+                }) {
+                    Icon(
+                        if (state.tableView) AppIcons.People else AppIcons.Table,
+                        if (state.tableView) "Card view" else "Table view",
+                        Modifier.size(19.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
                 Box {
                     IconButton(onClick = { sortOpen = true }) {
                         Icon(AppIcons.Sort, "Sort", Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
@@ -105,6 +145,7 @@ fun CustomersPane(
                                 text = { Text(label, fontSize = 12.5.sp) },
                                 onClick = {
                                     state.filter = state.filter.copy(sort = key, asc = asc)
+                                    state.page = 1
                                     sortOpen = false
                                 }
                             )
@@ -119,15 +160,18 @@ fun CustomersPane(
             ) {
                 Chip("All ${state.customers.size}", state.filter.stage == null && !state.filter.dueOnly) {
                     state.filter = state.filter.copy(stage = null, dueOnly = false)
+                    state.page = 1
                 }
                 Chip("Due now", state.filter.dueOnly) {
                     state.filter = state.filter.copy(dueOnly = !state.filter.dueOnly)
+                    state.page = 1
                 }
                 for (s in Stage.all) {
-                    val n = state.customers.count { it.stage == s }
+                    val n = stageCounts[s] ?: 0
                     if (n == 0 && state.filter.stage != s) continue
                     Chip("${s.label} $n", state.filter.stage == s) {
                         state.filter = state.filter.copy(stage = if (state.filter.stage == s) null else s)
+                        state.page = 1
                     }
                 }
             }
@@ -142,40 +186,150 @@ fun CustomersPane(
                     else "Try a different search or clear the filters."
                 )
             }
-        } else {
+            return@Column
+        }
+
+        /* ---- matrix header ---- */
+        if (state.tableView) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "${filtered.size} customers",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "₹" + ValueParser.compact(filtered.sumOf { it.totalSpend }),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Green,
-                    style = Tabular
-                )
+                Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                Text("PHONE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(94.dp))
+                Text("SPEND", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(66.dp))
+                Text("STAGE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
+                Spacer(Modifier.width(30.dp))
             }
+            Hairline()
+        }
 
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                items(filtered, key = { it.id }) { c ->
+        /* ---- rows ---- */
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            items(pageItems, key = { it.id }) { c ->
+                if (state.tableView) {
+                    MatrixRow(c, onClick = { onOpen(c.id) }, onCall = {
+                        val d = Phone.digits(c.phone)
+                        if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
+                    })
+                } else {
                     CustomerRow(c, onClick = { onOpen(c.id) }, onCall = {
                         val d = Phone.digits(c.phone)
                         if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
                     })
-                    Hairline(Modifier.padding(start = 62.dp))
                 }
             }
         }
+
+        /* ---- pagination ---- */
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${start + 1}–${minOf(start + state.pageSize, filtered.size)} of ${filtered.size}",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "page value ₹" + ValueParser.compact(pageValue),
+                    fontSize = 9.5.sp,
+                    color = Green,
+                    style = Tabular
+                )
+            }
+            TextButton(enabled = page > 1, onClick = { state.page = page - 1 }) {
+                Text("Prev", fontSize = 11.5.sp)
+            }
+            Text(
+                "$page / $totalPages",
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                style = Tabular
+            )
+            TextButton(enabled = page < totalPages, onClick = { state.page = page + 1 }) {
+                Text("Next", fontSize = 11.5.sp)
+            }
+        }
+        Hairline()
     }
 }
 
+/* ---------------- matrix row ---------------- */
+@Composable
+private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
+    val due = c.followUp()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable { onClick() }
+            .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                c.name.ifBlank { "Unknown" },
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (due == FollowUp.OVERDUE || due == FollowUp.TODAY) {
+                Text(
+                    if (due == FollowUp.OVERDUE) "overdue" else "due today",
+                    fontSize = 8.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (due == FollowUp.OVERDUE) Red else Indigo
+                )
+            } else if (c.purchaseCount > 1) {
+                Text(
+                    "${c.purchaseCount} purchases",
+                    fontSize = 8.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Text(
+            Phone.pretty(c.phone),
+            fontSize = 10.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(94.dp),
+            maxLines = 1,
+            style = Tabular
+        )
+        Text(
+            "₹" + ValueParser.compact(c.totalSpend),
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = Green,
+            modifier = Modifier.width(66.dp),
+            maxLines = 1,
+            style = Tabular
+        )
+        Box(Modifier.width(72.dp)) { StagePill(c.stage) }
+        Box(
+            Modifier
+                .size(28.dp)
+                .background(Indigo.copy(alpha = 0.07f), RoundedCornerShape(7.dp))
+                .clickable { onCall() },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Call, "Call", Modifier.size(13.dp), tint = Indigo)
+        }
+    }
+    Hairline()
+}
+
+/* ---------------- card row ---------------- */
 @Composable
 private fun CustomerRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
     val due = c.followUp()
@@ -226,12 +380,8 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StagePill(c.stage)
                 Spacer(Modifier.width(4.dp))
-                Text(
-                    "${c.purchaseCount}",
-                    fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = Tabular
-                )
+                Text("${c.purchaseCount}", fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = Tabular)
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -245,4 +395,5 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
             Icon(Icons.Filled.Call, "Call", Modifier.size(14.dp), tint = Indigo)
         }
     }
+    Hairline(Modifier.padding(start = 60.dp))
 }
