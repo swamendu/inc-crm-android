@@ -146,6 +146,21 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         persist()
     }
 
+    fun setFollowUp(id: String, date: String) {
+        val c = byId(id) ?: return
+        c.followUpDate = date
+        c.log(if (date.isBlank()) "Follow-up cleared" else "Follow-up set for $date")
+        persist()
+    }
+
+    fun logCall(id: String) {
+        val c = byId(id) ?: return
+        c.lastContactedAt = System.currentTimeMillis()
+        if (c.stage == Stage.NEW) c.stage = Stage.CONTACTED
+        c.log("Called today")
+        persist()
+    }
+
     fun addNote(id: String, text: String) {
         val c = byId(id) ?: return
         if (text.isBlank()) return
@@ -271,7 +286,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 /*  Root                                                               */
 /* ------------------------------------------------------------------ */
 @Composable
-fun CrmApp() {
+fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = remember { CrmState(ctx, scope) }
@@ -412,9 +427,9 @@ fun CrmApp() {
 
             Box(Modifier.weight(1f)) {
                 when (state.tab) {
-                    Tab.HOME -> DashboardPane(
+                    Tab.HOME -> HomePane(
                         state = state,
-                        onOpenCustomer = { state.detailId = it },
+                        onOpen = { state.detailId = it },
                         onGoCustomers = { state.tab = Tab.CUSTOMERS },
                         onImport = { state.tab = Tab.IMPORT }
                     )
@@ -439,8 +454,10 @@ fun CrmApp() {
                         },
                         onOpenCustomer = { state.detailId = it }
                     )
-                    Tab.MORE -> MorePane(
+                    Tab.MORE -> SettingsPane(
                         state = state,
+                        dark = dark,
+                        onDarkChange = onDarkChange,
                         onExport = { showExport = true },
                         onBackup = {
                             backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
@@ -529,7 +546,7 @@ private fun AppBar(
     onReset: () -> Unit
 ) {
     val title = when (tab) {
-        Tab.HOME -> "Dashboard"
+        Tab.HOME -> "Today"
         Tab.CUSTOMERS -> "Customers"
         Tab.IMPORT -> "Import"
         Tab.MORE -> "Settings"
@@ -606,7 +623,7 @@ private fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
             Item(Tab.HOME, "Home", AppIcons.Home),
             Item(Tab.CUSTOMERS, "Customers", AppIcons.People),
             Item(Tab.IMPORT, "Import", AppIcons.Upload),
-            Item(Tab.MORE, "More", AppIcons.Settings)
+            Item(Tab.MORE, "Settings", AppIcons.Settings)
         )
         for (item in items) {
             NavigationBarItem(

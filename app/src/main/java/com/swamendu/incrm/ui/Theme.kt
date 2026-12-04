@@ -1,6 +1,7 @@
 package com.swamendu.incrm.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -13,85 +14,94 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/* ---------------- brand ---------------- */
-val BrandBlue = Color(0xFF1E3A8A)      // deep navy, app chrome
-val BrandBlueMid = Color(0xFF2563EB)   // interactive
-val BrandBlueSoft = Color(0xFFEFF6FF)
-val BrandTeal = Color(0xFF0F766E)
-val BrandAmber = Color(0xFFB45309)
-val BrandRed = Color(0xFFB91C1C)
-val BrandGreen = Color(0xFF15803D)
+/* ---------------- indigo, hairline, data-dense ---------------- */
+val Indigo = Color(0xFF4338CA)
+val IndigoDeep = Color(0xFF312E81)
+val IndigoSoft = Color(0xFFEEF0FF)
+val Ink = Color(0xFF10131C)
+val InkMuted = Color(0xFF6B7280)
+val Hairline = Color(0xFFE8EAF0)
+val Canvas = Color(0xFFF7F8FA)
+val Paper = Color(0xFFFFFFFF)
 
-val CanvasLight = Color(0xFFF6F7F9)
-val SurfaceLight = Color(0xFFFFFFFF)
-val LineLight = Color(0xFFE6E9EF)
-val InkStrong = Color(0xFF0F172A)
-val InkBody = Color(0xFF334155)
-val InkMuted = Color(0xFF64748B)
+val DarkCanvas = Color(0xFF0A0D16)
+val DarkPaper = Color(0xFF131826)
+val DarkHairline = Color(0xFF232A3B)
+val DarkInk = Color(0xFFE9ECF4)
+val DarkMuted = Color(0xFF8A94A6)
 
-private val LightScheme = lightColorScheme(
-    primary = BrandBlueMid,
+val Green = Color(0xFF15803D)
+val Amber = Color(0xFFB45309)
+val Red = Color(0xFFB91C1C)
+val Teal = Color(0xFF0F766E)
+
+private val Light = lightColorScheme(
+    primary = Indigo,
     onPrimary = Color.White,
-    primaryContainer = BrandBlueSoft,
-    onPrimaryContainer = BrandBlue,
-    secondary = BrandTeal,
+    primaryContainer = IndigoSoft,
+    onPrimaryContainer = IndigoDeep,
+    secondary = Teal,
     onSecondary = Color.White,
-    background = CanvasLight,
-    onBackground = InkStrong,
-    surface = SurfaceLight,
-    onSurface = InkStrong,
-    surfaceVariant = Color(0xFFF1F5F9),
+    background = Canvas,
+    onBackground = Ink,
+    surface = Paper,
+    onSurface = Ink,
+    surfaceVariant = Color(0xFFF1F3F8),
     onSurfaceVariant = InkMuted,
-    outline = LineLight,
-    outlineVariant = Color(0xFFEEF1F6),
+    outline = Hairline,
+    outlineVariant = Color(0xFFF0F2F6),
     error = Color(0xFFDC2626)
 )
 
-private val DarkScheme = darkColorScheme(
-    primary = Color(0xFF7FA6FF),
-    onPrimary = Color(0xFF0B1220),
-    primaryContainer = Color(0xFF1E3A8A),
-    onPrimaryContainer = Color(0xFFDBEAFE),
+private val Dark = darkColorScheme(
+    primary = Color(0xFF9BA6FF),
+    onPrimary = Color(0xFF0B1020),
+    primaryContainer = Color(0xFF272A6B),
+    onPrimaryContainer = Color(0xFFE0E3FF),
     secondary = Color(0xFF5EEAD4),
     onSecondary = Color(0xFF04211D),
-    background = Color(0xFF0B1220),
-    onBackground = Color(0xFFE8EDF6),
-    surface = Color(0xFF141C2B),
-    onSurface = Color(0xFFE8EDF6),
-    surfaceVariant = Color(0xFF1E2839),
-    onSurfaceVariant = Color(0xFFA7B4C9),
-    outline = Color(0xFF2A3648),
-    outlineVariant = Color(0xFF1E2839),
+    background = DarkCanvas,
+    onBackground = DarkInk,
+    surface = DarkPaper,
+    onSurface = DarkInk,
+    surfaceVariant = Color(0xFF1B2233),
+    onSurfaceVariant = DarkMuted,
+    outline = DarkHairline,
+    outlineVariant = Color(0xFF1A2131),
     error = Color(0xFFFCA5A5)
 )
 
-private val AppTypography = Typography(
-    displaySmall = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontSize = 14.5.sp),
-    bodyMedium = TextStyle(fontSize = 13.sp),
-    bodySmall = TextStyle(fontSize = 11.5.sp),
-    labelLarge = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+private val Type = Typography(
+    displaySmall = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+    titleLarge = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontSize = 14.sp),
+    bodyMedium = TextStyle(fontSize = 12.5.sp),
+    bodySmall = TextStyle(fontSize = 11.sp),
+    labelLarge = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+    labelMedium = TextStyle(fontSize = 10.5.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp)
 )
 
-private val AppShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(9.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(13.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
+private val Shape = Shapes(
+    extraSmall = RoundedCornerShape(5.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(11.dp),
+    large = RoundedCornerShape(15.dp),
+    extraLarge = RoundedCornerShape(20.dp)
 )
 
 @Composable
-fun IncCrmTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun IncCrmTheme(
+    dark: Boolean? = null,
+    content: @Composable () -> Unit
+) {
+    val isDark = dark ?: isSystemInDarkTheme()
     MaterialTheme(
-        colorScheme = if (dark) DarkScheme else LightScheme,
-        typography = AppTypography,
-        shapes = AppShapes,
+        colorScheme = if (isDark) Dark else Light,
+        typography = Type,
+        shapes = Shape,
         content = content
     )
 }

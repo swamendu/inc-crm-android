@@ -94,6 +94,8 @@ object Store {
         o.put("sumAssured", c.sumAssured)
         o.put("renewalDate", c.renewalDate)
         o.put("manualValue", c.manualValue)
+        o.put("followUpDate", c.followUpDate)
+        o.put("lastContactedAt", c.lastContactedAt)
         o.put("batchId", c.batchId)
         o.put("createdAt", c.createdAt)
         o.put("updatedAt", c.updatedAt)
@@ -174,6 +176,8 @@ object Store {
             renewalDate = o.optString("renewalDate"),
             // older files stored the whole purchase figure here
             manualValue = o.optString("manualValue").ifBlank { o.optString("value") },
+            followUpDate = o.optString("followUpDate"),
+            lastContactedAt = o.optLong("lastContactedAt", 0L),
             batchId = o.optString("batchId"),
             createdAt = if (o.has("createdAt")) o.optLong("createdAt") else now,
             updatedAt = if (o.has("updatedAt")) o.optLong("updatedAt") else now

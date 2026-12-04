@@ -59,6 +59,7 @@ fun EditorPane(
     var stage by remember { mutableStateOf(existing?.stage ?: Stage.NEW) }
     var source by remember { mutableStateOf(existing?.source ?: "") }
     var manualValue by remember { mutableStateOf(existing?.manualValue ?: "") }
+    var followUp by remember { mutableStateOf(existing?.followUpDate ?: "") }
     var policyNo by remember { mutableStateOf(existing?.policyNo ?: "") }
     var insurer by remember { mutableStateOf(existing?.insurer ?: "") }
     var policyProduct by remember { mutableStateOf(existing?.policyProduct ?: "") }
@@ -77,6 +78,7 @@ fun EditorPane(
         c.stage = stage
         c.source = source.trim()
         c.manualValue = manualValue.trim()
+        c.followUpDate = followUp.trim()
         c.policyNo = policyNo.trim()
         c.insurer = insurer.trim()
         c.policyProduct = policyProduct.trim()
@@ -172,6 +174,15 @@ fun EditorPane(
                     Text("Stage", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(10.dp))
                     StageSelector(stage, onSelect = { stage = it })
+                }
+                Spacer(Modifier.height(8.dp))
+                Field("Next follow-up (dd/mm/yyyy)", followUp, KeyboardType.Number) { followUp = it }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((label, days) in listOf("Today" to 0, "+3d" to 3, "+1w" to 7, "+1m" to 30)) {
+                        Chip(label, false) {
+                            followUp = Dates.formatDay(System.currentTimeMillis() + days * 86_400_000L)
+                        }
+                    }
                 }
             }
 

@@ -86,6 +86,8 @@ data class Customer(
     var sumAssured: String = "",
     var renewalDate: String = "",
     var manualValue: String = "",
+    var followUpDate: String = "",
+    var lastContactedAt: Long = 0L,
     var batchId: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     var updatedAt: Long = System.currentTimeMillis(),
@@ -307,12 +309,33 @@ object Dates {
 /* ------------------------------------------------------------------
  *  Filtering / sorting
  * ------------------------------------------------------------------ */
-enum class SortKey { NONE, NAME, SPEND, RECENT, PURCHASES }
+enum class SortKey { NONE, NAME, SPEND, RECENT, PURCHASES, FOLLOWUP }
+
+enum class FollowUp(val label: String) {
+    OVERDUE("Overdue"),
+    TODAY("Today"),
+    UPCOMING("Upcoming"),
+    NONE("Not scheduled")
+}
+
+/** Where a customer sits in the calling queue. */
+fun Customer.followUp(): FollowUp {
+    val t = Dates.parseDay(followUpDate) ?: return FollowUp.NONE
+    val days = Dates.daysUntil(t)
+    return when {
+        days < 0 -> FollowUp.OVERDUE
+        days == 0L -> FollowUp.TODAY
+        else -> FollowUp.UPCOMING
+    }
+}
+
+fun Customer.isDueToday(): Boolean = followUp() == FollowUp.TODAY || followUp() == FollowUp.OVERDUE
 
 data class FilterState(
     var query: String = "",
     var stage: Stage? = null,
     var minSpend: Double? = null,
+    var dueOnly: Boolean = false,
     var sort: SortKey = SortKey.SPEND,
     var asc: Boolean = false
 )
@@ -323,7 +346,8 @@ fun List<Customer>.applyFilter(f: FilterState, searchIndex: Map<String, String>?
         val okQuery = q.isEmpty() || (searchIndex?.get(c.id) ?: c.searchText()).contains(q)
         val okStage = f.stage == null || c.stage == f.stage
         val okMin = f.minSpend == null || c.totalSpend >= f.minSpend!!
-        okQuery && okStage && okMin
+        val okDue = !f.dueOnly || c.isDueToday()
+        okQuery && okStage && okMin && okDue
     }
     out = when (f.sort) {
         SortKey.NONE -> out
@@ -331,6 +355,7 @@ fun List<Customer>.applyFilter(f: FilterState, searchIndex: Map<String, String>?
         SortKey.SPEND -> out.sortedBy { it.totalSpend }
         SortKey.RECENT -> out.sortedBy { it.lastPurchase?.dateMillis ?: it.createdAt }
         SortKey.PURCHASES -> out.sortedBy { it.purchaseCount }
+        SortKey.FOLLOWUP -> out.sortedBy { Dates.parseDay(it.followUpDate) ?: Long.MAX_VALUE }
     }
     return if (f.sort != SortKey.NONE && !f.asc) out.reversed() else out
 }
@@ -344,7 +369,10 @@ data class Totals(
     val purchases: Int,
     val sold: Int,
     val followUps: Int,
-    val avgSpend: Double
+    val avgSpend: Double,
+    val dueToday: Int = 0,
+    val overdue: Int = 0,
+    val untouched: Int = 0
 )
 
 fun List<Customer>.totals(): Totals {
@@ -352,11 +380,20 @@ fun List<Customer>.totals(): Totals {
     var purchases = 0
     var sold = 0
     var follow = 0
+    var due = 0
+    var overdue = 0
+    var untouched = 0
     for (c in this) {
         spend += c.totalSpend
         purchases += c.purchaseCount
         if (c.stage == Stage.SOLD) sold++
         if (c.stage == Stage.FOLLOW_UP || c.stage == Stage.INTERESTED) follow++
+        when (c.followUp()) {
+            FollowUp.TODAY -> due++
+            FollowUp.OVERDUE -> overdue++
+            else -> {}
+        }
+        if (c.stage == Stage.NEW && c.notes.isEmpty() && c.lastContactedAt == 0L) untouched++
     }
     return Totals(
         customers = size,
@@ -364,7 +401,10 @@ fun List<Customer>.totals(): Totals {
         purchases = purchases,
         sold = sold,
         followUps = follow,
-        avgSpend = if (isEmpty()) 0.0 else spend / size
+        avgSpend = if (isEmpty()) 0.0 else spend / size,
+        dueToday = due,
+        overdue = overdue,
+        untouched = untouched
     )
 }
 

@@ -34,7 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,14 +56,16 @@ fun openUrl(ctx: Context, url: String) {
 
 fun Modifier.clickableText(onClick: () -> Unit): Modifier = this.clickable { onClick() }
 
-/* ---------------- stage colours ---------------- */
+/** Tabular figures so money columns line up when scanning a list. */
+val Tabular = TextStyle(fontFeatureSettings = "tnum")
+
 fun stageColors(stage: Stage): Pair<Color, Color> = when (stage) {
-    Stage.NEW -> Color(0xFFEEF2F7) to Color(0xFF334155)
-    Stage.CONTACTED -> Color(0xFFE0F2FE) to Color(0xFF075985)
-    Stage.INTERESTED -> Color(0xFFFEF3C7) to Color(0xFF92400E)
-    Stage.FOLLOW_UP -> Color(0xFFEDE9FE) to Color(0xFF5B21B6)
-    Stage.SOLD -> Color(0xFFDCFCE7) to Color(0xFF166534)
-    Stage.LOST -> Color(0xFFF1F5F9) to Color(0xFF64748B)
+    Stage.NEW -> Color(0xFFEFF1F6) to Color(0xFF3F4657)
+    Stage.CONTACTED -> Color(0xFFE3EEFE) to Color(0xFF1D4ED8)
+    Stage.INTERESTED -> Color(0xFFFDF0DC) to Color(0xFF92400E)
+    Stage.FOLLOW_UP -> Color(0xFFEEEBFF) to Color(0xFF4C1D95)
+    Stage.SOLD -> Color(0xFFDFF6E7) to Color(0xFF166534)
+    Stage.LOST -> Color(0xFFF2F3F6) to Color(0xFF6B7280)
 }
 
 @Composable
@@ -69,35 +73,31 @@ fun StagePill(stage: Stage, modifier: Modifier = Modifier) {
     val (bg, fg) = stageColors(stage)
     Box(
         modifier = modifier
-            .background(bg, RoundedCornerShape(999.dp))
-            .padding(horizontal = 9.dp, vertical = 3.dp)
+            .background(bg, RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
-        Text(stage.label, color = fg, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(stage.label, color = fg, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
 @Composable
-fun StageSelector(
-    current: Stage,
-    onSelect: (Stage) -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun StageSelector(current: Stage, onSelect: (Stage) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     val (bg, fg) = stageColors(current)
     Box(modifier) {
         Surface(
-            shape = RoundedCornerShape(999.dp),
+            shape = RoundedCornerShape(6.dp),
             color = bg,
-            border = BorderStroke(1.dp, fg.copy(alpha = 0.25f)),
+            border = BorderStroke(1.dp, fg.copy(alpha = 0.18f)),
             modifier = Modifier.clickable { open = true }
         ) {
             Row(
-                modifier = Modifier.padding(start = 11.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = 9.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(current.label, color = fg, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(3.dp))
-                Text("▾", color = fg, fontSize = 9.sp)
+                Text(current.label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(4.dp))
+                Text("▾", color = fg, fontSize = 8.sp)
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -105,9 +105,9 @@ fun StageSelector(
                 DropdownMenuItem(
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(8.dp).background(stageColors(s).first, CircleShape))
+                            Box(Modifier.size(7.dp).background(stageColors(s).second.copy(alpha = 0.7f), CircleShape))
                             Spacer(Modifier.width(9.dp))
-                            Text(s.label, fontSize = 13.sp)
+                            Text(s.label, fontSize = 12.5.sp)
                         }
                     },
                     onClick = {
@@ -120,7 +120,35 @@ fun StageSelector(
     }
 }
 
-/* ---------------- cards ---------------- */
+/** Uppercase micro-heading used above every block. */
+@Composable
+fun SectionLabel(text: String, trailing: (@Composable () -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text.uppercase(),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        trailing?.invoke()
+    }
+}
+
+@Composable
+fun Hairline(modifier: Modifier = Modifier) {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outline,
+        thickness = 1.dp,
+        modifier = modifier
+    )
+}
+
+/** Compact statistic cell, separated by hairlines rather than card borders. */
 @Composable
 fun KpiCard(
     label: String,
@@ -129,48 +157,39 @@ fun KpiCard(
     accent: Color = MaterialTheme.colorScheme.primary,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = modifier
-    ) {
-        Column(Modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).background(accent, CircleShape))
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    label.uppercase(),
-                    fontSize = 9.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.height(5.dp))
+    Column(modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
+        Text(
+            label.uppercase(),
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.8.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            value,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = Tabular
+        )
+        if (sub != null) {
             Text(
-                value,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                color = accent,
+                sub,
+                fontSize = 9.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (sub != null) {
-                Text(
-                    sub,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }
 
+/** White block on the canvas, no shadow, hairline border only. */
 @Composable
 fun SectionCard(
     title: String? = null,
@@ -178,30 +197,30 @@ fun SectionCard(
     content: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(11.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(13.dp)) {
+        Column {
             if (title != null) {
                 Row(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth().padding(start = 13.dp, end = 8.dp, top = 11.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         title.uppercase(),
-                        fontSize = 10.sp,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.7.sp,
+                        letterSpacing = 0.9.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     trailing?.invoke()
                 }
-                Spacer(Modifier.height(9.dp))
+                Hairline()
             }
-            content()
+            Column(Modifier.padding(13.dp)) { content() }
         }
     }
 }
@@ -209,17 +228,17 @@ fun SectionCard(
 @Composable
 fun KeyValue(label: String, value: String, emphasise: Boolean = false) {
     if (value.isBlank()) return
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.5.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(
             label,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(98.dp)
+            modifier = Modifier.width(92.dp)
         )
         Text(
             value,
-            fontSize = 12.5.sp,
-            fontWeight = if (emphasise) FontWeight.Bold else FontWeight.Normal,
+            fontSize = 12.sp,
+            fontWeight = if (emphasise) FontWeight.SemiBold else FontWeight.Normal,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )
@@ -236,10 +255,10 @@ fun ActionIcon(
 ) {
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(34.dp)
             .background(
-                if (enabled) tint.copy(alpha = 0.09f) else Color.Transparent,
-                RoundedCornerShape(10.dp)
+                if (enabled) tint.copy(alpha = 0.07f) else Color.Transparent,
+                RoundedCornerShape(8.dp)
             )
             .clickable(enabled = enabled) { onClick() },
         contentAlignment = Alignment.Center
@@ -248,7 +267,7 @@ fun ActionIcon(
             imageVector = icon,
             contentDescription = description,
             tint = if (enabled) tint else tint.copy(alpha = 0.3f),
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(17.dp)
         )
     }
 }
@@ -256,27 +275,28 @@ fun ActionIcon(
 @Composable
 fun EmptyState(title: String, subtitle: String, action: (@Composable () -> Unit)? = null) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 44.dp, horizontal = 26.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(54.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            Modifier.size(46.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 AppIcons.Shield,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(26.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(10.dp))
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+        Spacer(Modifier.height(3.dp))
         Text(
             subtitle,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
         if (action != null) {
             Spacer(Modifier.height(12.dp))
@@ -288,7 +308,7 @@ fun EmptyState(title: String, subtitle: String, action: (@Composable () -> Unit)
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
-        shape = RoundedCornerShape(999.dp),
+        shape = RoundedCornerShape(6.dp),
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
@@ -298,33 +318,31 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             text,
-            fontSize = 11.5.sp,
+            fontSize = 10.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
             maxLines = 1
         )
     }
 }
 
 @Composable
-fun MonoBadge(text: String, tint: Color = MaterialTheme.colorScheme.primary) {
+fun MonoBadge(text: String, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Box(
         Modifier
-            .background(tint.copy(alpha = 0.08f), RoundedCornerShape(999.dp))
-            .border(1.dp, tint.copy(alpha = 0.18f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .background(tint.copy(alpha = 0.07f), RoundedCornerShape(4.dp))
+            .padding(horizontal = 5.dp, vertical = 1.5.dp)
     ) {
-        Text(text, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1)
+        Text(text, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, color = tint, maxLines = 1, style = Tabular)
     }
 }
 
-/** Round initials avatar. */
 @Composable
-fun Avatar(name: String, seed: Int, size: Int = 40) {
+fun Avatar(name: String, seed: Int, size: Int = 36) {
     val palette = listOf(
-        Color(0xFF1E40AF), Color(0xFF0F766E), Color(0xFF7C2D12),
-        Color(0xFF6D28D9), Color(0xFFBE123C), Color(0xFF0369A1)
+        Color(0xFF4338CA), Color(0xFF0F766E), Color(0xFF9A3412),
+        Color(0xFF6D28D9), Color(0xFF9F1239), Color(0xFF0369A1)
     )
     val bg = palette[Math.abs(seed) % palette.size]
     val initials = name.trim().split(" ")
@@ -334,14 +352,12 @@ fun Avatar(name: String, seed: Int, size: Int = 40) {
         .joinToString("")
         .ifBlank { "?" }
     Box(
-        Modifier.size(size.dp).background(bg.copy(alpha = 0.12f), CircleShape),
+        Modifier.size(size.dp).background(bg.copy(alpha = 0.10f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Text(initials, color = bg, fontSize = (size / 2.6).sp, fontWeight = FontWeight.Bold)
+        Text(initials, color = bg, fontSize = (size / 2.9).sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-fun DividerLine() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-}
+fun DividerLine() = Hairline()

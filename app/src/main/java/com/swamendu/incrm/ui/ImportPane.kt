@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.ImportField
+import com.swamendu.incrm.Phone
 import com.swamendu.incrm.ValueParser
 
 private val MAPPED_FIELDS = listOf(
@@ -294,6 +295,16 @@ private fun MappingImport(state: CrmState) {
 
         Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
             Column(Modifier.padding(12.dp)) {
+                val preview = remember(rows, state.importMapping) { previewOf(rows, state.importMapping) }
+                Text(
+                    "${ValueParser.format(preview.first.toDouble())} customers · " +
+                        "${ValueParser.format(rows.size.toDouble())} purchases · ₹" +
+                        ValueParser.format(preview.second),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(8.dp))
                 val hasPhone = state.importMapping.containsKey(ImportField.PHONE)
                 if (!hasPhone) {
                     Text(
@@ -313,6 +324,22 @@ private fun MappingImport(state: CrmState) {
             }
         }
     }
+}
+
+/** Cheap dry-run: how many distinct numbers, and the total value, without touching data. */
+private fun previewOf(rows: List<List<String>>, mapping: Map<ImportField, Int>): Pair<Int, Double> {
+    val phoneIdx = mapping[ImportField.PHONE]
+    val amountIdx = mapping[ImportField.AMOUNT]
+    val qtyIdx = mapping[ImportField.QTY]
+    val phones = HashSet<String>()
+    var total = 0.0
+    for (r in rows) {
+        val p = phoneIdx?.let { r.getOrNull(it) }?.let { Phone.normalise(it) } ?: ""
+        if (p.length >= 7) phones.add(p)
+        val qty = qtyIdx?.let { r.getOrNull(it) }?.toDoubleOrNull()?.takeIf { q -> q > 0 } ?: 1.0
+        total += ValueParser.partAmount(amountIdx?.let { r.getOrNull(it) } ?: "") * qty
+    }
+    return phones.size to total
 }
 
 @Composable

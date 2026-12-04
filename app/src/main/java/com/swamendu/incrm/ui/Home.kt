@@ -1,0 +1,438 @@
+package com.swamendu.incrm.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.swamendu.incrm.Customer
+import com.swamendu.incrm.Dates
+import com.swamendu.incrm.FollowUp
+import com.swamendu.incrm.Phone
+import com.swamendu.incrm.Stage
+import com.swamendu.incrm.ValueParser
+import com.swamendu.incrm.followUp
+import com.swamendu.incrm.totals
+import java.util.Calendar
+import java.util.Locale
+
+@Composable
+fun HomePane(
+    state: CrmState,
+    onOpen: (String) -> Unit,
+    onGoCustomers: () -> Unit,
+    onImport: () -> Unit
+) {
+    var segment by remember { mutableStateOf(0) }
+
+    Column(Modifier.fillMaxSize()) {
+        Segmented(
+            options = listOf("Today", "Insights"),
+            selected = segment,
+            onSelect = { segment = it }
+        )
+        if (segment == 0) {
+            TodaySection(state, onOpen, onGoCustomers, onImport)
+        } else {
+            InsightsSection(state, onOpen)
+        }
+    }
+}
+
+@Composable
+private fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp))
+                .padding(3.dp)
+        ) {
+            options.forEachIndexed { i, label ->
+                val active = i == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .background(
+                            if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
+                            RoundedCornerShape(6.dp)
+                        )
+                        .clickable { onSelect(i) }
+                        .padding(vertical = 7.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+    Hairline()
+}
+
+/* ------------------------------------------------------------------ */
+/*  TODAY — the calling queue                                          */
+/* ------------------------------------------------------------------ */
+@Composable
+private fun TodaySection(
+    state: CrmState,
+    onOpen: (String) -> Unit,
+    onGoCustomers: () -> Unit,
+    onImport: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val all = state.customers.toList()
+    val t = all.totals()
+
+    if (all.isEmpty()) {
+        Box(Modifier.fillMaxSize()) {
+            EmptyState(
+                "Your list is empty",
+                "Import the outlet's sales sheet — every bill is grouped by mobile number into one customer."
+            ) {
+                Button(onClick = onImport) { Text("Import Excel", fontSize = 12.5.sp) }
+            }
+        }
+        return
+    }
+
+    val overdue = all.filter { it.followUp() == FollowUp.OVERDUE }.sortedBy { it.followUpDate }
+    val today = all.filter { it.followUp() == FollowUp.TODAY }
+    val untouched = all
+        .filter { it.stage == Stage.NEW && it.notes.isEmpty() && it.lastContactedAt == 0L }
+        .sortedByDescending { it.totalSpend }
+        .take(8)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                KpiCard("Due today", t.dueToday.toString(), "calls", Indigo, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
+                KpiCard("Overdue", t.overdue.toString(), "follow-ups", Red, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
+                KpiCard("Untouched", t.untouched.toString(), "new leads", Amber, Modifier.weight(1f))
+            }
+            Hairline()
+        }
+
+        if (overdue.isEmpty() && today.isEmpty()) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "No calls scheduled. Set a follow-up date on a customer to build your queue.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Hairline()
+            }
+        }
+
+        if (overdue.isNotEmpty()) {
+            item { SectionLabel("Overdue · ${overdue.size}") }
+            items(overdue.take(20), key = { "o" + it.id }) { c ->
+                QueueRow(c, onOpen, ctx, overdue = true)
+            }
+            item { Hairline() }
+        }
+
+        if (today.isNotEmpty()) {
+            item { SectionLabel("Due today · ${today.size}") }
+            items(today.take(20), key = { "t" + it.id }) { c ->
+                QueueRow(c, onOpen, ctx, overdue = false)
+            }
+            item { Hairline() }
+        }
+
+        if (untouched.isNotEmpty()) {
+            item {
+                SectionLabel("New leads, never contacted") {
+                    TextButton(onClick = onGoCustomers) { Text("View all", fontSize = 10.5.sp) }
+                }
+            }
+            items(untouched, key = { "u" + it.id }) { c ->
+                QueueRow(c, onOpen, ctx, overdue = false)
+            }
+            item { Hairline() }
+        }
+
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(onClick = onImport, modifier = Modifier.weight(1f)) {
+                    Icon(AppIcons.Upload, null, Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Import", fontSize = 12.sp)
+                }
+                Button(
+                    onClick = onGoCustomers,
+                    modifier = Modifier.weight(1f),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Text("All customers", fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QueueRow(c: Customer, onOpen: (String) -> Unit, ctx: android.content.Context, overdue: Boolean) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable { onOpen(c.id) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(c.name.ifBlank { "?" }, c.id.hashCode(), 34)
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                c.name.ifBlank { "Unknown" },
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    Phone.pretty(c.phone),
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (c.followUpDate.isNotBlank()) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        c.followUpDate,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (overdue) Red else Indigo
+                    )
+                }
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                "₹" + ValueParser.compact(c.totalSpend),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = Green,
+                style = Tabular
+            )
+            Spacer(Modifier.height(2.dp))
+            StagePill(c.stage)
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .size(32.dp)
+                .background(Indigo.copy(alpha = 0.07f), RoundedCornerShape(8.dp))
+                .clickable {
+                    val d = Phone.digits(c.phone)
+                    if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.Call, "Call", Modifier.size(15.dp), tint = Indigo)
+        }
+    }
+    Hairline(Modifier.padding(start = 61.dp))
+}
+
+/* ------------------------------------------------------------------ */
+/*  INSIGHTS                                                           */
+/* ------------------------------------------------------------------ */
+@Composable
+private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
+    val all = state.customers.toList()
+    val t = all.totals()
+
+    // monthly purchase value
+    val months = remember(state.customers.size) { monthlyTotals(all) }
+
+    // spend bands
+    val bands = remember(state.customers.size) {
+        val edges = listOf(0.0, 10_000.0, 25_000.0, 50_000.0, 100_000.0, 300_000.0)
+        val labels = listOf("<10k", "10-25k", "25-50k", "50k-1L", "1-3L", "3L+")
+        val counts = IntArray(6)
+        for (c in all) {
+            val v = c.totalSpend
+            var idx = edges.indexOfLast { v >= it }
+            if (v >= 300_000) idx = 5
+            if (idx < 0) idx = 0
+            counts[idx.coerceIn(0, 5)]++
+        }
+        labels.zip(counts.toList())
+    }
+
+    val funnelRows = Stage.all.map { s ->
+        val group = all.filter { it.stage == s }
+        Triple(s.label, group.size, group.sumOf { it.totalSpend })
+    }
+
+    val top = all.sortedByDescending { it.totalSpend }.take(5)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp)
+    ) {
+        item {
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                KpiCard("Customers", ValueParser.format(t.customers.toDouble()), "${t.purchases} bills", Indigo, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
+                KpiCard("Total spend", "₹" + ValueParser.compact(t.spend), "all time", Green, Modifier.weight(1f))
+            }
+            Hairline()
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                KpiCard("Average", "₹" + ValueParser.compact(t.avgSpend), "per customer", Teal, Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
+                KpiCard("Policies", t.sold.toString(), "sold", Amber, Modifier.weight(1f))
+            }
+            Hairline()
+        }
+
+        item {
+            SectionLabel("Purchase value by month")
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                if (months.isEmpty()) {
+                    Text("No dated purchases yet.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    TrendChart(months)
+                }
+            }
+            Hairline()
+        }
+
+        item {
+            SectionLabel("Customers by lifetime spend")
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Histogram(bands)
+            }
+            Hairline()
+        }
+
+        item {
+            SectionLabel("Pipeline")
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                StageFunnel(funnelRows, t.customers)
+            }
+            Hairline()
+        }
+
+        item { SectionLabel("Top customers by spend") }
+        items(top, key = { it.id }) { c ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface)
+                    .clickable { onOpen(c.id) }
+                    .padding(horizontal = 16.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Avatar(c.name.ifBlank { "?" }, c.id.hashCode(), 30)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        c.name.ifBlank { "Unknown" },
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${c.purchaseCount} purchase" + if (c.purchaseCount == 1) "" else "s",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    "₹" + ValueParser.compact(c.totalSpend),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Green,
+                    style = Tabular
+                )
+            }
+            Hairline(Modifier.padding(start = 56.dp))
+        }
+    }
+}
+
+private fun monthlyTotals(all: List<Customer>): List<TrendPoint> {
+    val cal = Calendar.getInstance()
+    val byMonth = LinkedHashMap<String, Double>()
+    for (c in all) {
+        for (p in c.purchases) {
+            val ms = p.dateMillis ?: continue
+            cal.timeInMillis = ms
+            val key = String.format(
+                Locale.ROOT, "%04d-%02d",
+                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
+            )
+            byMonth[key] = (byMonth[key] ?: 0.0) + p.amount
+        }
+    }
+    if (byMonth.isEmpty()) return emptyList()
+    val keys = byMonth.keys.sorted()
+    val names = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    return keys.takeLast(8).map { k ->
+        val month = k.substring(5).toIntOrNull() ?: 1
+        TrendPoint(names[(month - 1).coerceIn(0, 11)], byMonth[k] ?: 0.0)
+    }
+}

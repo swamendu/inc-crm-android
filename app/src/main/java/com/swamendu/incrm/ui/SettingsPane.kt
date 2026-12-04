@@ -1,0 +1,192 @@
+package com.swamendu.incrm.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.swamendu.incrm.ValueParser
+import com.swamendu.incrm.totals
+
+@Composable
+fun SettingsPane(
+    state: CrmState,
+    dark: Boolean?,
+    onDarkChange: (Boolean?) -> Unit,
+    onExport: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onReset: () -> Unit
+) {
+    val t = state.customers.toList().totals()
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val isDark = dark ?: systemDark
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+
+        SectionLabel("Appearance")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Dark mode", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        if (dark == null) "Following the system" else if (isDark) "Always on" else "Always off",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = isDark, onCheckedChange = { onDarkChange(it) })
+            }
+            Hairline(Modifier.padding(start = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Use the system setting",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (dark == null) "Active" else "Reset",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable { onDarkChange(null) }
+                )
+            }
+        }
+
+        SectionLabel("Data")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "${ValueParser.format(t.customers.toDouble())} customers",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "${ValueParser.format(t.purchases.toDouble())} purchase records · ₹" +
+                            ValueParser.format(t.spend),
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Hairline(Modifier.padding(start = 16.dp))
+            SettingRow(AppIcons.Document, "Export to Excel or PDF", "Filter by stage, choose columns", onExport)
+            Hairline(Modifier.padding(start = 52.dp))
+            SettingRow(AppIcons.Download, "Backup to a file", "A complete copy you can restore", onBackup)
+            Hairline(Modifier.padding(start = 52.dp))
+            SettingRow(AppIcons.Upload, "Restore from backup", "Replaces everything on this device", onRestore)
+            if (state.canUndoImport) {
+                Hairline(Modifier.padding(start = 52.dp))
+                SettingRow(
+                    Icons.Filled.Refresh, "Undo last import",
+                    "Roll back to the snapshot taken before it", { state.undoImport() }
+                )
+            }
+        }
+
+        SectionLabel("Danger zone")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            SettingRow(
+                Icons.Filled.Delete, "Delete all data",
+                "Every customer, purchase and note on this device", onReset, danger = true
+            )
+        }
+
+        SectionLabel("About")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
+            InfoLine("App", "INC CRM")
+            InfoLine("Version", "2.1")
+            InfoLine("Storage", "This device only — nothing is uploaded")
+            InfoLine("Internet", "Not required, no permission requested")
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Every bill from the outlet is grouped by mobile number, so one person is one " +
+                    "profile with their lifetime spend and purchase history.",
+                fontSize = 10.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun SettingRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    danger: Boolean = false
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+        Box(
+            Modifier.size(26.dp).background(tint.copy(alpha = 0.08f), RoundedCornerShape(7.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, null, Modifier.size(14.dp), tint = tint)
+        }
+        Spacer(Modifier.width(11.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            )
+            Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(
+            label,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(84.dp)
+        )
+        Text(value, fontSize = 11.sp, modifier = Modifier.weight(1f))
+    }
+}

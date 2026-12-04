@@ -18,7 +18,7 @@ enum class ImportField(val label: String, val hint: String) {
     PRODUCT("Product", ""),
     BRAND("Brand", ""),
     BILL("Bill number", "keeps re-imports from double counting"),
-    SALESMAN("Salesman", "")
+    SALESMAN("Salesman", "who billed the sale — never a customer")
 }
 
 data class ColumnGuess(

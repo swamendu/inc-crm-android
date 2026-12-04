@@ -10,10 +10,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowCompat
 import com.swamendu.incrm.ui.CrmApp
 import com.swamendu.incrm.ui.IncCrmTheme
@@ -34,13 +35,16 @@ class MainActivity : ComponentActivity() {
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
-            IncCrmTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    CrmApp()
-                }
+            val ctx = LocalContext.current
+            var dark by remember { mutableStateOf(Prefs.darkMode(ctx)) }
+            IncCrmTheme(dark = dark) {
+                CrmApp(
+                    dark = dark,
+                    onDarkChange = {
+                        dark = it
+                        Prefs.setDarkMode(ctx, it)
+                    }
+                )
             }
         }
     }
