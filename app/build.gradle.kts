@@ -75,3 +75,10 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
 }
+
+// Development helper: materialise the resolved runtime classpath (AARs + jars)
+// so the APK can be assembled without Gradle's dex step.
+tasks.register<Copy>("copyDeps") {
+    from(configurations.getByName("releaseRuntimeClasspath"))
+    into(layout.buildDirectory.dir("deps"))
+}
