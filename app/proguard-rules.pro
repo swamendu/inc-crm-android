@@ -1,0 +1,3 @@
+-keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
+-keep class com.swamendu.incrm.** { *; }
+-dontwarn org.jetbrains.annotations.**

@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Wealth & Insurance CRM</title>
+    
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- SheetJS for accurate Excel Import/Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- jsPDF and AutoTable for precise PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <!-- FontAwesome for UI Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .modal { display: none; }
+        .modal.active { display: flex; }
+        
+        /* Custom scrollbar for better aesthetics */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* =========================================
+           MOBILE RESPONSIVE CARD ENGINE 
+           Transforms wide tables into stacked cards
+           ========================================= */
+        @media (max-width: 768px) {
+            .responsive-table, .responsive-table thead, .responsive-table tbody, .responsive-table th, .responsive-table td, .responsive-table tr {
+                display: block;
+                width: 100%;
+            }
+            .responsive-table thead {
+                display: none; 
+            }
+            .responsive-table tr {
+                margin-bottom: 0.75rem;
+                background-color: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 0.75rem;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+                overflow: hidden;
+            }
+            .responsive-table td {
+                position: relative;
+                padding: 0.5rem 0.85rem !important;
+                border-bottom: 1px solid #f1f5f9;
+                text-align: left !important;
+            }
+            .responsive-table td:last-child {
+                border-bottom: none;
+            }
+            .responsive-table td::before {
+                content: attr(data-label);
+                display: block;
+                font-size: 0.65rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                color: #64748b;
+                margin-bottom: 0.2rem;
+                letter-spacing: 0.05em;
+            }
+            .responsive-table td:first-child {
+                background-color: #f8fafc;
+                border-bottom: 2px solid #e2e8f0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans h-screen flex flex-col relative overflow-hidden">
+
+    <!-- App Header / Toolbar -->
+    <nav class="bg-blue-800 px-3 py-2.5 md:p-4 shadow-md text-white flex justify-between items-center sticky top-0 z-50 w-full flex-shrink-0">
+        <h1 class="text-lg md:text-2xl font-bold"><i class="fas fa-shield-alt"></i> CRM Tracker</h1>
+        
+        <div class="flex items-center gap-2 md:gap-4">
+            <!-- View Toggle Button -->
+            <button onclick="toggleViewMode()" class="bg-indigo-600 px-2.5 py-1 md:px-4 md:py-2 rounded font-bold shadow hover:bg-indigo-700 transition flex items-center gap-1.5 text-xs md:text-sm m-0">
+                <i id="view-icon" class="fas fa-desktop"></i> <span class="hidden md:inline" id="view-text">Desktop View</span>
+            </button>
+
+            <!-- Desktop Only Add Lead -->
+            <button onclick="openAddModal()" class="hidden md:flex bg-blue-500 px-4 py-2 rounded font-bold shadow hover:bg-blue-600 transition items-center gap-2 text-sm">
+                <i class="fas fa-user-plus text-lg"></i> Add Lead
+            </button>
+
+            <!-- Excel Import -->
+            <label for="excel-upload" class="bg-white text-blue-800 px-2.5 py-1 md:px-4 md:py-2 rounded cursor-pointer font-bold shadow hover:bg-gray-200 transition flex items-center gap-1.5 text-xs md:text-sm m-0 whitespace-nowrap">
+                <i class="fas fa-file-excel"></i> <span class="hidden md:inline">Import Excel</span>
+            </label>
+            <input id="excel-upload" type="file" accept=".xlsx, .xls" class="hidden" onchange="importExcel(event)">
+            
+            <!-- Mobile 3-Dot Menu Toggle -->
+            <button onclick="toggleMobileMenu()" class="md:hidden text-white text-xl focus:outline-none px-1">
+                <i class="fas fa-ellipsis-v"></i>
+            </button>
+
+            <!-- Desktop Action Buttons -->
+            <div class="hidden md:flex gap-3">
+                <button onclick="openExportModal()" class="bg-green-500 px-4 py-2 rounded font-bold shadow hover:bg-green-600 transition flex items-center gap-2 text-sm">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <button onclick="backupData()" class="bg-purple-500 px-4 py-2 rounded font-bold shadow hover:bg-purple-600 transition flex items-center gap-2 text-sm">
+                    <i class="fas fa-database"></i> Backup
+                </button>
+                <button onclick="resetData()" class="bg-red-500 px-4 py-2 rounded font-bold shadow hover:bg-red-600 transition flex items-center gap-2 text-sm">
+                    <i class="fas fa-trash-alt"></i> Reset
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Dropdown Actions Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white shadow-xl border-b border-gray-200 absolute w-full z-40 flex flex-col transition-all">
+        <button onclick="openExportModal(); toggleMobileMenu()" class="text-left bg-white text-green-700 p-3 font-bold border-b border-gray-100 flex items-center gap-3 text-sm">
+            <i class="fas fa-download text-lg w-6"></i> Export Data
+        </button>
+        <button onclick="backupData(); toggleMobileMenu()" class="text-left bg-white text-purple-700 p-3 font-bold border-b border-gray-100 flex items-center gap-3 text-sm">
+            <i class="fas fa-database text-lg w-6"></i> Backup JSON
+        </button>
+        <button onclick="resetData(); toggleMobileMenu()" class="text-left bg-white text-red-700 p-3 font-bold border-b border-gray-100 flex items-center gap-3 text-sm">
+            <i class="fas fa-trash-alt text-lg w-6"></i> Reset All Data
+        </button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="p-2 md:p-6 flex-grow flex flex-col overflow-hidden">
+        
+        <!-- Mobile Optimized Filter Section (Tightened Spacing) -->
+        <div class="bg-white p-2 md:p-4 rounded-lg shadow-sm border border-gray-200 mb-2 flex-shrink-0">
+            
+            <!-- Always Visible Search Bar & Filter Toggle -->
+            <div class="flex items-center gap-2 w-full">
+                <div class="relative w-full flex-grow">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                        <i class="fas fa-search text-xs"></i>
+                    </span>
+                    <input type="text" id="search-bar" onkeyup="triggerFilter()" placeholder="Search Name, Phone, Product..." class="pl-9 pr-3 py-2 bg-gray-100 border-none rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs md:text-sm">
+                </div>
+                <button onclick="toggleFilters()" class="bg-blue-50 text-blue-700 border border-blue-200 px-3 py-2 rounded-lg font-bold flex-shrink-0 hover:bg-blue-100 transition shadow-sm text-xs">
+                    <i class="fas fa-sliders-h"></i>
+                </button>
+            </div>
+
+            <!-- Collapsible Filters Area -->
+            <div id="advanced-filters" class="hidden md:flex flex-col md:flex-row mt-2 md:mt-4 pt-2 md:pt-0 border-t border-gray-100 md:border-none gap-2 md:gap-3 items-center">
+                
+                <select id="dashboard-status-filter" onchange="triggerFilter()" class="w-full md:w-auto px-3 py-1.5 md:py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-gray-700 bg-white text-xs md:text-sm">
+                    <option value="All">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="No Answer">No Answer</option>
+                    <option value="Hot">Hot</option>
+                    <option value="In Hurry">In Hurry</option>
+                    <option value="Follow Up">Follow Up</option>
+                    <option value="Success">Success</option>
+                </select>
+
+                <div class="flex items-center justify-between gap-1 bg-white border border-gray-300 rounded-lg p-1 shadow-sm w-full md:w-auto">
+                    <span class="text-[10px] md:text-xs font-bold text-gray-500 pl-1 uppercase tracking-wider">Value:</span>
+                    <input type="number" id="min-val" onkeyup="triggerFilter()" placeholder="Min ₹" class="w-full md:w-20 px-1 py-1 text-xs md:text-sm border-none bg-transparent focus:outline-none focus:ring-0 text-center">
+                    <span class="text-gray-300">-</span>
+                    <input type="number" id="max-val" onkeyup="triggerFilter()" placeholder="Max ₹" class="w-full md:w-20 px-1 py-1 text-xs md:text-sm border-none bg-transparent focus:outline-none focus:ring-0 text-center">
+                </div>
+                
+                <select id="mobile-sort" class="md:hidden w-full px-3 py-1.5 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-gray-700 bg-white text-xs" onchange="setMobileSort(this.value)">
+                    <option value="" disabled selected>Sort Customers By...</option>
+                    <option value="name_asc">Name (A-Z)</option>
+                    <option value="name_desc">Name (Z-A)</option>
+                    <option value="value_desc">Purchased Value (High to Low)</option>
+                    <option value="value_asc">Purchased Value (Low to High)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="bg-white rounded-lg shadow overflow-y-auto overflow-x-hidden border border-gray-200 custom-scrollbar flex-grow">
+            <table class="min-w-full text-left border-collapse responsive-table">
+                <thead class="bg-gray-100 border-b sticky top-0 z-10 shadow-sm hidden md:table-header-group">
+                    <tr>
+                        <th id="th-name" class="py-3 px-4 font-bold text-gray-700 uppercase text-xs cursor-pointer hover:bg-gray-200 transition select-none w-48" onclick="setSort('name')">
+                            Name & Contact <i class="fas fa-sort text-gray-300 ml-1"></i>
+                        </th>
+                        <th id="th-address" class="py-3 px-4 font-bold text-gray-700 uppercase text-xs cursor-pointer hover:bg-gray-200 transition select-none w-48" onclick="setSort('address')">
+                            Address <i class="fas fa-sort text-gray-300 ml-1"></i>
+                        </th>
+                        <th id="th-value" class="py-3 px-4 font-bold text-gray-700 uppercase text-xs cursor-pointer hover:bg-gray-200 transition select-none w-32" onclick="setSort('value')">
+                            Purchased Value <i class="fas fa-sort text-gray-300 ml-1"></i>
+                        </th>
+                        <th class="py-3 px-4 font-bold text-gray-700 uppercase text-xs w-32">Call Status</th>
+                        <th class="py-3 px-4 font-bold text-gray-700 uppercase text-xs w-64 md:border-l border-gray-200">Notes & Feedback</th>
+                        <th class="py-3 px-4 font-bold text-gray-700 uppercase text-xs text-center w-32">Quick Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="customer-table-body" class="divide-y divide-gray-200">
+                    <!-- Table rows injected via JS -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination Footer (Removed excessive bottom padding) -->
+        <div class="flex flex-col md:flex-row justify-between items-center mt-2 bg-white p-2.5 rounded-lg shadow-sm border border-gray-200 gap-2 flex-shrink-0">
+            <div class="text-[11px] md:text-sm text-gray-600 font-semibold text-center" id="pagination-info">Showing 0 to 0 of 0 entries</div>
+            <div class="flex gap-2 items-center">
+                <button onclick="changePage(-1)" id="btn-prev" class="px-2.5 py-1 bg-gray-100 border border-gray-300 hover:bg-blue-600 hover:border-blue-600 hover:text-white rounded font-bold text-gray-700 text-xs transition disabled:opacity-50 disabled:cursor-not-allowed">Prev</button>
+                <span class="text-xs md:text-sm font-bold text-gray-600 px-1 whitespace-nowrap" id="page-number-display">Page 1</span>
+                <button onclick="changePage(1)" id="btn-next" class="px-2.5 py-1 bg-gray-100 border border-gray-300 hover:bg-blue-600 hover:border-blue-600 hover:text-white rounded font-bold text-gray-700 text-xs transition disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Floating Action Button (FAB) - Positioned safely above bottom edge -->
+    <button onclick="openAddModal()" class="md:hidden fixed bottom-4 right-4 bg-blue-600 text-white w-12 h-12 rounded-full shadow-[0_4px_12px_rgba(37,99,235,0.4)] flex justify-center items-center text-lg hover:bg-blue-700 transition-transform transform active:scale-95 z-40 border-2 border-white">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- 1. Manual Add Lead Modal -->
+    <div id="add-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-[100] justify-center items-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
+            <div class="p-4 border-b bg-blue-50 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-blue-800"><i class="fas fa-user-plus"></i> Add New Lead</h3>
+                <button onclick="closeModal('add-modal')" class="text-gray-500 hover:text-red-500 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Name</label>
+                    <input type="text" id="new-name" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" placeholder="e.g. John Doe">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Phone</label>
+                    <input type="text" id="new-phone" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" placeholder="e.g. 9876543210">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Address</label>
+                    <textarea id="new-address" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" rows="2" placeholder="e.g. Cuttack, Odisha"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Value / Price (₹)</label>
+                    <input type="text" id="new-value" class="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm" placeholder="e.g. 15000">
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-3">
+                <button onclick="closeModal('add-modal')" class="px-4 py-2 text-gray-600 font-semibold hover:text-gray-800 rounded-lg text-sm">Cancel</button>
+                <button onclick="saveNewCustomer()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold shadow hover:bg-blue-700 transition text-sm">Save Lead</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Visual Column Mapping Modal -->
+    <div id="mapping-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-[100] justify-center items-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="p-4 border-b bg-blue-50">
+                <h3 class="text-lg font-bold text-blue-800 flex justify-between items-center"><i class="fas fa-sitemap"></i> Map Excel Data <button onclick="closeModal('mapping-modal')" class="text-gray-500 hover:text-red-500 text-2xl leading-none">&times;</button></h3>
+                <p class="text-xs text-gray-600 mt-2 leading-tight">Please confirm which columns hold the core data. A preview of your data is shown next to the column name.</p>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar" id="mapping-container">
+                <!-- Dropdowns dynamically injected here -->
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-3">
+                <button onclick="closeModal('mapping-modal')" class="px-4 py-2 text-gray-600 font-semibold hover:text-gray-800 rounded-lg text-sm">Cancel</button>
+                <button onclick="executeImport()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold shadow hover:bg-blue-700 transition text-sm">Import Confirmed</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Manage Customer Modal -->
+    <div id="manage-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-[60] justify-center items-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center p-4 border-b bg-gray-50">
+                <h3 class="text-lg font-bold"><i class="fas fa-cog text-gray-500 mr-2"></i> Manage Details</h3>
+                <button onclick="closeModal('manage-modal')" class="text-gray-500 hover:text-red-500 text-2xl leading-none">&times;</button>
+            </div>
+            
+            <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6 overflow-y-auto custom-scrollbar">
+                <div>
+                    <h4 class="font-bold text-blue-800 mb-3 border-b pb-1 text-sm"><i class="fas fa-user-edit"></i> Edit Core Details</h4>
+                    <div class="space-y-3">
+                        <div><label class="block text-xs font-semibold mb-1">Name</label><input type="text" id="edit-name" class="w-full border border-gray-300 p-2 rounded-lg text-sm"></div>
+                        <div><label class="block text-xs font-semibold mb-1">Phone</label><input type="text" id="edit-phone" class="w-full border border-gray-300 p-2 rounded-lg text-sm"></div>
+                        <div><label class="block text-xs font-semibold mb-1">Address</label><textarea id="edit-address" class="w-full border border-gray-300 p-2 rounded-lg text-sm" rows="2"></textarea></div>
+                        <div><label class="block text-xs font-semibold mb-1">Value / Price (Formula)</label><input type="text" id="edit-value" class="w-full border border-gray-300 p-2 rounded-lg text-sm"></div>
+                        <div class="pt-2"><button onclick="saveCustomerDetails()" class="bg-blue-600 text-white px-4 py-2.5 rounded-lg font-bold w-full shadow-sm text-sm">Save Changes</button></div>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-bold text-gray-700 mb-3 border-b pb-1 text-sm"><i class="fas fa-layer-group"></i> Extracted Excel Data</h4>
+                    <div id="extra-data-container" class="bg-gray-50 p-4 rounded-lg text-sm h-64 md:h-72 overflow-y-auto border border-gray-200 custom-scrollbar shadow-inner">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Export Filter Modal -->
+    <div id="export-modal" class="modal fixed inset-0 bg-black bg-opacity-50 z-[60] justify-center items-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
+            <div class="flex justify-between items-center p-4 border-b bg-gray-50">
+                <h3 class="text-lg font-bold"><i class="fas fa-file-export text-gray-500 mr-2"></i> Export Manager</h3>
+                <button onclick="closeModal('export-modal')" class="text-gray-500 hover:text-red-500 text-2xl leading-none">&times;</button>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scrollbar max-h-[75vh]">
+                <label class="block text-sm font-semibold mb-2">Filter by Call Status:</label>
+                <select id="export-status-filter" class="w-full border border-gray-300 p-2.5 rounded-lg mb-5 text-sm">
+                    <option value="All">All Customers</option>
+                    <option value="Hot">Hot</option>
+                    <option value="Success">Success</option>
+                    <option value="Follow Up">Follow Up</option>
+                    <option value="In Hurry">In Hurry</option>
+                    <option value="No Answer">No Answer</option>
+                    <option value="Pending">Pending</option>
+                </select>
+
+                <label class="block text-sm font-semibold mb-2">Select Columns to Export:</label>
+                <div class="grid grid-cols-2 gap-3 mb-6 bg-gray-50 p-4 rounded-lg border border-gray-200 text-sm">
+                    <label class="flex items-center gap-2"><input type="checkbox" class="export-col w-4 h-4 text-blue-600" value="Name" checked> Name</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" class="export-col w-4 h-4 text-blue-600" value="Phone" checked> Phone</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" class="export-col w-4 h-4 text-blue-600" value="Address" checked> Address</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" class="export-col w-4 h-4 text-blue-600" value="Value" checked> Value</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" class="export-col w-4 h-4 text-blue-600" value="Status" checked> Status</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" class="export-col w-4 h-4 text-blue-600" value="Feedback" checked> Feedback</label>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="executeExport('excel')" class="w-full bg-green-600 text-white py-2.5 rounded-lg font-bold hover:bg-green-700 shadow flex items-center justify-center gap-2 text-sm"><i class="fas fa-file-excel"></i> to Excel</button>
+                    <button onclick="executeExport('pdf')" class="w-full bg-red-600 text-white py-2.5 rounded-lg font-bold hover:bg-red-700 shadow flex items-center justify-center gap-2 text-sm"><i class="fas fa-file-pdf"></i> to PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            if (menu.classList.contains('hidden')) {
+                menu.classList.remove('hidden');
+            } else {
+                menu.classList.add('hidden');
+            }
+        }
+
+        function toggleFilters() {
+            const filters = document.getElementById('advanced-filters');
+            if (filters.classList.contains('hidden')) {
+                filters.classList.remove('hidden');
+                filters.classList.add('flex');
+            } else {
+                filters.classList.add('hidden');
+                filters.classList.remove('flex');
+            }
+        }
+
+        let isDesktopForced = false;
+        function toggleViewMode() {
+            const viewport = document.querySelector('meta[name="viewport"]');
+            const icon = document.getElementById('view-icon');
+            const text = document.getElementById('view-text');
+
+            isDesktopForced = !isDesktopForced;
+
+            if (isDesktopForced) {
+                viewport.setAttribute('content', 'width=1200');
+                if(icon) icon.className = 'fas fa-mobile-alt';
+                if(text) text.innerText = 'Mobile View';
+            } else {
+                viewport.setAttribute('content', 'width=device-width, initial-scale=1.0');
+                if(icon) icon.className = 'fas fa-desktop';
+                if(text) text.innerText = 'Desktop View';
+            }
+        }
+
+        let customers = JSON.parse(localStorage.getItem('customerData')) || [];
+        let currentEditingId = null;
+        let currentSort = { col: null, asc: true };
+        
+        let currentPage = 1;
+        const rowsPerPage = 50; 
+        
+        let pendingImportData = [];
+        let detectedHeaders = [];
+
+        function saveData() {
+            localStorage.setItem('customerData', JSON.stringify(customers));
+        }
+
+        function extractTotal(valStr) {
+            if(!valStr) return 0;
+            let parts = String(valStr).split('+');
+            let sum = 0;
+            parts.forEach(p => {
+                let num = parseFloat(p.replace(/[^\d.-]/g, ''));
+                if(!isNaN(num)) sum += num;
+            });
+            return sum;
+        }
+
+        function openAddModal() {
+            document.getElementById('new-name').value = '';
+            document.getElementById('new-phone').value = '';
+            document.getElementById('new-address').value = '';
+            document.getElementById('new-value').value = '';
+            document.getElementById('add-modal').classList.add('active');
+        }
+
+        function saveNewCustomer() {
+            let tempName = document.getElementById('new-name').value.trim();
+            let tempPhone = document.getElementById('new-phone').value.trim();
+            let tempAddr = document.getElementById('new-address').value.trim();
+            let tempValue = document.getElementById('new-value').value.trim();
+
+            if (!tempName && !tempPhone) {
+                return alert("Please enter at least a Name or Phone Number to create a lead.");
+            }
+
+            let existingCustomer = null;
+            if (tempPhone) {
+                let cleanPhone = tempPhone.replace(/\D/g, '');
+                existingCustomer = customers.find(c => (c.phone || '').replace(/\D/g, '') === cleanPhone);
+            } else if (tempName) {
+                existingCustomer = customers.find(c => (c.name || '').toLowerCase() === tempName.toLowerCase());
+            }
+
+            if (existingCustomer) {
+                if (confirm("A customer with this Name/Phone already exists in your database! Do you want to merge this new data into their profile?")) {
+                    if (tempValue) existingCustomer.value = existingCustomer.value ? existingCustomer.value + " + " + tempValue : tempValue;
+                    if (tempAddr && !existingCustomer.address.includes(tempAddr)) {
+                        existingCustomer.address = existingCustomer.address ? existingCustomer.address + " | " + tempAddr : tempAddr;
+                    }
+                    existingCustomer.feedbacks.unshift({
+                        date: new Date().toLocaleDateString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                        text: `System Auto-Note: Manually added and merged new lead data for ${tempName || 'Unknown Name'}.`
+                    });
+                    
+                    saveData();
+                    renderTable();
+                    closeModal('add-modal');
+                    alert("Lead merged successfully with existing profile!");
+                }
+            } else {
+                customers.unshift({
+                    id: Date.now() + Math.random().toString(36).substring(2, 9),
+                    name: tempName, phone: tempPhone, address: tempAddr, value: tempValue, extra: {},
+                    status: 'Pending', feedbacks: []
+                });
+                
+                saveData();
+                currentPage = 1; 
+                renderTable();
+                closeModal('add-modal');
+                alert("New Lead Added Successfully!");
+            }
+        }
+
+        function importExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                const rawData = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+                
+                let headerRowIdx = 0;
+                let maxDataCells = 0;
+                
+                for(let i = 0; i < Math.min(20, rawData.length); i++) {
+                    let filledCellsCount = rawData[i].filter(cell => String(cell).trim() !== "").length;
+                    if (filledCellsCount > maxDataCells) {
+                        maxDataCells = filledCellsCount;
+                        headerRowIdx = i; 
+                    }
+                }
+
+                let rawHeaders = rawData[headerRowIdx] || [];
+                detectedHeaders = rawHeaders.map((h, i) => {
+                    let cleanStr = String(h).trim();
+                    return cleanStr ? cleanStr : `Column ${i+1}`;
+                });
+                
+                pendingImportData = rawData.slice(headerRowIdx + 1); 
+                openMappingModal();
+                event.target.value = ""; 
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function openMappingModal() {
+            let firstDataRow = pendingImportData[0] || [];
+            
+            let options = detectedHeaders.map((h, i) => {
+                let sampleData = firstDataRow[i] ? String(firstDataRow[i]).trim() : '';
+                if(sampleData.length > 20) sampleData = sampleData.substring(0, 20) + '...';
+                let sampleText = sampleData ? ` (e.g. "${sampleData}")` : '';
+                return `<option value="${i}">${h}${sampleText}</option>`;
+            }).join('');
+            
+            let noneOption = `<option value="-1" class="text-gray-400 italic">-- Skip / Not Available --</option>`;
+            
+            let guessName = -1, guessPhone = -1, guessAddr = -1, guessValue = -1;
+            
+            firstDataRow.forEach((val, i) => {
+                let str = String(val).trim();
+                if(!str) return;
+                let digits = str.replace(/\D/g, '');
+                
+                if (guessPhone === -1 && digits.length >= 10 && digits.length <= 12 && !str.includes('/')) guessPhone = i;
+                else if (guessName === -1 && /^[A-Za-z\s]+$/.test(str) && str.length > 5 && !str.toLowerCase().includes('university')) guessName = i;
+                else if (guessValue === -1 && /^\d+(\.\d+)?$/.test(str) && str.length !== 6 && str.length < 10) guessValue = i;
+            });
+
+            document.getElementById('mapping-container').innerHTML = `
+                <div><label class="block font-bold text-xs mb-1 text-gray-700 uppercase tracking-wider">Customer's Name Column</label><select id="map-name" class="w-full border border-gray-300 p-2.5 rounded-lg shadow-sm text-sm">${noneOption}${options}</select></div>
+                <div><label class="block font-bold text-xs mb-1 text-gray-700 uppercase tracking-wider">Phone Number Column</label><select id="map-phone" class="w-full border border-gray-300 p-2.5 rounded-lg shadow-sm text-sm">${noneOption}${options}</select></div>
+                <div><label class="block font-bold text-xs mb-1 text-gray-700 uppercase tracking-wider">Address Column</label><select id="map-addr" class="w-full border border-gray-300 p-2.5 rounded-lg shadow-sm text-sm">${noneOption}${options}</select></div>
+                <div><label class="block font-bold text-xs mb-1 text-gray-700 uppercase tracking-wider">Purchased Value Column</label><select id="map-value" class="w-full border border-gray-300 p-2.5 rounded-lg shadow-sm text-sm">${noneOption}${options}</select></div>
+            `;
+            
+            if(guessName >= 0) document.getElementById('map-name').value = guessName;
+            if(guessPhone >= 0) document.getElementById('map-phone').value = guessPhone;
+            if(guessAddr >= 0) document.getElementById('map-addr').value = guessAddr;
+            if(guessValue >= 0) document.getElementById('map-value').value = guessValue;
+
+            document.getElementById('mapping-modal').classList.add('active');
+        }
+
+        function executeImport() {
+            let nIdx = parseInt(document.getElementById('map-name').value);
+            let pIdx = parseInt(document.getElementById('map-phone').value);
+            let aIdx = parseInt(document.getElementById('map-addr').value);
+            let vIdx = parseInt(document.getElementById('map-value').value);
+
+            let importCount = 0;
+            let mergeCount = 0;
+
+            pendingImportData.forEach(row => {
+                if (row.length === 0 || row.every(c => String(c).trim() === "")) return; 
+
+                let tempName = nIdx >= 0 ? String(row[nIdx] || '').trim() : '';
+                let tempPhone = pIdx >= 0 ? String(row[pIdx] || '').trim() : '';
+                let tempAddr = aIdx >= 0 ? String(row[aIdx] || '').trim() : '';
+                let tempValue = vIdx >= 0 ? String(row[vIdx] || '').trim() : '';
+                
+                let tempExtra = {};
+                row.forEach((cell, i) => {
+                    if (i !== nIdx && i !== pIdx && i !== aIdx && i !== vIdx) {
+                        let val = String(cell).trim();
+                        let headerName = detectedHeaders[i] || `Data_Col_${i+1}`;
+                        if (val) tempExtra[headerName] = val;
+                    }
+                });
+
+                if (!tempName && !tempPhone) return; 
+
+                let existingCustomer = null;
+                if (tempPhone) {
+                    let cleanPhone = tempPhone.replace(/\D/g, '');
+                    existingCustomer = customers.find(c => (c.phone || '').replace(/\D/g, '') === cleanPhone);
+                } else if (tempName) {
+                    existingCustomer = customers.find(c => (c.name || '').toLowerCase() === tempName.toLowerCase());
+                }
+
+                if (existingCustomer) {
+                    mergeCount++;
+                    if (tempValue) existingCustomer.value = existingCustomer.value ? existingCustomer.value + " + " + tempValue : tempValue;
+                    for (let k in tempExtra) {
+                        if (existingCustomer.extra[k] && !existingCustomer.extra[k].includes(tempExtra[k])) {
+                            existingCustomer.extra[k] += " | " + tempExtra[k];
+                        } else {
+                            existingCustomer.extra[k] = tempExtra[k];
+                        }
+                    }
+                    existingCustomer.feedbacks.unshift({
+                        date: new Date().toLocaleDateString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                        text: `System Auto-Note: Merged additional spreadsheet records for ${tempName || 'Unknown Name'}.`
+                    });
+                } else {
+                    importCount++;
+                    customers.push({
+                        id: Date.now() + Math.random().toString(36).substring(2, 9),
+                        name: tempName, phone: tempPhone, address: tempAddr, value: tempValue, extra: tempExtra,
+                        status: 'Pending', feedbacks: []
+                    });
+                }
+            });
+
+            saveData();
+            currentPage = 1; 
+            renderTable();
+            closeModal('mapping-modal');
+            alert(`Import Successful!\nAdded: ${importCount} new profiles.\nSafely Merged: ${mergeCount} duplicate rows.`);
+        }
+
+        function setSort(col) {
+            if (currentSort.col === col) {
+                currentSort.asc = !currentSort.asc;
+            } else {
+                currentSort.col = col;
+                currentSort.asc = true;
+            }
+            renderTable();
+        }
+
+        function setMobileSort(val) {
+            if(val === 'name_asc') { currentSort = { col: 'name', asc: true }; }
+            else if(val === 'name_desc') { currentSort = { col: 'name', asc: false }; }
+            else if(val === 'value_desc') { currentSort = { col: 'value', asc: false }; }
+            else if(val === 'value_asc') { currentSort = { col: 'value', asc: true }; }
+            renderTable();
+        }
+
+        function updateSortIcons() {
+            ['name', 'address', 'value'].forEach(col => {
+                let el = document.getElementById(`th-${col}`);
+                if(!el) return;
+                let textOnly = el.innerHTML.replace(/<i.*/, '');
+                if (currentSort.col === col) {
+                    el.innerHTML = textOnly + (currentSort.asc ? '<i class="fas fa-sort-up text-blue-600 ml-1"></i>' : '<i class="fas fa-sort-down text-blue-600 ml-1"></i>');
+                } else {
+                    el.innerHTML = textOnly + '<i class="fas fa-sort text-gray-300 ml-1"></i>';
+                }
+            });
+        }
+
+        function triggerFilter() {
+            currentPage = 1;
+            renderTable();
+        }
+
+        function changePage(dir) {
+            currentPage += dir;
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('customer-table-body');
+            const search = document.getElementById('search-bar').value.toLowerCase();
+            const statusFilter = document.getElementById('dashboard-status-filter').value;
+            
+            let minInput = document.getElementById('min-val').value;
+            let maxInput = document.getElementById('max-val').value;
+            let minVal = minInput !== "" ? parseFloat(minInput) : 0;
+            let maxVal = maxInput !== "" ? parseFloat(maxInput) : Infinity;
+
+            tbody.innerHTML = '';
+
+            let filtered = customers.filter(c => {
+                let totalVal = extractTotal(c.value);
+                let extraDataString = Object.values(c.extra).join(" ").toLowerCase();
+                const matchesSearch = (c.name && c.name.toLowerCase().includes(search)) || 
+                                      (c.phone && c.phone.toLowerCase().includes(search)) ||
+                                      (c.address && c.address.toLowerCase().includes(search)) ||
+                                      (c.value && String(c.value).toLowerCase().includes(search)) ||
+                                      extraDataString.includes(search);
+                const matchesStatus = (statusFilter === 'All') || (c.status === statusFilter);
+                const matchesRange = (totalVal >= minVal && totalVal <= maxVal);
+
+                return matchesSearch && matchesStatus && matchesRange;
+            });
+
+            filtered.sort((a, b) => {
+                let valA, valB;
+                if (currentSort.col === 'name') { valA = (a.name || '').toLowerCase(); valB = (b.name || '').toLowerCase(); }
+                else if (currentSort.col === 'address') { valA = (a.address || '').toLowerCase(); valB = (b.address || '').toLowerCase(); }
+                else if (currentSort.col === 'value') { valA = extractTotal(a.value); valB = extractTotal(b.value); }
+                else return 0;
+
+                if (valA < valB) return currentSort.asc ? -1 : 1;
+                if (valA > valB) return currentSort.asc ? 1 : -1;
+                return 0;
+            });
+
+            const totalRecords = filtered.length;
+            const totalPages = Math.ceil(totalRecords / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = startIdx + rowsPerPage;
+            
+            const paginated = filtered.slice(startIdx, endIdx);
+
+            document.getElementById('pagination-info').innerText = `Showing ${totalRecords > 0 ? startIdx + 1 : 0} to ${Math.min(endIdx, totalRecords)} of ${totalRecords} entries`;
+            document.getElementById('page-number-display').innerText = `Page ${currentPage} of ${totalPages}`;
+            document.getElementById('btn-prev').disabled = currentPage === 1;
+            document.getElementById('btn-next').disabled = currentPage === totalPages || totalPages === 0;
+
+            if(paginated.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-gray-500 font-semibold bg-gray-50 italic text-lg border-none">No customers found matching those criteria.</td></tr>`;
+                updateSortIcons();
+                return;
+            }
+
+            paginated.forEach(c => {
+                let safePhone = (c.phone || '').replace(/\D/g, '');
+                let safeAddr = encodeURIComponent(c.address || '');
+                
+                let statusColors = {
+                    'Pending': 'bg-gray-100 text-gray-800 border-gray-300', 
+                    'No Answer': 'bg-yellow-100 text-yellow-800 border-yellow-300', 
+                    'Hot': 'bg-red-100 font-bold text-red-800 border-red-300', 
+                    'In Hurry': 'bg-orange-100 text-orange-800 border-orange-300', 
+                    'Follow Up': 'bg-blue-100 text-blue-800 border-blue-300', 
+                    'Success': 'bg-green-200 font-bold text-green-900 border-green-400'
+                };
+
+                let displayValue = `<span class="text-gray-400">-</span>`;
+                if (c.value) {
+                    let total = extractTotal(c.value);
+                    if (String(c.value).includes('+')) {
+                        displayValue = `<div class="font-black text-green-700 text-base">₹${total.toLocaleString('en-IN')}</div>
+                                        <div class="text-[11px] text-gray-500 font-medium break-words">(${c.value})</div>`;
+                    } else {
+                        displayValue = `<div class="font-bold text-green-700 text-sm">₹${total.toLocaleString('en-IN')}</div>`;
+                    }
+                }
+
+                let clearBtnHTML = c.feedbacks.length > 0 
+                    ? `<button onclick="clearAllFeedback('${c.id}')" class="bg-gray-200 text-gray-600 hover:text-white px-2 py-1 rounded-lg hover:bg-red-500 shadow-sm transition" title="Clear All Notes"><i class="fas fa-eraser"></i></button>` 
+                    : '';
+
+                let tr = document.createElement('tr');
+                tr.className = "hover:bg-blue-50 transition duration-150";
+                
+                tr.innerHTML = `
+                    <td data-label="Name & Contact" class="py-2.5 px-3 align-top">
+                        <div class="font-bold text-gray-900 text-xs md:text-base mb-0.5">${c.name || '<span class="text-gray-400 italic">Unknown Name</span>'}</div>
+                        <div class="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-100 inline-block px-2 py-0.5 rounded-full">${c.phone || 'No Phone'}</div>
+                    </td>
+                    <td data-label="Address" class="py-2.5 px-3 text-xs text-gray-700 align-top break-words leading-snug">${c.address || '-'}</td>
+                    <td data-label="Purchased Value" class="py-2.5 px-3 align-top">${displayValue}</td>
+                    <td data-label="Call Status" class="py-2.5 px-3 align-top">
+                        <select onchange="updateStatus('${c.id}', this.value)" class="border p-1.5 rounded-lg text-xs w-full font-semibold focus:ring-2 focus:ring-blue-500 shadow-sm ${statusColors[c.status]}">
+                            <option value="Pending" ${c.status==='Pending'?'selected':''}>Pending</option>
+                            <option value="No Answer" ${c.status==='No Answer'?'selected':''}>No Answer</option>
+                            <option value="Hot" ${c.status==='Hot'?'selected':''}>Hot</option>
+                            <option value="In Hurry" ${c.status==='In Hurry'?'selected':''}>In Hurry</option>
+                            <option value="Follow Up" ${c.status==='Follow Up'?'selected':''}>Follow Up</option>
+                            <option value="Success" ${c.status==='Success'?'selected':''}>Success</option>
+                        </select>
+                    </td>
+                    
+                    <td data-label="Notes & Feedback" class="py-2.5 px-3 md:border-l border-gray-200 align-top bg-gray-50/30">
+                        <div class="flex flex-col h-full gap-1.5">
+                            <div class="flex gap-1">
+                                <input type="text" id="inline-note-${c.id}" class="w-full border border-gray-300 p-1.5 text-xs rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Type note...">
+                                <button onclick="addInlineFeedback('${c.id}')" class="bg-green-600 text-white px-2.5 py-1.5 rounded-lg hover:bg-green-700 shadow-sm transition text-xs" title="Add Note"><i class="fas fa-plus"></i></button>
+                                ${clearBtnHTML}
+                            </div>
+                            <div class="max-h-28 overflow-y-auto text-xs space-y-1.5 pr-1 custom-scrollbar">
+                                ${c.feedbacks.length === 0 ? '<div class="text-gray-400 italic text-[10px] text-center pt-1">No notes recorded</div>' : ''}
+                                ${c.feedbacks.map((f, idx) => `
+                                    <div class="bg-yellow-50/80 p-1.5 rounded-lg border border-yellow-200 shadow-sm relative group">
+                                        <div class="text-[10px] font-semibold text-gray-500 mb-0.5 flex justify-between items-center">
+                                            <span><i class="far fa-clock"></i> ${f.date}</span>
+                                            <div class="hidden group-hover:flex gap-1 bg-yellow-50 pl-1 rounded md:absolute md:right-1 md:top-1">
+                                                <button onclick="editInlineFeedback('${c.id}', ${idx})" class="text-blue-600 hover:text-blue-800 p-0.5"><i class="fas fa-edit"></i></button>
+                                                <button onclick="deleteInlineFeedback('${c.id}', ${idx})" class="text-red-600 hover:text-red-800 p-0.5"><i class="fas fa-trash"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="text-gray-800 text-xs font-medium whitespace-pre-wrap leading-tight">${f.text}</div>
+                                        
+                                        <div class="flex md:hidden gap-3 justify-end mt-1 border-t border-yellow-200/60 pt-1 text-[10px]">
+                                            <button onclick="editInlineFeedback('${c.id}', ${idx})" class="text-blue-600 font-bold"><i class="fas fa-edit"></i> Edit</button>
+                                            <button onclick="deleteInlineFeedback('${c.id}', ${idx})" class="text-red-600 font-bold"><i class="fas fa-trash"></i> Delete</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </td>
+
+                    <td data-label="Quick Actions" class="py-2.5 px-3 md:text-center align-top bg-gray-50/50 md:bg-transparent rounded-b-lg md:rounded-none">
+                        <div class="flex md:justify-center justify-start gap-3 mb-2 mt-0.5 md:mt-0">
+                            <a href="https://wa.me/91${safePhone}" target="_blank" title="WhatsApp" class="text-green-500 hover:text-green-600 text-lg"><i class="fab fa-whatsapp"></i></a>
+                            <a href="tel:${safePhone}" title="Call" class="text-blue-500 hover:text-blue-600 text-lg"><i class="fas fa-phone-alt"></i></a>
+                            <a href="sms:${safePhone}" title="SMS" class="text-yellow-500 hover:text-yellow-600 text-lg"><i class="fas fa-sms"></i></a>
+                            <a href="https://www.google.com/maps/search/?api=1&query=${safeAddr}" target="_blank" title="Map" class="text-purple-500 hover:text-purple-600 text-lg"><i class="fas fa-map-marker-alt"></i></a>
+                        </div>
+                        <div class="flex md:justify-center justify-start gap-2 border-t border-gray-200 pt-2">
+                            <button onclick="openManageModal('${c.id}')" title="Settings" class="text-gray-600 text-xs bg-white px-2.5 py-1 rounded-lg border border-gray-300 shadow-sm font-semibold"><i class="fas fa-cog"></i> Edit Core</button>
+                            <button onclick="deleteCustomerDirect('${c.id}')" title="Delete Permanently" class="text-red-600 text-xs bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 shadow-sm transition font-semibold"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            updateSortIcons();
+        }
+
+        function updateStatus(id, newStatus) {
+            let c = customers.find(x => x.id === id);
+            if(c) c.status = newStatus;
+            saveData();
+        }
+
+        function deleteCustomerDirect(id) {
+            if(confirm("Permanently delete this customer from your database?")) {
+                customers = customers.filter(x => x.id !== id);
+                saveData();
+                renderTable();
+            }
+        }
+
+        function addInlineFeedback(id) {
+            let input = document.getElementById(`inline-note-${id}`);
+            if(!input || !input.value.trim()) return;
+            let c = customers.find(x => x.id === id);
+            c.feedbacks.unshift({
+                date: new Date().toLocaleDateString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+                text: input.value.trim()
+            });
+            saveData();
+            renderTable();
+        }
+
+        function editInlineFeedback(id, index) {
+            let c = customers.find(x => x.id === id);
+            let newText = prompt("Edit your feedback log:", c.feedbacks[index].text);
+            if(newText !== null && newText.trim() !== "") {
+                c.feedbacks[index].text = newText;
+                saveData();
+                renderTable();
+            }
+        }
+
+        function deleteInlineFeedback(id, index) {
+            if(confirm("Permanently delete this specific feedback log?")) {
+                let c = customers.find(x => x.id === id);
+                c.feedbacks.splice(index, 1);
+                saveData();
+                renderTable();
+            }
+        }
+
+        function clearAllFeedback(id) {
+            if(confirm("Are you sure you want to completely erase ALL notes and feedback history for this customer?")) {
+                let c = customers.find(x => x.id === id);
+                if(c) {
+                    c.feedbacks = [];
+                    saveData();
+                    renderTable();
+                }
+            }
+        }
+
+        function openManageModal(id) {
+            currentEditingId = id;
+            let c = customers.find(x => x.id === id);
+            
+            document.getElementById('edit-name').value = c.name;
+            document.getElementById('edit-phone').value = c.phone;
+            document.getElementById('edit-address').value = c.address;
+            document.getElementById('edit-value').value = c.value; 
+            
+            let extraHTML = Object.keys(c.extra).map(k => `<div class="mb-2 pb-2 border-b border-gray-200 last:border-0"><span class="font-bold text-gray-700 block mb-0.5">${k}:</span> <span class="text-gray-600">${c.extra[k]}</span></div>`).join('');
+            document.getElementById('extra-data-container').innerHTML = extraHTML || '<span class="text-gray-500 italic">No background data available.</span>';
+            
+            document.getElementById('manage-modal').classList.add('active');
+        }
+
+        function saveCustomerDetails() {
+            let c = customers.find(x => x.id === currentEditingId);
+            c.name = document.getElementById('edit-name').value;
+            c.phone = document.getElementById('edit-phone').value;
+            c.address = document.getElementById('edit-address').value;
+            c.value = document.getElementById('edit-value').value;
+            saveData();
+            renderTable();
+            closeModal('manage-modal');
+        }
+
+        function openExportModal() { 
+            document.getElementById('mobile-menu').classList.add('hidden');
+            document.getElementById('export-modal').classList.add('active'); 
+        }
+        
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function executeExport(type) {
+            const statusFilter = document.getElementById('export-status-filter').value;
+            const includeCols = Array.from(document.querySelectorAll('.export-col:checked')).map(cb => cb.value);
+            
+            if(includeCols.length === 0) return alert("Select at least one column to export.");
+
+            let dataToExport = customers;
+            if(statusFilter !== 'All') {
+                dataToExport = customers.filter(c => c.status === statusFilter);
+            }
+
+            let exportRows = dataToExport.map(c => {
+                let row = {};
+                if(includeCols.includes('Name')) row['Name'] = c.name;
+                if(includeCols.includes('Phone')) row['Phone'] = c.phone;
+                if(includeCols.includes('Address')) row['Address'] = c.address;
+                if(includeCols.includes('Value')) {
+                    let total = extractTotal(c.value);
+                    row['Value'] = String(c.value).includes('+') ? `${total} (${c.value})` : c.value;
+                }
+                if(includeCols.includes('Status')) row['Status'] = c.status;
+                if(includeCols.includes('Feedback')) {
+                    row['Feedback'] = c.feedbacks.map(f => `[${f.date}] ${f.text}`).join(' | ');
+                }
+                return row;
+            });
+
+            if (type === 'excel') {
+                const ws = XLSX.utils.json_to_sheet(exportRows);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Exported Data");
+                XLSX.writeFile(wb, `CRM_Export_${statusFilter}_${new Date().getTime()}.xlsx`);
+            } else if (type === 'pdf') {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('landscape'); 
+                
+                let head = [includeCols];
+                let body = exportRows.map(row => includeCols.map(col => row[col] || ''));
+                
+                doc.autoTable({
+                    head: head,
+                    body: body,
+                    styles: { fontSize: 8, cellPadding: 2 },
+                    headStyles: { fillColor: [30, 64, 175] }, 
+                    margin: { top: 15 }
+                });
+                doc.save(`CRM_Export_${statusFilter}_${new Date().getTime()}.pdf`);
+            }
+            closeModal('export-modal');
+        }
+
+        function backupData() {
+            document.getElementById('mobile-menu').classList.add('hidden');
+            if(customers.length === 0) return alert("No data exists to backup.");
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(customers, null, 2));
+            const anchor = document.createElement('a');
+            anchor.setAttribute("href", dataStr);
+            anchor.setAttribute("download", `CRM_Database_Backup_${new Date().toISOString().split('T')[0]}.json`);
+            anchor.click();
+        }
+
+        function resetData() {
+            document.getElementById('mobile-menu').classList.add('hidden');
+            if(confirm("CRITICAL WARNING: This will permanently wipe all CRM data, feedback, and logs from your browser. Have you backed up your data first? Press OK to DELETE ALL.")) {
+                localStorage.removeItem('customerData');
+                customers = [];
+                renderTable();
+                alert("Database has been completely reset to zero.");
+            }
+        }
+
+        window.onload = () => { renderTable(); };
+    </script>
+</body>
+</html>
