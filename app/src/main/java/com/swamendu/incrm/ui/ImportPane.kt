@@ -46,11 +46,16 @@ import com.swamendu.incrm.ImportField
 import com.swamendu.incrm.Phone
 import com.swamendu.incrm.ValueParser
 
-private val MAPPED_FIELDS = listOf(
-    ImportField.NAME, ImportField.PHONE, ImportField.ALT_PHONE, ImportField.ADDRESS,
-    ImportField.DISTRICT, ImportField.PINCODE, ImportField.AMOUNT, ImportField.QTY,
-    ImportField.DATE, ImportField.PRODUCT, ImportField.BRAND, ImportField.BILL,
-    ImportField.SALESMAN, ImportField.SALESMAN_PHONE
+/** The only columns a calling list actually needs. */
+private val PRIMARY_FIELDS = listOf(
+    ImportField.NAME, ImportField.PHONE, ImportField.ALT_PHONE,
+    ImportField.ADDRESS, ImportField.DISTRICT, ImportField.PINCODE, ImportField.AMOUNT
+)
+
+/** Detected automatically; shown only if the user wants to correct them. */
+private val ADVANCED_FIELDS = listOf(
+    ImportField.DATE, ImportField.BILL, ImportField.PRODUCT, ImportField.BRAND,
+    ImportField.QTY, ImportField.SALESMAN, ImportField.SALESMAN_PHONE
 )
 
 @Composable
@@ -222,8 +227,7 @@ private fun MappingImport(state: CrmState) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "These were guessed from the header names. Change anything that looks wrong — " +
-                        "unmapped columns are simply ignored.",
+                    "Seven columns are all this needs. Everything else is read in the background.",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -233,7 +237,9 @@ private fun MappingImport(state: CrmState) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            for (field in MAPPED_FIELDS) {
+            var showAdvanced by remember { mutableStateOf(false) }
+
+            for (field in PRIMARY_FIELDS) {
                 ColumnPicker(
                     field = field,
                     headers = headers,
@@ -245,6 +251,44 @@ private fun MappingImport(state: CrmState) {
                         state.importMapping = next
                     }
                 )
+            }
+
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth().clickable { showAdvanced = !showAdvanced }
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (showAdvanced) "Hide extra columns" else "Extra columns (detected automatically)",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(if (showAdvanced) "▴" else "▾", fontSize = 10.sp, color = MaterialTheme.colorScheme.primary)
+            }
+            if (showAdvanced) {
+                Text(
+                    "Date, bill number and product are read in the background to spot repeat bills " +
+                        "and draw the trend chart. Change them only if the preview looks wrong.",
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                )
+                for (field in ADVANCED_FIELDS) {
+                    ColumnPicker(
+                        field = field,
+                        headers = headers,
+                        sample = sample,
+                        selected = state.importMapping[field],
+                        onSelect = { idx ->
+                            val next = state.importMapping.toMutableMap()
+                            if (idx == null) next.remove(field) else next[field] = idx
+                            state.importMapping = next
+                        }
+                    )
+                }
             }
 
             Spacer(Modifier.height(10.dp))

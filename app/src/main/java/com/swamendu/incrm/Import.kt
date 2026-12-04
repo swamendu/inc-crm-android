@@ -109,7 +109,32 @@ object ColumnMapper {
                 }
             }
         }
-        return result
+        // A pairing that shares no keyword with its header cannot be right —
+        // this is what let "Brand" end up on a "Near Location" column.
+        val validated = LinkedHashMap<ImportField, Int>()
+        for ((field, idx) in result) {
+            val header = headers.getOrNull(idx) ?: continue
+            val shapeAssigned = field == ImportField.PHONE || field == ImportField.AMOUNT ||
+                field == ImportField.DATE || field == ImportField.NAME
+            if (plausible(field, header) || header.startsWith("Column ") || shapeAssigned) {
+                validated[field] = idx
+            }
+        }
+        return validated
+    }
+
+    /** True when this header text plausibly belongs to the field. */
+    fun plausible(field: ImportField, header: String): Boolean {
+        val h = header.lowercase(Locale.ROOT).trim()
+        if (h.isEmpty() || h.startsWith("column ")) return false
+        if (field == ImportField.SALESMAN_PHONE) {
+            return h.contains("salesman") &&
+                (h.contains("mob") || h.contains("phone") || h.contains("mobile"))
+        }
+        val wants = exact[field] ?: return false
+        val avoid = blocked[field] ?: emptyList()
+        if (avoid.any { h.contains(it) }) return false
+        return wants.any { h.contains(it) }
     }
 
     private fun bestHeaderMatch(field: ImportField, headers: List<String>, used: Set<Int>): Int? {
