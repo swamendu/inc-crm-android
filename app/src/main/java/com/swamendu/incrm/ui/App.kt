@@ -2,20 +2,16 @@ package com.swamendu.incrm.ui
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,14 +20,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,11 +32,13 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,77 +49,100 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swamendu.incrm.ColumnMapper
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.FilterState
+import com.swamendu.incrm.ImportField
+import com.swamendu.incrm.ImportProgress
+import com.swamendu.incrm.ImportResult
+import com.swamendu.incrm.Importer
 import com.swamendu.incrm.Note
-import com.swamendu.incrm.Status
+import com.swamendu.incrm.Stage
 import com.swamendu.incrm.Store
-import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.Xlsx
-import com.swamendu.incrm.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/* ------------------------------------------------------------------ */
-/*  Navigation                                                         */
-/* ------------------------------------------------------------------ */
-sealed interface Pane {
-    data object List : Pane
-    data class Detail(val id: String) : Pane
-    data class Editor(val id: String?) : Pane
-    data object Import : Pane
-}
+enum class Tab { HOME, CUSTOMERS, IMPORT, MORE }
+
+enum class ImportStage { IDLE, PARSING, MAPPING, IMPORTING, DONE }
 
 /* ------------------------------------------------------------------ */
-/*  Application state                                                  */
+/*  State                                                              */
 /* ------------------------------------------------------------------ */
-class CrmState(val ctx: Context) {
+class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.CoroutineScope) {
 
     val customers = mutableStateListOf<Customer>()
     var filter by mutableStateOf(FilterState())
-    var page by mutableStateOf(1)
-    val pageSize = 50
+    var tab by mutableStateOf(Tab.HOME)
 
-    var pane by mutableStateOf<Pane>(Pane.List)
-    var importRows by mutableStateOf<List<List<String>>?>(null)
+    var detailId by mutableStateOf<String?>(null)
+    var editorOpen by mutableStateOf(false)
+    var editorId by mutableStateOf<String?>(null)
+
+    /** lowercased search text per customer, built once per data change */
+    var searchIndex by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    var notice by mutableStateOf<String?>(null)
+
+    // import
+    var importStage by mutableStateOf(ImportStage.IDLE)
     var importFileName by mutableStateOf("")
+    var importRows by mutableStateOf<List<List<String>>?>(null)
+    var importHeaderRow by mutableStateOf(0)
+    var importHeaders by mutableStateOf<List<String>>(emptyList())
+    var importMapping by mutableStateOf<Map<ImportField, Int>>(emptyMap())
+    var importProgress by mutableStateOf(ImportProgress(0, 0, ""))
+    var importResult by mutableStateOf<ImportResult?>(null)
+    var importError by mutableStateOf<String?>(null)
+    var canUndoImport by mutableStateOf(false)
+
+    private val main = Handler(Looper.getMainLooper())
 
     init {
-        customers.addAll(Store.load(ctx))
-        // one-off tidy: make sure ids are unique after a legacy restore
-        val seen = HashSet<String>()
-        for (c in customers) {
-            if (!seen.add(c.id)) {
-                // nothing to do — ids come from the file; duplicates are rare
-            }
+        val loaded = Store.load(ctx)
+        customers.addAll(loaded.customers)
+        canUndoImport = Store.hasSnapshot(ctx)
+        if (loaded.migratedFrom in 1..2) {
+            notice = "Old records were from a broken import and have been cleared. " +
+                "A backup of them is saved. Re-import your Excel file to rebuild the list."
         }
+        rebuildIndex()
     }
 
-    fun persist() = Store.save(ctx, customers)
+    fun rebuildIndex() {
+        searchIndex = customers.associate { it.id to it.searchText() }
+    }
+
+    fun persist() {
+        Store.save(ctx, customers)
+    }
 
     fun byId(id: String?): Customer? = customers.firstOrNull { it.id == id }
 
     fun add(customer: Customer) {
         customers.add(0, customer)
+        rebuildIndex()
         persist()
     }
 
     fun delete(id: String) {
         customers.removeAll { it.id == id }
+        rebuildIndex()
         persist()
     }
 
-    fun setStatus(id: String, status: Status) {
+    fun setStage(id: String, stage: Stage) {
         val c = byId(id) ?: return
-        if (c.status == status) return
-        c.log("Status changed: ${c.status.label} → ${status.label}")
-        c.status = status
+        if (c.stage == stage) return
+        c.log("Stage: ${c.stage.label} → ${stage.label}")
+        c.stage = stage
         persist()
     }
 
@@ -150,24 +168,102 @@ class CrmState(val ctx: Context) {
         persist()
     }
 
-    fun clearNotes(id: String) {
-        val c = byId(id) ?: return
-        c.notes.clear()
-        c.log("All notes cleared")
-        persist()
-    }
-
     fun replaceAll(list: List<Customer>) {
         customers.clear()
         customers.addAll(list)
-        page = 1
+        rebuildIndex()
         persist()
     }
 
     fun resetAll() {
         customers.clear()
-        page = 1
+        rebuildIndex()
         persist()
+    }
+
+    /* ---------------- import orchestration ---------------- */
+
+    fun beginParse(uri: Uri, fileName: String) {
+        importStage = ImportStage.PARSING
+        importFileName = fileName
+        importProgress = ImportProgress(0, 0, "Reading file")
+        importResult = null
+        importError = null
+        scope.launch {
+            val rows = withContext(Dispatchers.IO) {
+                runCatching {
+                    ctx.contentResolver.openInputStream(uri)?.use { input ->
+                        Xlsx.readSheet(input) { done ->
+                            main.post { importProgress = ImportProgress(done, 0, "Reading rows") }
+                        }
+                    }
+                }.getOrElse { e ->
+                    main.post { importError = e.message ?: "Could not read that file." }
+                    null
+                }
+            }
+            if (rows == null || rows.size < 2) {
+                importStage = ImportStage.IDLE
+                if (importError == null) importError = "That file has no usable rows."
+                return@launch
+            }
+            val headerRow = Xlsx.detectHeaderRow(rows)
+            val raw = rows.getOrElse(headerRow) { emptyList() }
+            val width = maxOf(raw.size, rows.drop(headerRow + 1).maxOfOrNull { it.size } ?: raw.size)
+            val headers = (0 until width).map { i ->
+                raw.getOrNull(i)?.trim()?.takeIf { it.isNotBlank() } ?: "Column ${i + 1}"
+            }
+            val dataRows = rows.drop(headerRow + 1).filter { r -> r.any { it.isNotBlank() } }
+            importRows = dataRows
+            importHeaderRow = headerRow
+            importHeaders = headers
+            importMapping = ColumnMapper.guess(headers, dataRows.firstOrNull() ?: emptyList())
+            importStage = ImportStage.MAPPING
+        }
+    }
+
+    fun runImport() {
+        val rows = importRows ?: return
+        importStage = ImportStage.IMPORTING
+        importProgress = ImportProgress(0, rows.size, "Preparing")
+        scope.launch {
+            val snapshotOk = withContext(Dispatchers.IO) { Store.snapshot(ctx, customers.toList()) }
+            val batchId = "b" + System.currentTimeMillis()
+            val result = withContext(Dispatchers.Default) {
+                Importer.run(customers, rows, importMapping, batchId) { p ->
+                    main.post { importProgress = p }
+                }
+            }
+            rebuildIndex()
+            withContext(Dispatchers.IO) { persist() }
+            importResult = result
+            canUndoImport = snapshotOk
+            importStage = ImportStage.DONE
+        }
+    }
+
+    fun undoImport() {
+        val restored = Store.restoreSnapshot(ctx)
+        if (restored == null) {
+            notice = "No pre-import snapshot is available."
+            return
+        }
+        replaceAll(restored)
+        canUndoImport = false
+        importStage = ImportStage.IDLE
+        importResult = null
+        notice = "Import undone — the list is back to how it was before."
+    }
+
+    fun resetImportFlow() {
+        importStage = ImportStage.IDLE
+        importRows = null
+        importHeaders = emptyList()
+        importMapping = emptyMap()
+        importResult = null
+        importError = null
+        importFileName = ""
+        importProgress = ImportProgress(0, 0, "")
     }
 }
 
@@ -177,30 +273,18 @@ class CrmState(val ctx: Context) {
 @Composable
 fun CrmApp() {
     val ctx = LocalContext.current
-    val state = remember { CrmState(ctx) }
     val scope = rememberCoroutineScope()
+    val state = remember { CrmState(ctx, scope) }
 
-    var showMenu by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     var showExport by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<ExportRequest?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            scope.launch {
-                val rows = withContext(Dispatchers.IO) {
-                    runCatching {
-                        ctx.contentResolver.openInputStream(uri)?.use { Xlsx.readSheet(it) }
-                    }.getOrNull()
-                }
-                if (rows == null || rows.isEmpty()) {
-                    toast(ctx, "Could not read that file. Use an .xlsx workbook.")
-                } else {
-                    state.importRows = rows
-                    state.importFileName = uri.lastPathSegment?.substringAfterLast('/') ?: "workbook.xlsx"
-                    state.pane = Pane.Import
-                }
-            }
+            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "spreadsheet.xlsx"
+            state.beginParse(uri, name)
         }
     }
 
@@ -208,17 +292,12 @@ fun CrmApp() {
         if (uri != null) {
             scope.launch {
                 val loaded = withContext(Dispatchers.IO) {
-                    runCatching {
-                        ctx.contentResolver.openInputStream(uri)?.use { Store.readFrom(it) }
-                    }.getOrNull()
+                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { Store.readFrom(it) } }.getOrNull()
                 }
-                if (loaded == null) {
+                if (loaded.isNullOrEmpty()) {
                     toast(ctx, "That file could not be read as a CRM backup.")
-                } else if (loaded.isEmpty()) {
-                    toast(ctx, "Backup contained no customers.")
                 } else {
                     state.replaceAll(loaded)
-                    state.pane = Pane.List
                     toast(ctx, "Restored ${loaded.size} customers.")
                 }
             }
@@ -232,13 +311,11 @@ fun CrmApp() {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
-                        ctx.contentResolver.openOutputStream(uri)?.use { out ->
-                            Store.writeTo(out, state.customers)
-                        } ?: false
+                        ctx.contentResolver.openOutputStream(uri)?.use { Store.writeTo(it, state.customers) }
                         true
                     }.getOrDefault(false)
                 }
-                toast(ctx, if (ok) "Backup saved." else "Could not write the backup file.")
+                toast(ctx, if (ok) "Backup saved." else "Could not write the backup.")
             }
         }
     }
@@ -250,17 +327,17 @@ fun CrmApp() {
         pendingExport = null
         if (uri != null && req != null) {
             scope.launch {
-                val rows = withContext(Dispatchers.IO) {
+                val count = withContext(Dispatchers.IO) {
                     runCatching {
-                        val data = state.customers.toList().filterByStatus(req.status)
-                        val headers = req.columns
-                        val body = data.map { c -> req.rowFor(c) }
-                        val bytes = Xlsx.write(headers, body)
-                        ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                        val data = req.select(state.customers)
+                        val body = data.map { req.rowFor(it) }
+                        ctx.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(Xlsx.write(req.columns, body))
+                        }
                         body.size
                     }.getOrNull()
                 }
-                toast(ctx, if (rows == null) "Export failed." else "Exported $rows customers to Excel.")
+                toast(ctx, if (count == null) "Export failed." else "Exported $count customers to Excel.")
             }
         }
     }
@@ -274,13 +351,14 @@ fun CrmApp() {
             scope.launch {
                 val count = withContext(Dispatchers.IO) {
                     runCatching {
-                        val data = state.customers.toList().filterByStatus(req.status)
-                        val body = data.map { c -> req.rowFor(c) }
+                        val data = req.select(state.customers)
+                        val body = data.map { req.rowFor(it) }
                         ctx.contentResolver.openOutputStream(uri)?.use { out ->
                             com.swamendu.incrm.Pdf.write(
                                 out,
                                 "INC CRM — customer list",
-                                "${req.statusLabel} • ${data.size} records • ${Dates.stamp(System.currentTimeMillis())}",
+                                "${req.statusLabel} • ${data.size} customers • " +
+                                    Dates.stamp(System.currentTimeMillis()),
                                 req.columns,
                                 body,
                                 req.weights()
@@ -294,138 +372,106 @@ fun CrmApp() {
         }
     }
 
-    BackHandler(enabled = state.pane != Pane.List) {
-        state.pane = Pane.List
+    BackHandler(enabled = state.detailId != null || state.editorOpen) {
+        if (state.editorOpen) state.editorOpen = false else state.detailId = null
     }
 
-    BoxWithConstraints(
+    Box(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        val expanded = maxWidth >= 840.dp
-
-        Column(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.systemBars)
-        ) {
-            TopBar(
+        Column(Modifier.fillMaxSize()) {
+            AppBar(
+                tab = state.tab,
                 count = state.customers.size,
-                onImport = {
-                    showMenu = false
-                    importLauncher.launch(
-                        arrayOf(
-                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            "application/vnd.ms-excel",
-                            "*/*"
-                        )
-                    )
+                onAdd = {
+                    state.editorId = null
+                    state.editorOpen = true
                 },
+                menuOpen = menuOpen,
+                onMenuOpen = { menuOpen = true },
+                onMenuDismiss = { menuOpen = false },
                 onExport = {
-                    showMenu = false
+                    menuOpen = false
                     showExport = true
                 },
                 onBackup = {
-                    showMenu = false
-                    backupLauncher.launch("CRM_Backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
+                    menuOpen = false
+                    backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
                 },
                 onRestore = {
-                    showMenu = false
+                    menuOpen = false
                     restoreLauncher.launch(arrayOf("application/json", "*/*"))
                 },
                 onReset = {
-                    showMenu = false
+                    menuOpen = false
                     confirmReset = true
-                },
-                menuOpen = showMenu,
-                onMenuOpen = { showMenu = true },
-                onMenuDismiss = { showMenu = false },
-                onAdd = { state.pane = Pane.Editor(null) }
+                }
             )
 
-            if (expanded) {
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.width(430.dp).fillMaxHeight()) {
-                        ListPane(
-                            state = state,
-                            onOpen = { id -> state.pane = Pane.Detail(id) },
-                            onAdd = { state.pane = Pane.Editor(null) },
-                            onImport = {
-                                importLauncher.launch(
-                                    arrayOf(
-                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                        "application/vnd.ms-excel",
-                                        "*/*"
-                                    )
-                                )
-                            }
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(MaterialTheme.colorScheme.outline)
+            Box(Modifier.weight(1f)) {
+                when (state.tab) {
+                    Tab.HOME -> DashboardPane(
+                        state = state,
+                        onOpenCustomer = { state.detailId = it },
+                        onGoCustomers = { state.tab = Tab.CUSTOMERS },
+                        onImport = { state.tab = Tab.IMPORT }
                     )
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        when (val p = state.pane) {
-                            is Pane.Detail -> DetailPane(
-                                state = state,
-                                id = p.id,
-                                onBack = { state.pane = Pane.List },
-                                onEdit = { state.pane = Pane.Editor(p.id) }
-                            )
-                            is Pane.Editor -> EditorPane(
-                                state = state,
-                                id = p.id,
-                                onClose = {
-                                    state.pane = if (p.id != null) Pane.Detail(p.id) else Pane.List
-                                }
-                            )
-                            Pane.Import -> ImportPane(
-                                state = state,
-                                onClose = { state.pane = Pane.List }
-                            )
-                            Pane.List -> DetailPlaceholder()
+                    Tab.CUSTOMERS -> CustomersPane(
+                        state = state,
+                        onOpen = { state.detailId = it },
+                        onAdd = {
+                            state.editorId = null
+                            state.editorOpen = true
                         }
-                    }
-                }
-            } else {
-                Box(Modifier.fillMaxSize()) {
-                    when (val p = state.pane) {
-                        Pane.List -> ListPane(
-                            state = state,
-                            onOpen = { id -> state.pane = Pane.Detail(id) },
-                            onAdd = { state.pane = Pane.Editor(null) },
-                            onImport = {
-                                importLauncher.launch(
-                                    arrayOf(
-                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                        "application/vnd.ms-excel",
-                                        "*/*"
-                                    )
+                    )
+                    Tab.IMPORT -> ImportPane(
+                        state = state,
+                        onPickFile = {
+                            importLauncher.launch(
+                                arrayOf(
+                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                    "application/vnd.ms-excel",
+                                    "*/*"
                                 )
-                            }
-                        )
-                        is Pane.Detail -> DetailPane(
-                            state = state,
-                            id = p.id,
-                            onBack = { state.pane = Pane.List },
-                            onEdit = { state.pane = Pane.Editor(p.id) }
-                        )
-                        is Pane.Editor -> EditorPane(
-                            state = state,
-                            id = p.id,
-                            onClose = {
-                                state.pane = if (p.id != null) Pane.Detail(p.id) else Pane.List
-                            }
-                        )
-                        Pane.Import -> ImportPane(
-                            state = state,
-                            onClose = { state.pane = Pane.List }
-                        )
-                    }
+                            )
+                        },
+                        onOpenCustomer = { state.detailId = it }
+                    )
+                    Tab.MORE -> MorePane(
+                        state = state,
+                        onExport = { showExport = true },
+                        onBackup = {
+                            backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
+                        },
+                        onRestore = { restoreLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onReset = { confirmReset = true }
+                    )
+                }
+            }
+
+            BottomNav(state.tab) { state.tab = it }
+        }
+
+        // full-screen overlays
+        if (state.editorOpen) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                EditorPane(state, state.editorId) { state.editorOpen = false }
+            }
+        } else {
+            val id = state.detailId
+            if (id != null) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    DetailPane(
+                        state = state,
+                        id = id,
+                        onBack = { state.detailId = null },
+                        onEdit = {
+                            state.editorId = id
+                            state.editorOpen = true
+                        }
+                    )
                 }
             }
         }
@@ -438,7 +484,7 @@ fun CrmApp() {
             onExport = { req, isPdf ->
                 pendingExport = req
                 showExport = false
-                val name = "CRM_${req.statusLabel.replace(' ', '_')}_${System.currentTimeMillis()}"
+                val name = "INC_CRM_${req.statusLabel.replace(' ', '_')}_${System.currentTimeMillis()}"
                 if (isPdf) pdfLauncher.launch("$name.pdf") else excelLauncher.launch("$name.xlsx")
             }
         )
@@ -450,8 +496,8 @@ fun CrmApp() {
             title = { Text("Delete everything?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "This wipes all ${state.customers.size} customers, notes and activity from this " +
-                        "device. Take a backup first if you need one. This cannot be undone."
+                    "This removes all ${state.customers.size} customers, their purchase history and notes " +
+                        "from this device. Take a backup first if you need one. This cannot be undone."
                 )
             },
             confirmButton = {
@@ -461,82 +507,61 @@ fun CrmApp() {
                     toast(ctx, "All data deleted.")
                 }) { Text("Delete all", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmReset = false }) { Text("Cancel") }
-            }
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
         )
     }
 }
 
-private fun List<Customer>.filterByStatus(status: Status?): List<Customer> =
-    if (status == null) this else filter { it.status == status }
-
 /* ------------------------------------------------------------------ */
-/*  Top bar                                                            */
+/*  Chrome                                                             */
 /* ------------------------------------------------------------------ */
 @Composable
-private fun TopBar(
+private fun AppBar(
+    tab: Tab,
     count: Int,
-    onImport: () -> Unit,
-    onExport: () -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
-    onReset: () -> Unit,
+    onAdd: () -> Unit,
     menuOpen: Boolean,
     onMenuOpen: () -> Unit,
     onMenuDismiss: () -> Unit,
-    onAdd: () -> Unit
+    onExport: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onReset: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.primary, shadowElevation = 3.dp) {
+    val title = when (tab) {
+        Tab.HOME -> "Dashboard"
+        Tab.CUSTOMERS -> "Customers"
+        Tab.IMPORT -> "Import"
+        Tab.MORE -> "Settings"
+    }
+    Surface(color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Image(
-                painter = painterResource(R.drawable.logo),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(32.dp)
-                    .background(Color.White, RoundedCornerShape(8.dp))
-                    .padding(2.dp)
-            )
-            Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     "INC CRM",
-                    color = Color.White,
-                    fontSize = 16.sp,
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.4.sp
+                    letterSpacing = 1.4.sp
                 )
-                Text(
-                    if (count == 0) "No customers yet" else "$count customers",
-                    color = Color.White.copy(alpha = 0.75f),
-                    fontSize = 10.5.sp
-                )
+                Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
-
-            IconButton(onClick = onImport) {
-                Icon(AppIcons.Upload, "Import Excel", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-            IconButton(onClick = onExport) {
-                Icon(AppIcons.Download, "Export", tint = Color.White, modifier = Modifier.size(20.dp))
-            }
-            IconButton(onClick = onAdd) {
-                Icon(Icons.Filled.Add, "Add lead", tint = Color.White, modifier = Modifier.size(22.dp))
+            if (tab == Tab.CUSTOMERS || tab == Tab.HOME) {
+                IconButton(onClick = onAdd) {
+                    Icon(Icons.Filled.Add, "Add customer", tint = Color.White, modifier = Modifier.size(22.dp))
+                }
             }
             Box {
                 IconButton(onClick = onMenuOpen) {
                     Icon(Icons.Filled.MoreVert, "More", tint = Color.White)
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = onMenuDismiss) {
-                    DropdownMenuItem(
-                        text = { Text("Import Excel", fontSize = 13.sp) },
-                        leadingIcon = { Icon(AppIcons.Table, null, Modifier.size(18.dp)) },
-                        onClick = onImport
-                    )
                     DropdownMenuItem(
                         text = { Text("Export / PDF", fontSize = 13.sp) },
                         leadingIcon = { Icon(AppIcons.Document, null, Modifier.size(18.dp)) },
@@ -550,14 +575,16 @@ private fun TopBar(
                     )
                     DropdownMenuItem(
                         text = { Text("Restore from backup", fontSize = 13.sp) },
-                        leadingIcon = { Icon(Icons.Filled.Refresh, null, Modifier.size(18.dp)) },
+                        leadingIcon = { Icon(AppIcons.Upload, null, Modifier.size(18.dp)) },
                         onClick = onRestore
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Delete all data", fontSize = 13.sp, color = MaterialTheme.colorScheme.error) },
+                        text = {
+                            Text("Delete all data", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                        },
                         leadingIcon = {
-                            Icon(Icons.Filled.Delete, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
+                            Icon(AppIcons.Shield, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
                         },
                         onClick = onReset
                     )
@@ -568,30 +595,33 @@ private fun TopBar(
 }
 
 @Composable
-private fun DetailPlaceholder() {
-    Column(
-        Modifier.fillMaxSize().padding(28.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+        tonalElevation = 3.dp,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
     ) {
-        Icon(
-            AppIcons.Shield,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-            modifier = Modifier.size(56.dp)
+        data class Item(val tab: Tab, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+        val items = listOf(
+            Item(Tab.HOME, "Home", AppIcons.Home),
+            Item(Tab.CUSTOMERS, "Customers", AppIcons.People),
+            Item(Tab.IMPORT, "Import", AppIcons.Upload),
+            Item(Tab.MORE, "More", AppIcons.Settings)
         )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Select a customer",
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Their policy, notes and activity will appear here.",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        for (item in items) {
+            NavigationBarItem(
+                selected = current == item.tab,
+                onClick = { onSelect(item.tab) },
+                icon = { Icon(item.icon, item.label, Modifier.size(21.dp)) },
+                label = { Text(item.label, fontSize = 10.5.sp) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
     }
 }

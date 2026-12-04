@@ -63,4 +63,23 @@ object AppIcons {
     val Shield: ImageVector by lazy {
         vector("shield", "M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm0 2.2L6 6.5V11c0 3.9 2.5 7.4 6 8.8 3.5-1.4 6-4.9 6-8.8V6.5l-6-2.3z")
     }
+
+    val Home: ImageVector by lazy {
+        vector("home", "M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z")
+    }
+
+    val People: ImageVector by lazy {
+        vector(
+            "people",
+            "M16 11c1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 3-1.34 3-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
+        )
+    }
+
+    val Settings: ImageVector by lazy {
+        vector("settings", "M4 6h10v2H4V6zm12 0h4v2h-4V6zM4 11h4v2H4v-2zm6 0h10v2H10v-2zM4 16h12v2H4v-2zm14 0h2v2h-2v-2z")
+    }
+
+    val Chart: ImageVector by lazy {
+        vector("chart", "M4 20h16v2H4v-2zM6 10h3v8H6v-8zm4.5-5h3v13h-3V5zM15 13h3v5h-3v-5z")
+    }
 }

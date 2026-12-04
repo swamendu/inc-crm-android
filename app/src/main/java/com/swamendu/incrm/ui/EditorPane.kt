@@ -19,7 +19,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,9 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
-import com.swamendu.incrm.Status
+import com.swamendu.incrm.Phone
+import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
-import com.swamendu.incrm.findDuplicate
 
 @Composable
 fun EditorPane(
@@ -53,152 +52,165 @@ fun EditorPane(
 
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var phone by remember { mutableStateOf(existing?.phone ?: "") }
+    var altPhone by remember { mutableStateOf(existing?.altPhone ?: "") }
     var address by remember { mutableStateOf(existing?.address ?: "") }
-    var value by remember { mutableStateOf(existing?.value ?: "") }
-    var status by remember { mutableStateOf(existing?.status ?: Status.PENDING) }
+    var district by remember { mutableStateOf(existing?.district ?: "") }
+    var pincode by remember { mutableStateOf(existing?.pincode ?: "") }
+    var stage by remember { mutableStateOf(existing?.stage ?: Stage.NEW) }
+    var source by remember { mutableStateOf(existing?.source ?: "") }
+    var manualValue by remember { mutableStateOf(existing?.manualValue ?: "") }
     var policyNo by remember { mutableStateOf(existing?.policyNo ?: "") }
     var insurer by remember { mutableStateOf(existing?.insurer ?: "") }
-    var product by remember { mutableStateOf(existing?.product ?: "") }
+    var policyProduct by remember { mutableStateOf(existing?.policyProduct ?: "") }
     var premium by remember { mutableStateOf(existing?.premium ?: "") }
     var sumAssured by remember { mutableStateOf(existing?.sumAssured ?: "") }
     var renewal by remember { mutableStateOf(existing?.renewalDate ?: "") }
-    var source by remember { mutableStateOf(existing?.source ?: "") }
     var duplicateOf by remember { mutableStateOf<Customer?>(null) }
 
     fun applyTo(c: Customer) {
         c.name = name.trim()
         c.phone = phone.trim()
+        c.altPhone = altPhone.trim()
         c.address = address.trim()
-        c.value = value.trim()
-        c.status = status
+        c.district = district.trim()
+        c.pincode = pincode.trim()
+        c.stage = stage
+        c.source = source.trim()
+        c.manualValue = manualValue.trim()
         c.policyNo = policyNo.trim()
         c.insurer = insurer.trim()
-        c.product = product.trim()
+        c.policyProduct = policyProduct.trim()
         c.premium = premium.trim()
         c.sumAssured = sumAssured.trim()
         c.renewalDate = renewal.trim()
-        c.source = source.trim()
     }
 
     fun saveNew() {
         val c = Customer(
-            id = System.currentTimeMillis().toString() + (100..999).random(),
+            id = "c" + System.currentTimeMillis() + (100..999).random(),
             name = name.trim(),
             phone = phone.trim()
         )
         applyTo(c)
-        c.log("Lead created")
+        c.log("Added manually")
         state.add(c)
-        toast(ctx, "Lead added.")
+        toast(ctx, "Customer added.")
         onClose()
     }
 
     fun mergeInto(target: Customer) {
-        if (value.isNotBlank()) target.value = ValueParser.merge(target.value, value)
+        if (manualValue.isNotBlank()) target.manualValue = ValueParser.merge(target.manualValue, manualValue)
         if (premium.isNotBlank()) target.premium = ValueParser.merge(target.premium, premium)
         if (policyNo.isNotBlank() && target.policyNo.isBlank()) target.policyNo = policyNo
         if (insurer.isNotBlank() && target.insurer.isBlank()) target.insurer = insurer
-        if (product.isNotBlank() && target.product.isBlank()) target.product = product
+        if (policyProduct.isNotBlank() && target.policyProduct.isBlank()) target.policyProduct = policyProduct
         if (renewal.isNotBlank() && target.renewalDate.isBlank()) target.renewalDate = renewal
         if (address.isNotBlank() && !target.address.contains(address)) {
             target.address = if (target.address.isBlank()) address else target.address + " | " + address
         }
-        target.log("Merged a duplicate entry from the app")
+        if (target.altPhone.isBlank() && altPhone.isNotBlank()) target.altPhone = altPhone
+        target.log("Merged a duplicate entry added by hand")
         state.persist()
-        toast(ctx, "Merged into the existing profile.")
+        toast(ctx, "Merged into the existing customer.")
+        onClose()
     }
-
 
     Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onClose) {
-                Icon(Icons.Filled.ArrowBack, "Back")
-            }
+            IconButton(onClick = onClose) { Icon(Icons.Filled.ArrowBack, "Back") }
             Text(
-                if (isNew) "New lead" else "Edit details",
+                if (isNew) "New customer" else "Edit customer",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
-            Button(
-                onClick = {
-                    if (name.isBlank() && phone.isBlank()) {
-                        toast(ctx, "Enter at least a name or a phone number.")
-                        return@Button
+            Button(onClick = {
+                if (name.isBlank() && Phone.normalise(phone).isEmpty()) {
+                    toast(ctx, "Enter at least a name or a mobile number.")
+                } else if (isNew) {
+                    val dup = state.customers.firstOrNull {
+                        Phone.normalise(it.phone).isNotEmpty() &&
+                            Phone.normalise(it.phone) == Phone.normalise(phone)
                     }
-                    if (isNew) {
-                        val dup = state.customers.findDuplicate(phone, name)
-                        if (dup != null) {
-                            duplicateOf = dup
-                        } else {
-                            saveNew()
-                        }
-                    } else {
-                        val c = existing ?: return@Button
-                        applyTo(c)
-                        c.log("Details edited")
-                        c.updatedAt = System.currentTimeMillis()
-                        state.persist()
-                        toast(ctx, "Saved.")
-                        onClose()
-                    }
+                    if (dup != null) duplicateOf = dup else saveNew()
+                } else {
+                    val c = existing ?: return@Button
+                    applyTo(c)
+                    c.log("Details edited")
+                    state.persist()
+                    toast(ctx, "Saved.")
+                    onClose()
                 }
-            ) { Text(if (isNew) "Save lead" else "Save changes", fontSize = 12.sp) }
+            }) { Text(if (isNew) "Save" else "Update", fontSize = 12.5.sp) }
         }
 
         Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)
         ) {
-            SectionCard("Person") {
+            SectionCard("Customer") {
                 Field("Name", name) { name = it }
-                Field("Phone", phone, KeyboardType.Phone) { phone = it }
-                Field("Address", address, lines = 2) { address = it }
-                Field("Source (walk-in, referral…)", source) { source = it }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            SectionCard("Policy") {
-                Field("Policy number", policyNo) { policyNo = it }
-                Field("Insurer", insurer) { insurer = it }
-                Field("Product / plan", product) { product = it }
-                Field("Premium (₹)", premium, KeyboardType.Decimal) { premium = it }
-                Field("Sum assured (₹)", sumAssured, KeyboardType.Decimal) { sumAssured = it }
-                Field("Renewal date (dd/mm/yyyy)", renewal, KeyboardType.Number) { renewal = it }
-                if (renewal.isNotBlank() && Dates.parseDay(renewal) == null) {
+                Field("Mobile number", phone, KeyboardType.Phone) { phone = it }
+                if (phone.isNotBlank() && !Phone.isValid(phone)) {
                     Text(
-                        "Use dd/mm/yyyy, e.g. 31/03/2027",
+                        "That does not look like a 10-digit Indian mobile number.",
                         fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.error
                     )
+                }
+                Field("Alternate phone", altPhone, KeyboardType.Phone) { altPhone = it }
+                Field("Address", address, lines = 2) { address = it }
+                Row {
+                    Field("District", district, modifier = Modifier.weight(1f)) { district = it }
+                    Spacer(Modifier.width(8.dp))
+                    Field("Pincode", pincode, KeyboardType.Number, modifier = Modifier.weight(1f)) { pincode = it }
+                }
+                Field("Source (walk-in, referral…)", source) { source = it }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    Text("Stage", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(10.dp))
+                    StageSelector(stage, onSelect = { stage = it })
                 }
             }
 
             Spacer(Modifier.height(10.dp))
 
             SectionCard("Purchased value") {
-                Field("Value (₹) — you can write 5000 + 3000", value, KeyboardType.Text) { value = it }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Field("Amount (₹) — 5000 + 3000 also works", manualValue, KeyboardType.Decimal) {
+                    manualValue = it
+                }
+                Text(
+                    "Total: ₹" + ValueParser.format(ValueParser.total(manualValue)) +
+                        if ((existing?.purchases?.size ?: 0) > 0)
+                            "  +  ₹" + ValueParser.format(existing!!.purchases.sumOf { it.amount }) + " imported"
+                        else "",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            SectionCard("Insurance policy (optional)") {
+                Field("Policy number", policyNo) { policyNo = it }
+                Field("Insurer", insurer) { insurer = it }
+                Field("Plan / product", policyProduct) { policyProduct = it }
+                Field("Premium (₹)", premium, KeyboardType.Decimal) { premium = it }
+                Field("Sum assured (₹)", sumAssured, KeyboardType.Decimal) { sumAssured = it }
+                Field("Renewal date (dd/mm/yyyy)", renewal, KeyboardType.Number) { renewal = it }
+                if (renewal.isNotBlank() && Dates.parseDay(renewal) == null) {
                     Text(
-                        "Total: ₹" + ValueParser.format(ValueParser.total(value)),
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        "Use dd/mm/yyyy, for example 31/03/2027",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.error
                     )
-                    Spacer(Modifier.weight(1f))
-                    Text("Status", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.width(8.dp))
-                    StatusSelector(status, onSelect = { status = it })
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
         }
     }
 
@@ -209,15 +221,14 @@ fun EditorPane(
             title = { Text("Already in the CRM", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "${dup.name.ifBlank { "This contact" }} (${dup.phone.ifBlank { "no phone" }}) already exists. " +
-                        "Merge this entry into that profile, or keep it as a separate record?"
+                    "${dup.name.ifBlank { "This contact" }} (${Phone.pretty(dup.phone)}) already exists. " +
+                        "Merge this entry into that customer, or keep it separate?"
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     mergeInto(dup)
                     duplicateOf = null
-                    onClose()
                 }) { Text("Merge") }
             },
             dismissButton = {
@@ -228,7 +239,6 @@ fun EditorPane(
             }
         )
     }
-
 }
 
 @Composable
@@ -237,6 +247,7 @@ private fun Field(
     value: String,
     keyboard: KeyboardType = KeyboardType.Text,
     lines: Int = 1,
+    modifier: Modifier = Modifier,
     onChange: (String) -> Unit
 ) {
     OutlinedTextField(
@@ -247,6 +258,6 @@ private fun Field(
         maxLines = if (lines == 1) 1 else lines + 2,
         textStyle = MaterialTheme.typography.bodyMedium,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+        modifier = modifier.fillMaxWidth().padding(bottom = 6.dp)
     )
 }

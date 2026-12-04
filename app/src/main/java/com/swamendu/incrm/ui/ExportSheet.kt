@@ -15,6 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -25,42 +27,41 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
-import com.swamendu.incrm.Status
+import com.swamendu.incrm.Phone
+import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
 
-/** What the export dialog decided: which rows, which columns, which format. */
 class ExportRequest(
-    val status: Status?,
+    val stage: Stage?,
     val columns: List<String>,
-    val rowFor: (Customer) -> List<String>
+    val rowFor: (Customer) -> List<String>,
+    val select: (List<Customer>) -> List<Customer>
 ) {
-    val statusLabel: String get() = status?.label ?: "All customers"
+    val statusLabel: String get() = stage?.label ?: "All"
 
     fun weights(): List<Float> = columns.map {
         when (it) {
-            "Name" -> 2.6f
+            "Name" -> 2.4f
             "Phone" -> 1.5f
-            "Address" -> 3.2f
+            "Address" -> 3f
+            "Spend" -> 1.3f
+            "Purchases" -> 1f
+            "Stage" -> 1.1f
             "Policy" -> 1.6f
-            "Value" -> 1.3f
-            "Premium" -> 1.3f
-            "Renewal" -> 1.3f
-            "Status" -> 1.1f
-            "Notes" -> 2.4f
+            "Notes" -> 2.2f
             else -> 1f
         }
     }
 }
 
 private val ALL_COLUMNS = listOf(
-    "Name", "Phone", "Address", "Policy", "Value", "Premium", "Renewal", "Status", "Notes"
+    "Name", "Phone", "Address", "Spend", "Purchases", "Stage", "Policy", "Notes"
 )
 
 @Composable
@@ -69,52 +70,44 @@ fun ExportDialog(
     onDismiss: () -> Unit,
     onExport: (ExportRequest, Boolean) -> Unit
 ) {
-    var statusFilter by remember { mutableStateOf<Status?>(null) }
-    var columns by remember { mutableStateOf(setOf("Name", "Phone", "Address", "Value", "Status")) }
-    var statusMenu by remember { mutableStateOf(false) }
+    var stageFilter by remember { mutableStateOf<Stage?>(null) }
+    var columns by remember { mutableStateOf(setOf("Name", "Phone", "Spend", "Purchases", "Stage")) }
+    var stageMenu by remember { mutableStateOf(false) }
 
-    val matching = state.customers.filter { statusFilter == null || it.status == statusFilter }
+    val matching = state.customers.filter { stageFilter == null || it.stage == stageFilter }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Export", fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-
-                Text("Call status", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Pipeline stage", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 Surface(
-                    shape = RoundedCornerShape(9.dp),
+                    shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.fillMaxWidth().clickable { statusMenu = true }
+                    modifier = Modifier.fillMaxWidth().clickable { stageMenu = true }
                 ) {
-                    Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp)) {
-                        Text(
-                            statusFilter?.label ?: "All customers",
-                            fontSize = 12.5.sp,
-                            modifier = Modifier.weight(1f)
-                        )
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text(stageFilter?.label ?: "All customers", fontSize = 12.5.sp, modifier = Modifier.weight(1f))
                         Text("▾", fontSize = 11.sp)
                     }
                 }
-                androidx.compose.material3.DropdownMenu(
-                    expanded = statusMenu,
-                    onDismissRequest = { statusMenu = false }
-                ) {
-                    androidx.compose.material3.DropdownMenuItem(
+                DropdownMenu(expanded = stageMenu, onDismissRequest = { stageMenu = false }) {
+                    DropdownMenuItem(
                         text = { Text("All customers", fontSize = 12.5.sp) },
                         onClick = {
-                            statusFilter = null
-                            statusMenu = false
+                            stageFilter = null
+                            stageMenu = false
                         }
                     )
-                    for (s in Status.all) {
-                        androidx.compose.material3.DropdownMenuItem(
+                    for (s in Stage.all) {
+                        DropdownMenuItem(
                             text = { Text(s.label, fontSize = 12.5.sp) },
                             onClick = {
-                                statusFilter = s
-                                statusMenu = false
+                                stageFilter = s
+                                stageMenu = false
                             }
                         )
                     }
@@ -135,7 +128,7 @@ fun ExportDialog(
 
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "${matching.size} customers will be exported" +
+                    "${matching.size} customers" +
                         if (columns.isEmpty()) " — pick at least one column" else "",
                     fontSize = 11.sp,
                     color = if (columns.isEmpty()) MaterialTheme.colorScheme.error
@@ -147,46 +140,41 @@ fun ExportDialog(
             Row {
                 OutlinedButton(
                     enabled = columns.isNotEmpty(),
-                    onClick = {
-                        onExport(buildRequest(statusFilter, columns.toList()), true)
-                    }
+                    onClick = { onExport(buildRequest(stageFilter, columns.toList()), true) }
                 ) { Text("PDF", fontSize = 12.sp) }
                 Spacer(Modifier.width(8.dp))
                 Button(
                     enabled = columns.isNotEmpty(),
-                    onClick = {
-                        onExport(buildRequest(statusFilter, columns.toList()), false)
-                    }
+                    onClick = { onExport(buildRequest(stageFilter, columns.toList()), false) }
                 ) { Text("Excel", fontSize = 12.sp) }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
-private fun buildRequest(status: Status?, columns: List<String>): ExportRequest {
-    // keep a stable, readable column order regardless of tap order
-    val ordered = ALL_COLUMNS.filter { columns.contains(it) }
-    return ExportRequest(status, ordered) { c ->
-        ordered.map { col ->
-            when (col) {
-                "Name" -> c.name
-                "Phone" -> c.phone
-                "Address" -> c.address
-                "Policy" -> listOfNotNull(
-                    c.policyNo.takeIf { it.isNotBlank() },
-                    c.insurer.takeIf { it.isNotBlank() },
-                    c.product.takeIf { it.isNotBlank() }
-                ).joinToString(" · ")
-                "Value" -> if (c.value.isBlank()) "" else ValueParser.format(c.totalValue())
-                "Premium" -> if (c.premium.isBlank()) "" else ValueParser.format(c.totalPremium())
-                "Renewal" -> c.renewalDate
-                "Status" -> c.status.label
-                "Notes" -> c.notes.joinToString(" | ") { "[${Dates.stamp(it.at)}] ${it.text}" }
-                else -> ""
+private fun buildRequest(stage: Stage?, picked: List<String>): ExportRequest {
+    val ordered = ALL_COLUMNS.filter { picked.contains(it) }
+    return ExportRequest(
+        stage = stage,
+        columns = ordered,
+        rowFor = { c ->
+            ordered.map { col ->
+                when (col) {
+                    "Name" -> c.name
+                    "Phone" -> Phone.pretty(c.phone)
+                    "Address" -> listOf(c.address, c.district, c.pincode)
+                        .filter { it.isNotBlank() }.joinToString(", ")
+                    "Spend" -> ValueParser.format(c.totalSpend)
+                    "Purchases" -> c.purchaseCount.toString()
+                    "Stage" -> c.stage.label
+                    "Policy" -> listOf(c.policyNo, c.insurer, c.policyProduct)
+                        .filter { it.isNotBlank() }.joinToString(" · ")
+                    "Notes" -> c.notes.joinToString(" | ") { "[${Dates.stamp(it.at)}] ${it.text}" }
+                    else -> ""
+                }
             }
-        }
-    }
+        },
+        select = { all -> if (stage == null) all else all.filter { it.stage == stage } }
+    )
 }

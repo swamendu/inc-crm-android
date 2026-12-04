@@ -24,7 +24,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,8 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.Purchase
 import com.swamendu.incrm.ValueParser
-import com.swamendu.incrm.totals
 
 @Composable
 fun DetailPane(
@@ -68,154 +67,187 @@ fun DetailPane(
     var editingNote by remember { mutableStateOf<Int?>(null) }
     var editingText by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
-    var confirmClearNotes by remember { mutableStateOf(false) }
 
     Column(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp)
+            .padding(horizontal = 14.dp)
     ) {
         /* header */
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(20.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(20.dp)) }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit", Modifier.size(19.dp)) }
+            IconButton(onClick = { confirmDelete = true }) {
+                Icon(Icons.Filled.Delete, "Delete", Modifier.size(19.dp), tint = MaterialTheme.colorScheme.error)
             }
+        }
+
+        /* identity */
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(c.name.ifBlank { "?" }, c.id.hashCode(), 54)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     c.name.ifBlank { "Unknown name" },
-                    fontSize = 18.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "Added " + Dates.formatDay(c.createdAt) + "  •  updated " + Dates.stamp(c.updatedAt),
-                    fontSize = 10.5.sp,
+                    Phone.pretty(c.phone),
+                    fontSize = 12.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            StatusSelector(c.status, onSelect = { state.setStatus(id, it) })
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        /* quick actions */
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionIcon(AppIcons.WhatsApp, Color(0xFF15803D), "WhatsApp") {
-                val d = Phone.withCountryCode(c.phone)
-                if (d.length >= 10) openUrl(ctx, "https://wa.me/$d") else toast(ctx, "No phone number saved.")
-            }
-            ActionIcon(Icons.Filled.Call, Color(0xFF1D4ED8), "Call") {
-                val d = Phone.digits(c.phone)
-                if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number saved.")
-            }
-            ActionIcon(AppIcons.Message, Color(0xFFB45309), "SMS") {
-                val d = Phone.digits(c.phone)
-                if (d.isNotEmpty()) openUrl(ctx, "sms:$d") else toast(ctx, "No phone number saved.")
-            }
-            ActionIcon(Icons.Filled.Place, Color(0xFF7E22CE), "Map") {
-                if (c.address.isNotBlank())
-                    openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=" + android.net.Uri.encode(c.address))
-                else toast(ctx, "No address saved.")
-            }
-            Spacer(Modifier.weight(1f))
-            ActionIcon(Icons.Filled.Edit, MaterialTheme.colorScheme.primary, "Edit", onClick = onEdit)
-            ActionIcon(Icons.Filled.Delete, MaterialTheme.colorScheme.error, "Delete") {
-                confirmDelete = true
-            }
         }
 
         Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StageSelector(c.stage, onSelect = { state.setStage(id, it) })
+            Spacer(Modifier.weight(1f))
+            Text(
+                "added " + Dates.formatDay(c.createdAt),
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         /* money */
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            StatTile("Purchased value", "₹" + ValueParser.format(c.totalValue()), Color(0xFF15803D), Modifier.weight(1f))
-            StatTile("Premium", "₹" + ValueParser.format(c.totalPremium()), Color(0xFF4338CA), Modifier.weight(1f))
-            StatTile("Sum assured", "₹" + ValueParser.format(ValueParser.total(c.sumAssured)), Color(0xFF0F766E), Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            KpiCard(
+                "Total spend", "₹" + ValueParser.compact(c.totalSpend),
+                "${c.purchaseCount} purchases", BrandGreen, Modifier.weight(1f)
+            )
+            KpiCard(
+                "Premium", if (c.premium.isBlank()) "—" else "₹" + ValueParser.compact(ValueParser.total(c.premium)),
+                if (c.renewalDate.isBlank()) "no policy" else "renewal " + c.renewalDate,
+                Color(0xFF4338CA), Modifier.weight(1f)
+            )
         }
 
         Spacer(Modifier.height(10.dp))
 
-        SectionCard("Policy") {
-            KeyValue("Policy no.", c.policyNo)
-            KeyValue("Insurer", c.insurer)
-            KeyValue("Product", c.product)
-            KeyValue("Premium", if (c.premium.isBlank()) "" else "₹" + ValueParser.format(c.totalPremium()))
-            KeyValue("Sum assured", if (c.sumAssured.isBlank()) "" else "₹" + ValueParser.format(ValueParser.total(c.sumAssured)))
-            KeyValue("Renewal", c.renewalDate)
-            if (c.renewalDate.isNotBlank()) {
-                val overdue = Dates.isRenewalOverdue(c.renewalDate)
-                val soon = Dates.isRenewalDue(c.renewalDate)
-                if (overdue || soon) {
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        Modifier
-                            .background(
-                                if (overdue) Color(0xFFFEE2E2) else Color(0xFFFEF3C7),
-                                RoundedCornerShape(8.dp)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            if (overdue) "Renewal overdue — follow up today"
-                            else "Renewal due within 30 days",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (overdue) Color(0xFFB91C1C) else Color(0xFF92400E)
-                        )
-                    }
+        /* contact actions */
+        SectionCard("Contact") {
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                ActionIcon(AppIcons.WhatsApp, BrandGreen, "WhatsApp") {
+                    val d = Phone.withCountryCode(c.phone)
+                    if (d.length >= 10) openUrl(ctx, "https://wa.me/$d") else toast(ctx, "No phone number.")
+                }
+                ActionIcon(Icons.Filled.Call, BrandBlueMid, "Call") {
+                    val d = Phone.digits(c.phone)
+                    if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
+                }
+                ActionIcon(AppIcons.Message, BrandAmber, "SMS") {
+                    val d = Phone.digits(c.phone)
+                    if (d.isNotEmpty()) openUrl(ctx, "sms:$d") else toast(ctx, "No phone number.")
+                }
+                ActionIcon(Icons.Filled.Place, Color(0xFF7E22CE), "Map") {
+                    val q = listOf(c.address, c.district, c.pincode)
+                        .filter { it.isNotBlank() }.joinToString(", ")
+                    if (q.isNotBlank()) {
+                        openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=" + android.net.Uri.encode(q))
+                    } else toast(ctx, "No address saved.")
                 }
             }
-            if (c.policyNo.isBlank() && c.insurer.isBlank() && c.product.isBlank() && c.renewalDate.isBlank()) {
+            Spacer(Modifier.height(8.dp))
+            KeyValue("Phone", Phone.pretty(c.phone))
+            KeyValue("Alternate", Phone.pretty(c.altPhone))
+            KeyValue("Address", c.address)
+            KeyValue("District", c.district)
+            KeyValue("Pincode", c.pincode)
+            KeyValue("Source", c.source)
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        /* purchases */
+        SectionCard(
+            title = "Purchase history",
+            trailing = {
                 Text(
-                    "No policy details yet — tap Edit to add the policy number, premium and renewal date.",
+                    "₹" + ValueParser.format(c.totalSpend),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = BrandGreen
+                )
+            }
+        ) {
+            if (c.purchases.isEmpty()) {
+                Text(
+                    if (c.manualValue.isNotBlank())
+                        "Manual entry — ₹" + ValueParser.format(ValueParser.total(c.manualValue))
+                    else "No purchases recorded.",
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            } else {
+                for (p in c.purchases) PurchaseRow(p)
             }
         }
 
         Spacer(Modifier.height(10.dp))
 
-        SectionCard("Contact") {
-            KeyValue("Phone", c.phone)
-            KeyValue("Address", c.address)
-            KeyValue("Source", c.source)
-            KeyValue("Purchased", c.value)
-        }
-
-        if (c.extra.isNotEmpty()) {
-            Spacer(Modifier.height(10.dp))
-            SectionCard("Imported columns") {
-                for ((k, v) in c.extra) KeyValue(k, v)
+        /* policy */
+        SectionCard("Insurance policy") {
+            if (c.policyNo.isBlank() && c.insurer.isBlank() && c.premium.isBlank() && c.renewalDate.isBlank()) {
+                Text(
+                    "No policy yet. Tap the edit icon to add the policy number, premium and renewal date " +
+                        "once this lead converts.",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                KeyValue("Policy no.", c.policyNo, emphasise = true)
+                KeyValue("Insurer", c.insurer)
+                KeyValue("Plan", c.policyProduct)
+                KeyValue("Premium", if (c.premium.isBlank()) "" else "₹" + ValueParser.format(ValueParser.total(c.premium)))
+                KeyValue("Sum assured", if (c.sumAssured.isBlank()) "" else "₹" + ValueParser.format(ValueParser.total(c.sumAssured)))
+                KeyValue("Renewal", c.renewalDate)
+                if (c.renewalDate.isNotBlank()) {
+                    val overdue = Dates.isRenewalOverdue(c.renewalDate)
+                    val soon = Dates.isRenewalDue(c.renewalDate)
+                    if (overdue || soon) {
+                        Spacer(Modifier.height(7.dp))
+                        Box(
+                            Modifier
+                                .background(
+                                    if (overdue) Color(0xFFFEE2E2) else Color(0xFFFEF3C7),
+                                    RoundedCornerShape(9.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                if (overdue) "Renewal overdue" else "Renewal due within 30 days",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (overdue) Color(0xFFB91C1C) else Color(0xFF92400E)
+                            )
+                        }
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(10.dp))
 
         /* notes */
-        SectionCard(
-            title = "Notes & feedback",
-            trailing = {
-                if (c.notes.isNotEmpty()) {
-                    TextButton(onClick = { confirmClearNotes = true }) {
-                        Text("Clear all", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            }
-        ) {
+        SectionCard("Notes") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = noteText,
                     onValueChange = { noteText = it },
-                    placeholder = { Text("Type a note…", fontSize = 12.sp) },
-                    singleLine = false,
+                    placeholder = { Text("Call summary, next step…", fontSize = 12.sp) },
                     maxLines = 3,
                     textStyle = MaterialTheme.typography.bodyMedium,
+                    shape = RoundedCornerShape(11.dp),
                     modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.width(6.dp))
                 IconButton(
                     enabled = noteText.isNotBlank(),
                     onClick = {
@@ -227,28 +259,22 @@ fun DetailPane(
                         Icons.Filled.Send,
                         "Add note",
                         tint = if (noteText.isNotBlank()) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                     )
                 }
             }
-
             Spacer(Modifier.height(8.dp))
-
             if (c.notes.isEmpty()) {
-                Text(
-                    "No notes recorded.",
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("No notes yet.", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 for ((index, n) in c.notes.withIndex()) {
                     Surface(
-                        shape = RoundedCornerShape(9.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = Color(0xFFFFFBEB),
                         border = BorderStroke(1.dp, Color(0xFFFDE68A)),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     ) {
-                        Column(Modifier.padding(8.dp)) {
+                        Column(Modifier.padding(9.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     Dates.stamp(n.at),
@@ -260,12 +286,10 @@ fun DetailPane(
                                     "edit",
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 6.dp)
-                                        .then(Modifier)
-                                        .clickableText {
-                                            editingNote = index
-                                            editingText = n.text
-                                        }
+                                    modifier = Modifier.padding(end = 8.dp).clickableText {
+                                        editingNote = index
+                                        editingText = n.text
+                                    }
                                 )
                                 Text(
                                     "delete",
@@ -286,21 +310,15 @@ fun DetailPane(
 
         SectionCard("Activity") {
             if (c.activity.isEmpty()) {
-                Text(
-                    "No activity recorded yet.",
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text("Nothing logged yet.", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                for (a in c.activity.take(25)) {
+                for (a in c.activity.take(20)) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                         Box(
-                            Modifier
-                                .padding(top = 5.dp)
-                                .size(6.dp)
+                            Modifier.padding(top = 5.dp).size(6.dp)
                                 .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(9.dp))
                         Column(Modifier.weight(1f)) {
                             Text(a.text, fontSize = 11.5.sp)
                             Text(
@@ -314,11 +332,11 @@ fun DetailPane(
             }
         }
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(28.dp))
     }
 
-    if (editingNote != null) {
-        val idx = editingNote!!
+    val idx = editingNote
+    if (idx != null) {
         AlertDialog(
             onDismissRequest = { editingNote = null },
             title = { Text("Edit note", fontWeight = FontWeight.Bold) },
@@ -344,7 +362,12 @@ fun DetailPane(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this customer?", fontWeight = FontWeight.Bold) },
-            text = { Text("All notes and history for ${c.name.ifBlank { "this record" }} will be removed.") },
+            text = {
+                Text(
+                    "${c.name.ifBlank { "This record" }} and their ${c.purchaseCount} purchase records " +
+                        "will be removed from the app."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     state.delete(id)
@@ -355,19 +378,52 @@ fun DetailPane(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
         )
     }
+}
 
-    if (confirmClearNotes) {
-        AlertDialog(
-            onDismissRequest = { confirmClearNotes = false },
-            title = { Text("Clear all notes?", fontWeight = FontWeight.Bold) },
-            text = { Text("Every note on this customer will be deleted. The activity log stays.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.clearNotes(id)
-                    confirmClearNotes = false
-                }) { Text("Clear", color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { confirmClearNotes = false }) { Text("Cancel") } }
+@Composable
+private fun PurchaseRow(p: Purchase) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(30.dp).background(BrandBlueMid.copy(alpha = 0.08f), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(AppIcons.Table, null, Modifier.size(15.dp), tint = BrandBlueMid)
+        }
+        Spacer(Modifier.width(9.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                p.product.ifBlank { "Purchase" },
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                buildString {
+                    if (p.dateText.isNotBlank()) append(p.dateText)
+                    if (p.billNo.isNotBlank()) {
+                        if (isNotEmpty()) append("  •  ")
+                        append("bill ").append(p.billNo)
+                    }
+                    if (p.brand.isNotBlank()) {
+                        if (isNotEmpty()) append("  •  ")
+                        append(p.brand)
+                    }
+                },
+                fontSize = 10.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            "₹" + ValueParser.format(p.amount),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

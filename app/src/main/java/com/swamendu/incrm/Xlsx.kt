@@ -1,31 +1,31 @@
 package com.swamendu.incrm
 
-import org.w3c.dom.Element
-import org.w3c.dom.Node
+import org.xml.sax.Attributes
+import org.xml.sax.helpers.DefaultHandler
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.parsers.SAXParserFactory
 
 /**
- * Minimal, dependency-free .xlsx support.
- *  - reads the first worksheet (shared strings, inline strings, numbers)
- *  - writes a single-sheet workbook using inline strings
- * Both work on plain Android: javax.xml + java.util.zip are platform APIs.
+ * Dependency-free .xlsx support, streaming.
+ *
+ * The reader uses SAX rather than DOM so a 5,000-row sheet never builds a tree
+ * in memory, and reports progress so the UI can show a real progress bar.
  */
 object Xlsx {
 
     /* ---------------------------- reading ---------------------------- */
 
-    fun readSheet(input: InputStream): List<List<String>> {
+    fun readSheet(input: InputStream, onProgress: ((Int) -> Unit)? = null): List<List<String>> {
         val entries = HashMap<String, ByteArray>()
         ZipInputStream(input.buffered()).use { zip ->
             var e: ZipEntry? = zip.nextEntry
             while (e != null) {
                 val name = e.name
-                if (!e.isDirectory && (name.endsWith(".xml") || name.endsWith(".rels"))) {
+                if (!e.isDirectory && name.endsWith(".xml")) {
                     entries[name] = zip.readBytes()
                 }
                 zip.closeEntry()
@@ -41,94 +41,136 @@ object Xlsx {
         val sheetBytes = entries[sheetPath]
             ?: throw IllegalArgumentException("Worksheet data missing from the workbook.")
 
-        return parseSheet(sheetBytes, shared)
+        return parseSheet(sheetBytes, shared, onProgress)
     }
 
     private fun firstSheetPath(entries: Map<String, ByteArray>): String? {
         val wb = entries["xl/workbook.xml"] ?: return null
-        val doc = doc(wb)
-        val sheets = doc.getElementsByTagName("sheet")
-        if (sheets.length == 0) return null
-        val first = sheets.item(0) as? Element ?: return null
-        val rid = first.getAttribute("r:id").ifBlank {
-            first.getAttribute("id")
-        }
-        if (rid.isNotBlank()) {
-            val rels = entries["xl/_rels/workbook.xml.rels"]
-            if (rels != null) {
-                val rdoc = doc(rels)
-                val rs = rdoc.getElementsByTagName("Relationship")
-                for (i in 0 until rs.length) {
-                    val rel = rs.item(i) as? Element ?: continue
-                    if (rel.getAttribute("Id") == rid) {
-                        var target = rel.getAttribute("Target")
-                        target = target.removePrefix("/")
-                        if (!target.startsWith("xl/")) target = "xl/$target"
-                        return target
-                    }
+        var firstSheetRid: String? = null
+        sax().parse(wb.inputStream(), object : DefaultHandler() {
+            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes?) {
+                val t = tag(localName, qName)
+                if (t == "sheet" && firstSheetRid == null) {
+                    firstSheetRid = attributes?.getValue("r:id") ?: attributes?.getValue("id")
                 }
             }
-        }
-        return null
+        })
+        val rid = firstSheetRid ?: return null
+        val rels = entries["xl/_rels/workbook.xml.rels"] ?: return null
+        var target: String? = null
+        sax().parse(rels.inputStream(), object : DefaultHandler() {
+            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes?) {
+                val t = tag(localName, qName)
+                if (t == "Relationship" && attributes?.getValue("Id") == rid) {
+                    target = attributes.getValue("Target")
+                }
+            }
+        })
+        var t = target ?: return null
+        t = t.removePrefix("/")
+        if (!t.startsWith("xl/")) t = "xl/$t"
+        return t
     }
 
     private fun parseSharedStrings(bytes: ByteArray): List<String> {
-        val doc = doc(bytes)
         val out = ArrayList<String>()
-        val si = doc.getElementsByTagName("si")
-        for (i in 0 until si.length) {
-            out.add(textOf(si.item(i)))
-        }
-        return out
-    }
+        sax().parse(bytes.inputStream(), object : DefaultHandler() {
+            private val buffer = StringBuilder()
+            private var inItem = false
+            private var inText = false
 
-    private fun textOf(node: Node): String {
-        val ts = (node as? Element)?.getElementsByTagName("t") ?: return ""
-        val sb = StringBuilder()
-        for (i in 0 until ts.length) sb.append(ts.item(i).textContent ?: "")
-        return sb.toString()
-    }
-
-    private fun parseSheet(bytes: ByteArray, shared: List<String>): List<List<String>> {
-        val doc = doc(bytes)
-        val rows = doc.getElementsByTagName("row")
-        val out = ArrayList<List<String>>()
-        var maxCols = 0
-
-        for (r in 0 until rows.length) {
-            val rowEl = rows.item(r) as? Element ?: continue
-            val cells = rowEl.getElementsByTagName("c")
-            val map = HashMap<Int, String>()
-            var lastIdx = -1
-            for (c in 0 until cells.length) {
-                val cell = cells.item(c) as? Element ?: continue
-                val ref = cell.getAttribute("r")
-                val col = if (ref.isNotEmpty()) colIndex(ref) else lastIdx + 1
-                lastIdx = col
-                val type = cell.getAttribute("t")
-                val value = when (type) {
-                    "s" -> {
-                        val v = firstTag(cell, "v")
-                        v.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
-                    }
-                    "inlineStr" -> textOf(cell)
-                    "b" -> if (firstTag(cell, "v") == "1") "TRUE" else "FALSE"
-                    else -> firstTag(cell, "v")
+            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes?) {
+                when (tag(localName, qName)) {
+                    "si" -> { inItem = true; buffer.setLength(0) }
+                    "t" -> inText = true
                 }
-                if (value.isNotBlank()) map[col] = value.trim()
-                if (col > maxCols) maxCols = col
             }
-            val row = ArrayList<String>(maxCols + 1)
-            for (i in 0..maxCols) row.add(map[i] ?: "")
-            out.add(row)
-        }
+
+            override fun characters(ch: CharArray, start: Int, length: Int) {
+                if (inItem && inText) buffer.append(ch, start, length)
+            }
+
+            override fun endElement(uri: String?, localName: String?, qName: String?) {
+                when (tag(localName, qName)) {
+                    "t" -> inText = false
+                    "si" -> {
+                        if (inItem) out.add(buffer.toString())
+                        inItem = false
+                    }
+                }
+            }
+        })
         return out
     }
 
-    private fun firstTag(el: Element, tag: String): String {
-        val list = el.getElementsByTagName(tag)
-        if (list.length == 0) return ""
-        return list.item(0).textContent ?: ""
+    private fun parseSheet(
+        bytes: ByteArray,
+        shared: List<String>,
+        onProgress: ((Int) -> Unit)?
+    ): List<List<String>> {
+        val rows = ArrayList<List<String>>()
+        sax().parse(bytes.inputStream(), object : DefaultHandler() {
+            private var cells: HashMap<Int, String>? = null
+            private var maxCol = 0
+            private var currentCol = -1
+            private var currentType: String? = null
+            private val buffer = StringBuilder()
+            private var inValue = false
+            private var inInlineText = false
+            private var rowCount = 0
+
+            override fun startElement(uri: String?, localName: String?, qName: String?, attributes: Attributes?) {
+                when (tag(localName, qName)) {
+                    "row" -> { cells = HashMap(); maxCol = 0 }
+                    "c" -> {
+                        val ref = attributes?.getValue("r")
+                        currentCol = if (!ref.isNullOrEmpty()) colIndex(ref) else maxCol
+                        currentType = attributes?.getValue("t")
+                        currentCol.let { if (it > maxCol) maxCol = it }
+                        buffer.setLength(0)
+                    }
+                    "v" -> inValue = true
+                    "t" -> if (currentType == "inlineStr") inInlineText = true
+                }
+            }
+
+            override fun characters(ch: CharArray, start: Int, length: Int) {
+                if (inValue || inInlineText) buffer.append(ch, start, length)
+            }
+
+            override fun endElement(uri: String?, localName: String?, qName: String?) {
+                when (tag(localName, qName)) {
+                    "v" -> inValue = false
+                    "t" -> inInlineText = false
+                    "c" -> {
+                        val raw = buffer.toString().trim()
+                        val value = when (currentType) {
+                            "s" -> raw.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
+                            "b" -> if (raw == "1") "TRUE" else "FALSE"
+                            else -> raw
+                        }
+                        if (value.isNotBlank()) cells?.set(currentCol, value)
+                        buffer.setLength(0)
+                    }
+                    "row" -> {
+                        val row = ArrayList<String>(maxCol + 1)
+                        for (i in 0..maxCol) row.add(cells?.get(i) ?: "")
+                        rows.add(row)
+                        cells = null
+                        rowCount++
+                        if (rowCount % 250 == 0) onProgress?.invoke(rowCount)
+                    }
+                }
+            }
+        })
+        onProgress?.invoke(rows.size)
+        return rows
+    }
+
+    /** XML tag name without any namespace prefix (some exporters write <x:row>). */
+    private fun tag(localName: String?, qName: String?): String {
+        val raw = localName?.takeIf { it.isNotEmpty() } ?: qName ?: ""
+        return raw.substringAfter(':')
     }
 
     private fun colIndex(ref: String): Int {
@@ -139,11 +181,10 @@ object Xlsx {
         return (n - 1).coerceAtLeast(0)
     }
 
-    private fun doc(bytes: ByteArray) =
-        DocumentBuilderFactory.newInstance().apply {
-            isNamespaceAware = false
-            isExpandEntityReferences = false
-        }.newDocumentBuilder().parse(bytes.inputStream())
+    private fun sax(): javax.xml.parsers.SAXParser = SAXParserFactory.newInstance().apply {
+        isNamespaceAware = false
+        isValidating = false
+    }.newSAXParser()
 
     /* ---------------------------- writing ---------------------------- */
 
@@ -159,15 +200,14 @@ object Xlsx {
         for ((r, row) in all.withIndex()) {
             sheet.append("<row r=\"${r + 1}\">")
             for ((c, raw) in row.withIndex()) {
+                if (raw.isBlank()) continue
                 val ref = colName(c) + (r + 1)
-                val text = raw
-                if (text.isBlank()) continue
-                val numeric = text.toDoubleOrNull() != null && !text.startsWith("0") && text.length < 16
+                val numeric = raw.toDoubleOrNull() != null && !raw.startsWith("0") && raw.length < 16
                 if (numeric) {
-                    sheet.append("<c r=\"$ref\"><v>$text</v></c>")
+                    sheet.append("<c r=\"$ref\"><v>$raw</v></c>")
                 } else {
                     sheet.append("<c r=\"$ref\" t=\"inlineStr\"><is><t xml:space=\"preserve\">")
-                    sheet.append(escape(text))
+                    sheet.append(escape(raw))
                     sheet.append("</t></is></c>")
                 }
             }
@@ -244,18 +284,18 @@ object Xlsx {
     /* ------------------------- header detection ---------------------- */
 
     /**
-     * Picks the header row: the row with the most non-empty cells among the
-     * first 15, but a row is only accepted as a header if it looks like one
-     * (text-heavy) — otherwise the first non-empty row wins.
+     * Picks the header row: among the first 20 rows, the one with the most
+     * short text cells. Title rows ("MOBILE MANIA", "Period : ...") carry a
+     * single cell and lose to the real header.
      */
     fun detectHeaderRow(rows: List<List<String>>): Int {
         var best = -1
         var bestScore = -1
-        for (i in 0 until minOf(15, rows.size)) {
+        for (i in 0 until minOf(20, rows.size)) {
             val row = rows[i]
             val filled = row.count { it.isNotBlank() }
-            if (filled < 2) continue
-            val textCells = row.count { it.isNotBlank() && it.toDoubleOrNull() == null }
+            if (filled < 3) continue
+            val textCells = row.count { it.isNotBlank() && it.toDoubleOrNull() == null && it.length <= 24 }
             val score = filled + textCells * 2
             if (score > bestScore) {
                 bestScore = score
@@ -263,6 +303,6 @@ object Xlsx {
             }
         }
         if (best >= 0) return best
-        return rows.indexOfFirst { row -> row.any { it.isNotBlank() } }.coerceAtLeast(0)
+        return rows.indexOfFirst { row -> row.count { it.isNotBlank() } >= 2 }.coerceAtLeast(0)
     }
 }

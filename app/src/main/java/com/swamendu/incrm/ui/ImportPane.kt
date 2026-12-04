@@ -1,6 +1,7 @@
 package com.swamendu.incrm.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,21 +12,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,98 +37,223 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.swamendu.incrm.Customer
-import com.swamendu.incrm.Dates
+import com.swamendu.incrm.ImportField
 import com.swamendu.incrm.ValueParser
-import com.swamendu.incrm.Xlsx
-import com.swamendu.incrm.findDuplicate
 
-private val IMPORT_FIELDS = listOf("Name", "Phone", "Address", "Value", "Policy no.", "Premium", "Renewal")
+private val MAPPED_FIELDS = listOf(
+    ImportField.NAME, ImportField.PHONE, ImportField.ALT_PHONE, ImportField.ADDRESS,
+    ImportField.DISTRICT, ImportField.PINCODE, ImportField.AMOUNT, ImportField.QTY,
+    ImportField.DATE, ImportField.PRODUCT, ImportField.BRAND, ImportField.BILL,
+    ImportField.SALESMAN
+)
 
 @Composable
-fun ImportPane(state: CrmState, onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    val rows = state.importRows ?: run {
-        onClose()
-        return
+fun ImportPane(
+    state: CrmState,
+    onPickFile: () -> Unit,
+    onOpenCustomer: (String) -> Unit
+) {
+    when (state.importStage) {
+        ImportStage.IDLE -> IdleImport(state, onPickFile)
+        ImportStage.PARSING -> BusyImport(
+            title = "Reading " + state.importFileName,
+            subtitle = "Parsing rows…",
+            progress = state.importProgress
+        )
+        ImportStage.MAPPING -> MappingImport(state)
+        ImportStage.IMPORTING -> BusyImport(
+            title = "Importing",
+            subtitle = state.importProgress.label,
+            progress = state.importProgress
+        )
+        ImportStage.DONE -> DoneImport(state, onOpenCustomer)
     }
+}
 
-    val headerRow = remember(rows) { Xlsx.detectHeaderRow(rows) }
-    val headers = remember(rows) {
-        val raw = rows.getOrElse(headerRow) { emptyList() }
-        val width = maxOf(raw.size, rows.drop(headerRow + 1).maxOfOrNull { it.size } ?: raw.size)
-        (0 until width).map { i ->
-            raw.getOrNull(i)?.trim()?.takeIf { it.isNotBlank() } ?: "Column ${i + 1}"
+/* ---------------------------------------------------------------- */
+@Composable
+private fun IdleImport(state: CrmState, onPickFile: () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionCard("Import a sales spreadsheet") {
+            Text(
+                "Pick the .xlsx file your billing software exports. The app reads it, groups every " +
+                    "bill by mobile number, and adds up what each customer spent — no duplicates.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onPickFile, modifier = Modifier.fillMaxWidth()) {
+                Icon(AppIcons.Upload, null, Modifier.size(17.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Choose Excel file", fontSize = 13.sp)
+            }
+        }
+
+        val err = state.importError
+        if (err != null) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFFEE2E2),
+                border = BorderStroke(1.dp, Color(0xFFFECACA)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(err, fontSize = 11.5.sp, color = Color(0xFF991B1B), modifier = Modifier.padding(12.dp))
+            }
+        }
+
+        SectionCard("How merging works") {
+            Bullet("A customer is identified by their 10-digit mobile number.")
+            Bullet("Buying twice does not create two customers — the spend is added to the same profile.")
+            Bullet("Re-importing the same file changes nothing: identical bills are ignored.")
+            Bullet("If a bill number is missing, date + product + amount is used to spot the repeat.")
+        }
+
+        if (state.canUndoImport) {
+            SectionCard("Last import") {
+                Text(
+                    "A snapshot from before your last import is still saved.",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { state.undoImport() }) {
+                    Text("Undo last import", fontSize = 12.5.sp)
+                }
+            }
         }
     }
-    val dataRows = remember(rows) {
-        rows.drop(headerRow + 1).filter { r -> r.any { it.isNotBlank() } }
-    }
-    val sample = dataRows.firstOrNull() ?: emptyList()
+}
 
-    var mapping by remember(rows) {
-        mutableStateOf(guessMapping(headers, sample))
+@Composable
+private fun Bullet(text: String) {
+    Row(Modifier.padding(vertical = 3.dp)) {
+        Box(
+            Modifier.padding(top = 6.dp).size(5.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+        )
+        Spacer(Modifier.width(9.dp))
+        Text(text, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    var result by remember { mutableStateOf<ImportResult?>(null) }
+}
+
+/* ---------------------------------------------------------------- */
+@Composable
+private fun BusyImport(
+    title: String,
+    subtitle: String,
+    progress: com.swamendu.incrm.ImportProgress
+) {
+    val fraction = if (progress.total > 0) progress.done.toFloat() / progress.total else 0f
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.size(58.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(AppIcons.Table, null, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.primary)
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            if (progress.total > 0) "$subtitle • ${progress.done} of ${progress.total} rows"
+            else "$subtitle • ${progress.done} rows",
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(16.dp))
+        if (progress.total > 0) {
+            LinearProgressIndicator(
+                progress = { fraction.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(0.8f).height(7.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        } else {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(0.8f).height(7.dp),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Keep this screen open — large files take a few seconds.",
+            fontSize = 10.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/* ---------------------------------------------------------------- */
+@Composable
+private fun MappingImport(state: CrmState) {
+    val headers = state.importHeaders
+    val rows = state.importRows ?: return
+    val sample = rows.firstOrNull() ?: emptyList()
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onClose) { Icon(Icons.Filled.ArrowBack, "Back") }
-            Column(Modifier.weight(1f)) {
-                Text("Map your spreadsheet", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Check the columns", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "${rows.size} rows • ${headers.size} columns • ${state.importFileName}",
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(onClick = { state.resetImportFlow() }) { Text("Cancel", fontSize = 12.sp) }
+                }
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    "${dataRows.size} rows • ${headers.size} columns • ${state.importFileName}",
-                    fontSize = 10.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    "These were guessed from the header names. Change anything that looks wrong — " +
+                        "unmapped columns are simply ignored.",
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Button(onClick = {
-                result = runImport(state, headers, dataRows, mapping)
-            }) { Text("Import", fontSize = 12.sp) }
         }
 
         Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp)
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
-            Text(
-                "Tell the app which column holds what. Anything left unmapped is kept as an extra field on the customer.",
-                fontSize = 11.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(8.dp))
-
-            for ((fieldIndex, field) in IMPORT_FIELDS.withIndex()) {
-                ColumnMapping(
-                    label = field,
+            for (field in MAPPED_FIELDS) {
+                ColumnPicker(
+                    field = field,
                     headers = headers,
                     sample = sample,
-                    selected = mapping[fieldIndex],
+                    selected = state.importMapping[field],
                     onSelect = { idx ->
-                        val copy = mapping.toMutableList()
-                        copy[fieldIndex] = idx
-                        mapping = copy
+                        val next = state.importMapping.toMutableMap()
+                        if (idx == null) next.remove(field) else next[field] = idx
+                        state.importMapping = next
                     }
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             SectionCard("Preview") {
-                val preview = dataRows.take(3)
-                for ((i, row) in preview.withIndex()) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                for ((i, row) in rows.take(3).withIndex()) {
+                    val name = state.importMapping[ImportField.NAME]?.let { row.getOrNull(it) } ?: ""
+                    val phone = state.importMapping[ImportField.PHONE]?.let { row.getOrNull(it) } ?: ""
+                    val amount = state.importMapping[ImportField.AMOUNT]?.let { row.getOrNull(it) } ?: ""
+                    val product = state.importMapping[ImportField.PRODUCT]?.let { row.getOrNull(it) } ?: ""
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
                         Text(
                             "${i + 1}.",
                             fontSize = 10.5.sp,
@@ -135,8 +261,6 @@ fun ImportPane(state: CrmState, onClose: () -> Unit) {
                             modifier = Modifier.width(20.dp)
                         )
                         Column(Modifier.weight(1f)) {
-                            val name = mapping[0]?.let { row.getOrNull(it) } ?: ""
-                            val phone = mapping[1]?.let { row.getOrNull(it) } ?: ""
                             Text(
                                 name.ifBlank { "(no name)" },
                                 fontSize = 12.sp,
@@ -147,13 +271,16 @@ fun ImportPane(state: CrmState, onClose: () -> Unit) {
                             Text(
                                 buildString {
                                     if (phone.isNotBlank()) append(phone)
-                                    val v = mapping[3]?.let { row.getOrNull(it) } ?: ""
-                                    if (v.isNotBlank()) {
+                                    if (amount.isNotBlank()) {
                                         if (isNotEmpty()) append("  •  ")
-                                        append("₹").append(ValueParser.format(ValueParser.total(v)))
+                                        append("₹").append(ValueParser.format(ValueParser.amountOf(amount)))
+                                    }
+                                    if (product.isNotBlank()) {
+                                        if (isNotEmpty()) append("  •  ")
+                                        append(product)
                                     }
                                 },
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -162,66 +289,52 @@ fun ImportPane(state: CrmState, onClose: () -> Unit) {
                     }
                 }
             }
-
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = { result = runImport(state, headers, dataRows, mapping) },
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Import ${dataRows.size} rows") }
-            Spacer(Modifier.height(24.dp))
         }
-    }
 
-    val res = result
-    if (res != null) {
-        AlertDialog(
-            onDismissRequest = {
-                result = null
-                onClose()
-            },
-            title = { Text("Import finished", fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "Added ${res.added} new customers.\n" +
-                        "Merged ${res.merged} existing profiles (duplicate amounts are not added twice).\n" +
-                        "Skipped ${res.skipped} empty rows."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    result = null
-                    onClose()
-                }) { Text("Done") }
+        Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+            Column(Modifier.padding(12.dp)) {
+                val hasPhone = state.importMapping.containsKey(ImportField.PHONE)
+                if (!hasPhone) {
+                    Text(
+                        "Map the mobile number column — without it duplicates cannot be merged.",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                Button(
+                    enabled = hasPhone,
+                    onClick = { state.runImport() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Import ${rows.size} rows", fontSize = 13.sp)
+                }
             }
-        )
+        }
     }
 }
 
-private data class ImportResult(val added: Int, val merged: Int, val skipped: Int)
-
 @Composable
-private fun ColumnMapping(
-    label: String,
+private fun ColumnPicker(
+    field: ImportField,
     headers: List<String>,
     sample: List<String>,
     selected: Int?,
     onSelect: (Int?) -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
-    val sampleText = selected?.let { sample.getOrNull(it)?.take(22)?.takeIf { s -> s.isNotBlank() } }
+    val sampleText = selected?.let { sample.getOrNull(it)?.take(24)?.takeIf { s -> s.isNotBlank() } }
 
     Surface(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(11.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 3.dp)
-            .clickable { open = true }
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).clickable { open = true }
     ) {
-        Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(label, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(field.label, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(
                     selected?.let { headers.getOrNull(it) } ?: "— not mapped —",
                     fontSize = 12.5.sp,
@@ -237,7 +350,13 @@ private fun ColumnMapping(
                 Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.width(20.dp))
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     DropdownMenuItem(
-                        text = { Text("— not mapped —", fontSize = 12.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        text = {
+                            Text(
+                                "— not mapped —",
+                                fontSize = 12.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
                         onClick = {
                             open = false
                             onSelect(null)
@@ -249,9 +368,13 @@ private fun ColumnMapping(
                             text = {
                                 Column {
                                     Text(h, fontSize = 12.5.sp)
-                                    val s = sample.getOrNull(i)?.take(24)
+                                    val s = sample.getOrNull(i)?.take(26)
                                     if (!s.isNullOrBlank()) {
-                                        Text(s, fontSize = 9.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            s,
+                                            fontSize = 9.5.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 }
                             },
@@ -267,119 +390,74 @@ private fun ColumnMapping(
     }
 }
 
-/* ------------------------------ logic ------------------------------ */
+/* ---------------------------------------------------------------- */
+@Composable
+private fun DoneImport(state: CrmState, onOpenCustomer: (String) -> Unit) {
+    val r = state.importResult
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SectionCard("Import finished") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(38.dp).background(Color(0xFFDCFCE7), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("✓", color = Color(0xFF166534), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(11.dp))
+                Column {
+                    Text(
+                        if (r == null) "Done" else "${r.added} new customers",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (r == null) "" else "₹" + ValueParser.format(r.totalValue) + " of purchases added",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-private fun guessMapping(headers: List<String>, sample: List<String>): List<Int?> {
-    val out = MutableList(IMPORT_FIELDS.size) { null as Int? }
-    val lowered = headers.map { it.lowercase() }
-
-    // 1. header names are the strongest signal
-    fun byHeader(vararg needles: String): Int? =
-        lowered.indexOfFirst { h -> needles.any { h.contains(it) } }.takeIf { it >= 0 }
-
-    out[0] = byHeader("name", "customer", "party", "client")
-    out[1] = byHeader("phone", "mobile", "contact no", "whatsapp", "cell")
-    out[2] = byHeader("address", "location", "city", "place")
-    out[3] = byHeader("value", "amount", "purchase", "price", "invest")
-    out[4] = byHeader("policy", "folio")
-    out[5] = byHeader("premium")
-    out[6] = byHeader("renewal", "due date", "maturity")
-
-    // 2. fall back to inspecting the first data row
-    for ((i, cell) in sample.withIndex()) {
-        if (out.contains(i)) continue
-        val text = cell.trim()
-        if (text.isEmpty()) continue
-        val digits = text.filter { it.isDigit() }
-        val isNumber = text.replace(",", "").replace(".", "").all { it.isDigit() }
-        val isDate = Regex("""^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$""").matches(text)
-
-        if (out[6] == null && isDate) { out[6] = i; continue }
-        if (out[1] == null && digits.length in 10..13 && !text.contains('/')) { out[1] = i; continue }
-        if (out[3] == null && isNumber && text.length < 12) { out[3] = i; continue }
-        if (out[0] == null && !text.any { it.isDigit() } && text.length in 3..40 &&
-            !text.contains(',') && !text.contains('@')
-        ) { out[0] = i; continue }
-        if (out[2] == null && (text.contains(',') || (text.length > 12 && text.any { it.isDigit() }))) {
-            out[2] = i
-            continue
+            if (r != null) {
+                Spacer(Modifier.height(12.dp))
+                StatLine("New customers", r.added.toString())
+                StatLine("Existing customers updated", r.updated.toString())
+                StatLine("Purchases added", r.purchases.toString())
+                StatLine("Duplicate rows ignored", r.duplicates.toString())
+                StatLine("Rows skipped (no name or phone)", r.skipped.toString())
+                StatLine("Value added", "₹" + ValueParser.format(r.totalValue))
+            }
         }
-        if (out[4] == null && text.length in 6..20 && text.any { it.isDigit() } && !isNumber) { out[4] = i }
+
+        Button(
+            onClick = {
+                state.resetImportFlow()
+                state.tab = Tab.CUSTOMERS
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("View customers", fontSize = 13.sp) }
+
+        if (state.canUndoImport) {
+            OutlinedButton(
+                onClick = { state.undoImport() },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Undo this import", fontSize = 13.sp) }
+        }
+
+        OutlinedButton(
+            onClick = { state.resetImportFlow() },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Import another file", fontSize = 13.sp) }
     }
-    return out
 }
 
-private fun runImport(
-    state: CrmState,
-    headers: List<String>,
-    rows: List<List<String>>,
-    mapping: List<Int?>
-): ImportResult {
-    var added = 0
-    var merged = 0
-    var skipped = 0
-
-    fun cell(row: List<String>, field: Int): String =
-        mapping[field]?.let { row.getOrNull(it)?.trim() ?: "" } ?: ""
-
-    for (row in rows) {
-        val name = cell(row, 0)
-        val phone = cell(row, 1)
-        val address = cell(row, 2)
-        val value = cell(row, 3)
-        val policy = cell(row, 4)
-        val premium = cell(row, 5)
-        val renewal = cell(row, 6)
-
-        if (name.isBlank() && phone.isBlank()) {
-            skipped++
-            continue
-        }
-
-        val mappedIdx = mapping.filterNotNull().toSet()
-        val extra = LinkedHashMap<String, String>()
-        for ((i, h) in headers.withIndex()) {
-            if (i in mappedIdx) continue
-            val v = row.getOrNull(i)?.trim() ?: ""
-            if (v.isNotBlank()) extra[h] = v
-        }
-
-        val existing = state.customers.findDuplicate(phone, name)
-        if (existing != null) {
-            merged++
-            if (value.isNotBlank()) existing.value = ValueParser.merge(existing.value, value)
-            if (premium.isNotBlank()) existing.premium = ValueParser.merge(existing.premium, premium)
-            if (policy.isNotBlank() && existing.policyNo.isBlank()) existing.policyNo = policy
-            if (renewal.isNotBlank() && existing.renewalDate.isBlank()) existing.renewalDate = renewal
-            if (address.isNotBlank() && !existing.address.contains(address)) {
-                existing.address =
-                    if (existing.address.isBlank()) address else existing.address + " | " + address
-            }
-            for ((k, v) in extra) {
-                val old = existing.extra[k]
-                if (old.isNullOrBlank()) existing.extra[k] = v
-                else if (!old.contains(v)) existing.extra[k] = "$old | $v"
-            }
-            existing.log("Merged a spreadsheet row")
-        } else {
-            val c = Customer(
-                id = System.currentTimeMillis().toString() + (100..999).random() + added,
-                name = name,
-                phone = phone,
-                address = address,
-                value = value,
-                policyNo = policy,
-                premium = premium,
-                renewalDate = renewal
-            )
-            for ((k, v) in extra) c.extra[k] = v
-            c.log("Imported from ${state.importFileName}")
-            state.add(c)
-            added++
-        }
+@Composable
+private fun StatLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.5.dp)) {
+        Text(label, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
-
-    state.persist()
-    state.page = 1
-    return ImportResult(added, merged, skipped)
 }

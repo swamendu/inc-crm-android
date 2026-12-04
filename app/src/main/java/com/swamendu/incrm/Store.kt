@@ -8,33 +8,61 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * Persistence: one JSON file inside the app's private storage.
- * Writes are atomic (temp file + rename) so a crash mid-save cannot
- * corrupt the database, and there is no 5 MB localStorage ceiling.
+ * Persistence: one JSON file inside the app's private storage, written
+ * atomically. No 5 MB localStorage ceiling, no corruption on a crash.
  */
 object Store {
 
     private const val FILE_NAME = "incrm_data.json"
-    private const val VERSION = 2
+    private const val BACKUP_NAME = "before_upgrade_v3.json"
+    const val VERSION = 3
+
+    data class Loaded(
+        val customers: MutableList<Customer>,
+        val migratedFrom: Int = 0,
+        val backupFile: String? = null
+    )
 
     fun file(ctx: Context): File = File(ctx.filesDir, FILE_NAME)
 
-    fun load(ctx: Context): MutableList<Customer> {
+    fun load(ctx: Context): Loaded {
         val f = file(ctx)
-        if (!f.exists()) return mutableListOf()
-        return runCatching { parse(f.readText()) }.getOrElse { mutableListOf() }.toMutableList()
+        if (!f.exists()) return Loaded(mutableListOf())
+
+        val text = runCatching { f.readText() }.getOrNull()
+            ?: return Loaded(mutableListOf())
+
+        val version = runCatching { JSONObject(text).optInt("version", 2) }.getOrDefault(2)
+
+        // v2 and earlier merged customers by name, which corrupted data when a
+        // product column was mapped to Name. Those records cannot be repaired,
+        // so they are parked in a backup file and the user re-imports cleanly.
+        if (version < VERSION) {
+            val backup = File(ctx.filesDir, BACKUP_NAME)
+            runCatching { backup.writeText(text) }
+            val restored = runCatching { parse(text) }.getOrDefault(emptyList())
+            if (restored.isNotEmpty()) {
+                runCatching { backup.writeText(text) }
+            }
+            return Loaded(mutableListOf(), migratedFrom = version, backupFile = BACKUP_NAME)
+        }
+
+        val list = runCatching { parse(text) }.getOrDefault(emptyList()).toMutableList()
+        return Loaded(list)
     }
 
     fun save(ctx: Context, customers: List<Customer>) {
         val f = file(ctx)
         val tmp = File(f.parentFile, "$FILE_NAME.tmp")
-        tmp.writeText(toJson(customers))
-        if (f.exists() && !f.delete()) {
-            // fall through: rename will fail, keep the tmp as a sibling backup
-        }
-        if (!tmp.renameTo(f)) {
-            f.writeText(tmp.readText())
-            tmp.delete()
+        runCatching {
+            tmp.writeText(toJson(customers))
+            if (f.exists() && !f.delete()) {
+                // fall through — rename below will still succeed on most devices
+            }
+            if (!tmp.renameTo(f)) {
+                f.writeText(tmp.readText())
+                tmp.delete()
+            }
         }
     }
 
@@ -53,22 +81,45 @@ object Store {
         o.put("id", c.id)
         o.put("name", c.name)
         o.put("phone", c.phone)
+        o.put("altPhone", c.altPhone)
         o.put("address", c.address)
-        o.put("value", c.value)
-        o.put("status", c.status.label)
+        o.put("district", c.district)
+        o.put("pincode", c.pincode)
+        o.put("stage", c.stage.label)
+        o.put("source", c.source)
         o.put("policyNo", c.policyNo)
         o.put("insurer", c.insurer)
-        o.put("product", c.product)
+        o.put("policyProduct", c.policyProduct)
         o.put("premium", c.premium)
         o.put("sumAssured", c.sumAssured)
         o.put("renewalDate", c.renewalDate)
-        o.put("source", c.source)
+        o.put("manualValue", c.manualValue)
+        o.put("batchId", c.batchId)
         o.put("createdAt", c.createdAt)
         o.put("updatedAt", c.updatedAt)
 
         val extra = JSONObject()
         for ((k, v) in c.extra) extra.put(k, v)
         o.put("extra", extra)
+
+        val purchases = JSONArray()
+        for (p in c.purchases) {
+            purchases.put(
+                JSONObject()
+                    .put("id", p.id)
+                    .put("dateText", p.dateText)
+                    .put("dateMillis", p.dateMillis ?: 0L)
+                    .put("product", p.product)
+                    .put("brand", p.brand)
+                    .put("billNo", p.billNo)
+                    .put("qty", p.qty)
+                    .put("amount", p.amount)
+                    .put("salesman", p.salesman)
+                    .put("branch", p.branch)
+                    .put("batchId", p.batchId)
+            )
+        }
+        o.put("purchases", purchases)
 
         val notes = JSONArray()
         for (n in c.notes) notes.put(JSONObject().put("at", n.at).put("text", n.text))
@@ -80,53 +131,78 @@ object Store {
         return o
     }
 
-    /** Accepts both this app's backup and the old browser CRM's JSON dump. */
     fun parse(text: String): List<Customer> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return emptyList()
 
         if (trimmed.startsWith("[")) {
-            // legacy: a bare array of customer objects from the HTML CRM
-            return parseArray(JSONArray(trimmed), legacy = true)
+            return parseArray(JSONArray(trimmed))
         }
         val root = JSONObject(trimmed)
         val arr = root.optJSONArray("customers")
             ?: root.optJSONArray("data")
             ?: JSONArray()
-        return parseArray(arr, legacy = !root.has("version"))
+        return parseArray(arr)
     }
 
-    private fun parseArray(arr: JSONArray, legacy: Boolean): List<Customer> {
+    private fun parseArray(arr: JSONArray): List<Customer> {
         val out = ArrayList<Customer>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            out.add(parseCustomer(o, legacy))
+            out.add(parseCustomer(o))
         }
         return out
     }
 
-    private fun parseCustomer(o: JSONObject, legacy: Boolean): Customer {
+    private fun parseCustomer(o: JSONObject): Customer {
         val now = System.currentTimeMillis()
         val c = Customer(
             id = o.optString("id").ifBlank { now.toString() + (0..999).random() },
             name = o.optString("name"),
             phone = o.optString("phone"),
+            altPhone = o.optString("altPhone"),
             address = o.optString("address"),
-            value = o.optString("value"),
-            status = Status.fromLabel(o.optString("status")),
+            district = o.optString("district"),
+            pincode = o.optString("pincode"),
+            stage = Stage.fromLabel(o.optString("stage")) ?: Stage.NEW,
+            source = o.optString("source"),
             policyNo = o.optString("policyNo"),
             insurer = o.optString("insurer"),
-            product = o.optString("product"),
+            policyProduct = o.optString("policyProduct"),
             premium = o.optString("premium"),
             sumAssured = o.optString("sumAssured"),
             renewalDate = o.optString("renewalDate"),
-            source = o.optString("source"),
+            // older files stored the whole purchase figure here
+            manualValue = o.optString("manualValue").ifBlank { o.optString("value") },
+            batchId = o.optString("batchId"),
             createdAt = if (o.has("createdAt")) o.optLong("createdAt") else now,
             updatedAt = if (o.has("updatedAt")) o.optLong("updatedAt") else now
         )
 
         o.optJSONObject("extra")?.let { ex ->
             for (k in ex.keys()) c.extra[k] = ex.optString(k)
+        }
+
+        o.optJSONArray("purchases")?.let { pa ->
+            for (i in 0 until pa.length()) {
+                val p = pa.optJSONObject(i) ?: continue
+                c.purchases.add(
+                    Purchase(
+                        id = p.optString("id"),
+                        dateText = p.optString("dateText"),
+                        dateMillis = p.optLong("dateMillis").takeIf { it > 0 },
+                        product = p.optString("product"),
+                        brand = p.optString("brand"),
+                        billNo = p.optString("billNo"),
+                        qty = p.optDouble("qty", 1.0),
+                        amount = p.optDouble("amount", 0.0),
+                        salesman = p.optString("salesman"),
+                        branch = p.optString("branch"),
+                        batchId = p.optString("batchId")
+                    )
+                )
+            }
+            c.purchases.sortByDescending { it.dateMillis ?: 0L }
         }
 
         o.optJSONArray("notes")?.let { na ->
@@ -141,7 +217,9 @@ object Store {
             for (i in 0 until fa.length()) {
                 val n = fa.optJSONObject(i) ?: continue
                 val text = n.optString("text")
-                if (text.isNotBlank()) c.notes.add(Note(Dates.parseDay(n.optString("date")) ?: now, text))
+                if (text.isNotBlank()) {
+                    c.notes.add(Note(Dates.parseDay(n.optString("date")) ?: now, text))
+                }
             }
         }
 
@@ -161,5 +239,20 @@ object Store {
         out.flush()
     }
 
-    fun readFrom(input: InputStream): List<Customer> = parse(input.readBytes().toString(Charsets.UTF_8))
+    fun readFrom(input: InputStream): List<Customer> =
+        parse(input.readBytes().toString(Charsets.UTF_8))
+
+    /** Snapshot taken before an import so it can be undone. */
+    fun snapshot(ctx: Context, customers: List<Customer>): Boolean = runCatching {
+        File(ctx.filesDir, "pre_import.json").writeText(toJson(customers))
+        true
+    }.getOrDefault(false)
+
+    fun restoreSnapshot(ctx: Context): List<Customer>? = runCatching {
+        val f = File(ctx.filesDir, "pre_import.json")
+        if (!f.exists()) return null
+        parse(f.readText())
+    }.getOrNull()
+
+    fun hasSnapshot(ctx: Context): Boolean = File(ctx.filesDir, "pre_import.json").exists()
 }

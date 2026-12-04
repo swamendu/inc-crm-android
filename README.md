@@ -9,6 +9,40 @@ reference — the Android build does not use it at runtime.
 
 ---
 
+## Version 2.0 — insurance CRM rebuild
+
+The first Android build was a straight port. Version 2 is designed around the
+job: turning a retail sales export into an insurance calling list.
+
+**Customer = one mobile number.** Every bill in the sheet is grouped by the
+customer's 10-digit number, so 5,427 sales rows from one outlet become 3,660
+customers, each with a lifetime spend and a purchase history. Buying twice does
+not create two records.
+
+**Import that cannot corrupt data**
+- Streaming SAX parser — a 5,000-row workbook is read without building a DOM
+- Runs on a background thread with a real progress bar, so the app never freezes
+- Column guessing understands retail exports: "Customer Name" wins over
+  "Product Name", and salesman/branch columns can never become the customer
+- Re-importing the same file adds nothing: bills are matched on
+  bill number + date + product + amount
+- A snapshot is taken before each import, so "Undo last import" is one tap
+- Excel serial dates (46115) are converted to real dates
+
+**Insurance pipeline** replaces the old call statuses: New → Contacted →
+Interested → Follow-up → Policy sold → Not interested, with a funnel on the
+dashboard and policy fields (number, insurer, plan, premium, sum assured,
+renewal) on each customer.
+
+**Screens**
+- Dashboard — KPI cards, pipeline funnel, top customers by spend
+- Customers — search across name, phone, product and bill; stage chips; sort by
+  spend, recency or purchase count
+- Import — pick file → review mapping → progress → summary with undo
+- Settings — export, backup, restore, undo import, delete all
+
+---
+
 ## Install
 
 The signed APK is in [`dist/INC-CRM-v1.0.apk`](dist/INC-CRM-v1.0.apk).
