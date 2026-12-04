@@ -250,7 +250,10 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
                 }
             }
             rebuildIndex()
-            withContext(Dispatchers.IO) { persist() }
+            withContext(Dispatchers.IO) {
+                persist()
+                Store.saveStaff(ctx, result.staffMobiles, result.staffNames)
+            }
             importResult = result
             canUndoImport = snapshotOk
             importStage = ImportStage.DONE
@@ -269,6 +272,19 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         importResult = null
         notice = "Import undone — the list is back to how it was before."
     }
+
+    /** Removes customers that look like staff or shop accounts. */
+    fun removeStaffEntries(): Int {
+        val (mobiles, names) = Store.loadStaff(ctx)
+        val removed = Importer.purgeStaff(customers, mobiles, names)
+        if (removed > 0) {
+            rebuildIndex()
+            persist()
+        }
+        return removed
+    }
+
+    fun hasStaffRegistry(): Boolean = Store.hasStaffRegistry(ctx)
 
     fun resetImportFlow() {
         importStage = ImportStage.IDLE

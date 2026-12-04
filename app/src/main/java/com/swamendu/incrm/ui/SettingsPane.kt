@@ -44,6 +44,7 @@ fun SettingsPane(
     onRestore: () -> Unit,
     onReset: () -> Unit
 ) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val t = state.customers.toList().totals()
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val isDark = dark ?: systemDark
@@ -110,6 +111,14 @@ fun SettingsPane(
             SettingRow(AppIcons.Download, "Backup to a file", "A complete copy you can restore", onBackup)
             Hairline(Modifier.padding(start = 52.dp))
             SettingRow(AppIcons.Upload, "Restore from backup", "Replaces everything on this device", onRestore)
+            if (state.hasStaffRegistry()) {
+                Hairline(Modifier.padding(start = 52.dp))
+                SettingRow(
+                    AppIcons.People, "Remove staff & shop entries",
+                    "Deletes records that match a salesman's name or number",
+                    { val n = state.removeStaffEntries(); toast(ctx, if (n == 0) "No staff entries found." else "Removed $n staff/shop records.") }
+                )
+            }
             if (state.canUndoImport) {
                 Hairline(Modifier.padding(start = 52.dp))
                 SettingRow(

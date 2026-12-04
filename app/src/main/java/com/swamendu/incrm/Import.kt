@@ -18,7 +18,8 @@ enum class ImportField(val label: String, val hint: String) {
     PRODUCT("Product", ""),
     BRAND("Brand", ""),
     BILL("Bill number", "keeps re-imports from double counting"),
-    SALESMAN("Salesman", "who billed the sale — never a customer")
+    SALESMAN("Salesman", "who billed the sale — never a customer"),
+    SALESMAN_PHONE("Salesman phone", "used to reject the staff's own purchases")
 }
 
 data class ColumnGuess(
@@ -27,7 +28,7 @@ data class ColumnGuess(
 )
 
 /**
- * Header matching that actually understands a retail export.
+ * Header matching that understands a retail export.
  * "Customer Name" beats "Product Name", and salesman/branch columns are
  * explicitly blocked from being mistaken for a customer.
  */
@@ -46,7 +47,8 @@ object ColumnMapper {
         ImportField.PRODUCT to listOf("product name", "product", "item", "model", "description"),
         ImportField.BRAND to listOf("brand", "make", "company"),
         ImportField.BILL to listOf("bill number", "bill no", "invoice no", "invoice number", "bill", "invoice", "receipt"),
-        ImportField.SALESMAN to listOf("salesman", "sales man", "sales executive", "executive", "agent", "staff")
+        ImportField.SALESMAN to listOf("salesman", "sales man", "sales executive", "executive", "agent", "staff"),
+        ImportField.SALESMAN_PHONE to listOf("salesman mobno", "salesman mobile", "salesman phone", "sales man mobile")
     )
 
     /** A column containing these words must never be used for the field. */
@@ -62,8 +64,9 @@ object ColumnMapper {
         val used = HashSet<Int>()
         val result = LinkedHashMap<ImportField, Int>()
 
-        // 1. header text, strongest signal, assigned in priority order
+        // header text is the strongest signal, assigned in priority order
         val order = listOf(
+            ImportField.SALESMAN_PHONE,
             ImportField.PHONE, ImportField.NAME, ImportField.ADDRESS, ImportField.AMOUNT,
             ImportField.QTY, ImportField.DATE, ImportField.BILL, ImportField.PRODUCT,
             ImportField.BRAND, ImportField.SALESMAN, ImportField.DISTRICT,
@@ -77,7 +80,7 @@ object ColumnMapper {
             }
         }
 
-        // 2. fall back to the shape of the first data row
+        // fall back to the shape of the first data row
         for ((index, raw) in sample.withIndex()) {
             if (index in used) continue
             val text = raw.trim()
@@ -137,6 +140,50 @@ object ColumnMapper {
 }
 
 /* ------------------------------------------------------------------
+ *  Staff detection
+ * ------------------------------------------------------------------ */
+/**
+ * A sales outlet's register contains the staff's own purchases: the salesman
+ * buys on his own number, or a row is booked in the shop's name. Those are not
+ * customers and must never enter the CRM.
+ */
+object StaffFilter {
+
+    /** "Rashmi ranjan Baral (Hapipola)" -> "rashmi ranjan baral" */
+    fun cleanName(raw: String): String =
+        raw.substringBefore('(').trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+
+    fun isShopName(name: String): Boolean {
+        val n = name.lowercase(Locale.ROOT)
+        return n.contains("shop") || n.contains("showroom") || n.contains("store")
+    }
+
+    /** Cheap edit distance, capped at 2 — enough to catch SOMENDRA vs Soumendra. */
+    fun closeEnough(a: String, b: String): Boolean {
+        if (a == b) return true
+        if (a.isEmpty() || b.isEmpty()) return false
+        if (Math.abs(a.length - b.length) > 1) return false
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] == b[j]) {
+                i++; j++
+            } else {
+                edits++
+                if (edits > 1) return false
+                when {
+                    a.length > b.length -> i++
+                    b.length > a.length -> j++
+                    else -> { i++; j++ }
+                }
+            }
+        }
+        return edits + (a.length - i) + (b.length - j) <= 1
+    }
+}
+
+/* ------------------------------------------------------------------
  *  Import run
  * ------------------------------------------------------------------ */
 data class ImportResult(
@@ -145,8 +192,13 @@ data class ImportResult(
     val purchases: Int,
     val duplicates: Int,
     val skipped: Int,
+    val staffSkipped: Int,
+    val shopSkipped: Int,
+    val removedExisting: Int,
     val totalValue: Double,
-    val batchId: String
+    val batchId: String,
+    val staffMobiles: Set<String>,
+    val staffNames: Set<String>
 )
 
 data class ImportProgress(val done: Int, val total: Int, val label: String)
@@ -160,7 +212,6 @@ object Importer {
         batchId: String,
         onProgress: (ImportProgress) -> Unit
     ): ImportResult {
-        // index existing customers for O(1) matching
         val byPhone = HashMap<String, Customer>()
         val byName = HashMap<String, Customer>()
         for (c in customers) {
@@ -170,11 +221,42 @@ object Importer {
             if (n.isNotEmpty()) byName.putIfAbsent(n, c)
         }
 
+        // ---- learn who the staff are, from the whole sheet ----
+        val staffMobiles = HashSet<String>()
+        val staffNames = HashSet<String>()
+        mapping[ImportField.SALESMAN_PHONE]?.let { idx ->
+            for (r in rows) {
+                val d = Phone.normalise(r.getOrNull(idx) ?: "")
+                if (d.length >= 10) staffMobiles.add(d)
+            }
+        }
+        mapping[ImportField.SALESMAN]?.let { idx ->
+            for (r in rows) {
+                val n = StaffFilter.cleanName(r.getOrNull(idx) ?: "")
+                if (n.length >= 3) staffNames.add(n)
+            }
+        }
+
+        fun matchesStaff(name: String, phone: String): Boolean {
+            // a salesman buying on his own number is definitive
+            val digits = Phone.normalise(phone)
+            if (digits.length >= 10 && staffMobiles.contains(digits)) return true
+            // otherwise only the FULL name counts, never a shared first name
+            val full = name.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+            if (full.length < 3) return false
+            if (staffNames.contains(full)) return true
+            for (s in staffNames) if (StaffFilter.closeEnough(full, s)) return true
+            return false
+        }
+
         var added = 0
         var updated = 0
         var purchases = 0
         var duplicates = 0
         var skipped = 0
+        var staffSkipped = 0
+        var shopSkipped = 0
+        var removedExisting = 0
         var value = 0.0
 
         val total = rows.size
@@ -188,7 +270,6 @@ object Importer {
             val phoneRaw = cell(ImportField.PHONE)
             val altRaw = cell(ImportField.ALT_PHONE)
 
-            // prefer a real mobile number, fall back to whatever has digits
             var phone = phoneRaw
             if (Phone.normalise(phone).length < 10 && Phone.normalise(altRaw).length >= 10) {
                 phone = altRaw
@@ -200,13 +281,39 @@ object Importer {
                 continue
             }
 
+            // staff and shop entries never become customers
+            if (matchesStaff(name, phone)) {
+                staffSkipped++
+                val key = Phone.normalise(phone)
+                val existing = if (key.length >= 7) byPhone[key] else null
+                if (existing != null) {
+                    customers.remove(existing)
+                    byPhone.remove(key)
+                    byName.remove(existing.name.trim().lowercase(Locale.ROOT))
+                    removedExisting++
+                }
+                continue
+            }
+            if (StaffFilter.isShopName(name)) {
+                shopSkipped++
+                val key = Phone.normalise(phone)
+                val existing = if (key.length >= 7) byPhone[key] else null
+                if (existing != null) {
+                    customers.remove(existing)
+                    byPhone.remove(key)
+                    byName.remove(existing.name.trim().lowercase(Locale.ROOT))
+                    removedExisting++
+                }
+                continue
+            }
+
             val amountRaw = cell(ImportField.AMOUNT)
             val qtyRaw = cell(ImportField.QTY)
             val qty = qtyRaw.toDoubleOrNull()?.takeIf { it > 0 } ?: 1.0
             val amount = ValueParser.partAmount(amountRaw) * qty
             val dateText = cell(ImportField.DATE)
-
             val dateMillis = Dates.parseCellDate(dateText)
+
             val purchase = Purchase(
                 id = "$batchId-$i",
                 dateText = if (dateMillis != null) Dates.formatDay(dateMillis) else dateText,
@@ -221,9 +328,8 @@ object Importer {
                 batchId = batchId
             )
 
-            // A phone number is the identity. Only fall back to the name when
-            // the row has no usable number, otherwise two different people who
-            // share a name would be merged into one.
+            // A phone number is the identity; names are only a fallback when
+            // the row has no usable number.
             val key = Phone.normalise(phone)
             val hasPhone = key.length >= 7
             var customer = if (hasPhone) byPhone[key] else null
@@ -271,6 +377,34 @@ object Importer {
         }
 
         onProgress(ImportProgress(total, total, "Finishing"))
-        return ImportResult(added, updated, purchases, duplicates, skipped, value, batchId)
+        return ImportResult(
+            added = added,
+            updated = updated,
+            purchases = purchases,
+            duplicates = duplicates,
+            skipped = skipped,
+            staffSkipped = staffSkipped,
+            shopSkipped = shopSkipped,
+            removedExisting = removedExisting,
+            totalValue = value,
+            batchId = batchId,
+            staffMobiles = staffMobiles,
+            staffNames = staffNames
+        )
+    }
+
+    /** Removes customers that match a known staff/shop signature. */
+    fun purgeStaff(customers: MutableList<Customer>, mobiles: Set<String>, names: Set<String>): Int {
+        val before = customers.size
+        customers.removeAll { c ->
+            val d = Phone.normalise(c.phone)
+            val full = c.name.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+            val byPhone = d.length >= 10 && mobiles.contains(d)
+            val byName = full.length >= 3 && (
+                names.contains(full) || names.any { StaffFilter.closeEnough(full, it) }
+                )
+            byPhone || byName || StaffFilter.isShopName(c.name)
+        }
+        return before - customers.size
     }
 }

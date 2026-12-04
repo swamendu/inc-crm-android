@@ -50,7 +50,7 @@ private val MAPPED_FIELDS = listOf(
     ImportField.NAME, ImportField.PHONE, ImportField.ALT_PHONE, ImportField.ADDRESS,
     ImportField.DISTRICT, ImportField.PINCODE, ImportField.AMOUNT, ImportField.QTY,
     ImportField.DATE, ImportField.PRODUCT, ImportField.BRAND, ImportField.BILL,
-    ImportField.SALESMAN
+    ImportField.SALESMAN, ImportField.SALESMAN_PHONE
 )
 
 @Composable
@@ -455,6 +455,11 @@ private fun DoneImport(state: CrmState, onOpenCustomer: (String) -> Unit) {
                 StatLine("Purchases added", r.purchases.toString())
                 StatLine("Duplicate rows ignored", r.duplicates.toString())
                 StatLine("Rows skipped (no name or phone)", r.skipped.toString())
+                StatLine("Staff purchases ignored", r.staffSkipped.toString())
+                StatLine("Shop entries ignored", r.shopSkipped.toString())
+                if (r.removedExisting > 0) {
+                    StatLine("Staff records removed from the list", r.removedExisting.toString())
+                }
                 StatLine("Value added", "₹" + ValueParser.format(r.totalValue))
             }
         }

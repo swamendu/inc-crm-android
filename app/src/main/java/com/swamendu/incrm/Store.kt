@@ -259,4 +259,30 @@ object Store {
     }.getOrNull()
 
     fun hasSnapshot(ctx: Context): Boolean = File(ctx.filesDir, "pre_import.json").exists()
+
+    /* ---- staff registry, learned from the last import ---- */
+
+    private const val STAFF_FILE = "staff_registry.json"
+
+    fun saveStaff(ctx: Context, mobiles: Set<String>, names: Set<String>) {
+        val o = JSONObject()
+        o.put("mobiles", JSONArray(mobiles.toList()))
+        o.put("names", JSONArray(names.toList()))
+        runCatching { File(ctx.filesDir, STAFF_FILE).writeText(o.toString()) }
+    }
+
+    fun loadStaff(ctx: Context): Pair<Set<String>, Set<String>> {
+        val f = File(ctx.filesDir, STAFF_FILE)
+        if (!f.exists()) return emptySet<String>() to emptySet()
+        return runCatching {
+            val o = JSONObject(f.readText())
+            val mobiles = HashSet<String>()
+            val names = HashSet<String>()
+            o.optJSONArray("mobiles")?.let { a -> for (i in 0 until a.length()) mobiles.add(a.optString(i)) }
+            o.optJSONArray("names")?.let { a -> for (i in 0 until a.length()) names.add(a.optString(i)) }
+            mobiles to names
+        }.getOrDefault(emptySet<String>() to emptySet())
+    }
+
+    fun hasStaffRegistry(ctx: Context): Boolean = File(ctx.filesDir, STAFF_FILE).exists()
 }
