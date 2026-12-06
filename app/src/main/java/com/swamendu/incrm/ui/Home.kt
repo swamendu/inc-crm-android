@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Button
@@ -41,6 +42,7 @@ import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.FollowUp
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.followUp
@@ -54,7 +56,8 @@ fun HomePane(
     onOpen: (String) -> Unit,
     onGoCustomers: () -> Unit,
     onImport: () -> Unit,
-    onCallNext: () -> Unit
+    onCallNext: () -> Unit,
+    onBackup: () -> Unit
 ) {
     var segment by remember { mutableStateOf(0) }
 
@@ -65,7 +68,7 @@ fun HomePane(
             onSelect = { segment = it }
         )
         if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext)
+            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup)
         } else {
             InsightsSection(state, onOpen)
         }
@@ -122,7 +125,8 @@ private fun TodaySection(
     onOpen: (String) -> Unit,
     onGoCustomers: () -> Unit,
     onImport: () -> Unit,
-    onCallNext: () -> Unit
+    onCallNext: () -> Unit,
+    onBackup: () -> Unit
 ) {
     val ctx = LocalContext.current
     val all = state.customers.toList()
@@ -161,6 +165,36 @@ private fun TodaySection(
                 KpiCard("Untouched", t.untouched.toString(), "new leads", Amber, Modifier.weight(1f))
             }
             Hairline()
+        }
+
+        val lastBackup = Prefs.lastBackup(ctx)
+        val daysSinceBackup = if (lastBackup == 0L) -1L
+            else ((System.currentTimeMillis() - lastBackup) / 86_400_000L)
+        if (daysSinceBackup < 0 || daysSinceBackup >= 7) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFFFEF3C7),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Row(Modifier.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (daysSinceBackup < 0) "No backup yet. Everything lives on this phone."
+                            else "Last backup $daysSinceBackup days ago.",
+                            fontSize = 11.sp,
+                            color = Color(0xFF92400E),
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "Back up",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF92400E),
+                            modifier = Modifier.clickableText { onBackup() }
+                        )
+                    }
+                }
+            }
         }
 
         item {

@@ -81,6 +81,28 @@ object Prefs {
     fun dueCount(ctx: Context): Int = sp(ctx).getInt(KEY_DUE, 0)
     fun setDueCount(ctx: Context, n: Int) { sp(ctx).edit().putInt(KEY_DUE, n).apply() }
 
+    private const val KEY_LOCK = "lock_enabled"
+    private const val KEY_PIN = "lock_pin"
+    private const val KEY_BACKUP = "last_backup"
+
+    fun lockEnabled(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_LOCK, false)
+
+    fun setLockEnabled(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_LOCK, on).apply()
+    }
+
+    fun pin(ctx: Context): String = sp(ctx).getString(KEY_PIN, "") ?: ""
+
+    fun setPin(ctx: Context, value: String) {
+        sp(ctx).edit().putString(KEY_PIN, value).apply()
+    }
+
+    fun lastBackup(ctx: Context): Long = sp(ctx).getLong(KEY_BACKUP, 0L)
+
+    fun markBackup(ctx: Context) {
+        sp(ctx).edit().putLong(KEY_BACKUP, System.currentTimeMillis()).apply()
+    }
+
     fun hintSeen(ctx: Context, key: String): Boolean = sp(ctx).getBoolean("hint_$key", false)
 
     fun markHintSeen(ctx: Context, key: String) {

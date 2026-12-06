@@ -21,8 +21,16 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +53,7 @@ fun SettingsPane(
     onDarkChange: (Boolean?) -> Unit,
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
+    onOpenDuplicates: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
@@ -166,6 +175,100 @@ fun SettingsPane(
                     "Roll back to the snapshot taken before it", { state.undoImport() }
                 )
             }
+        }
+
+        SectionLabel("Security")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            var lockOn by remember { mutableStateOf(Prefs.lockEnabled(ctx)) }
+            var showPin by remember { mutableStateOf(false) }
+            var pinValue by remember { mutableStateOf("") }
+
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("App lock", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        if (lockOn) "Fingerprint or a 4-digit PIN on open"
+                        else "Anyone holding the phone can read this list",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(checked = lockOn, onCheckedChange = { on ->
+                    if (on) {
+                        showPin = true
+                    } else {
+                        lockOn = false
+                        Prefs.setLockEnabled(ctx, false)
+                    }
+                })
+            }
+            if (lockOn) {
+                Hairline(Modifier.padding(start = 16.dp))
+                SettingRow(
+                    AppIcons.Shield, "Change PIN", "4 digits, used when fingerprint is unavailable",
+                    { pinValue = ""; showPin = true }
+                )
+            }
+
+            if (showPin) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showPin = false },
+                    title = { Text("Set a 4-digit PIN", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column {
+                            Text(
+                                "This PIN opens the app when fingerprint is not available.",
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = pinValue,
+                                onValueChange = { if (it.length <= 4 && it.all { ch -> ch.isDigit() }) pinValue = it },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                                textStyle = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = pinValue.length == 4,
+                            onClick = {
+                                Prefs.setPin(ctx, pinValue)
+                                Prefs.setLockEnabled(ctx, true)
+                                lockOn = true
+                                showPin = false
+                                toast(ctx, "App lock on.")
+                            }
+                        ) { Text("Save") }
+                    },
+                    dismissButton = { TextButton(onClick = { showPin = false }) { Text("Cancel") } }
+                )
+            }
+        }
+
+        SectionLabel("Data hygiene")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            SettingRow(
+                AppIcons.People, "Possible duplicates",
+                "Same name, different mobile numbers", onOpenDuplicates
+            )
+            Hairline(Modifier.padding(start = 52.dp))
+            SettingRow(
+                Icons.Filled.Refresh,
+                if (Notify.canScheduleExact(ctx)) "Reminder timing: exact" else "Reminder timing: approximate",
+                if (Notify.canScheduleExact(ctx)) "Android allows alarms to the minute"
+                else "Tap to allow exact alarms in system settings",
+                {
+                    Notify.openExactAlarmSettings(ctx)
+                    toast(ctx, "Allow alarms & reminders for INC CRM, then reopen the app.")
+                }
+            )
         }
 
         SectionLabel("Calling")

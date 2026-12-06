@@ -65,6 +65,7 @@ import com.swamendu.incrm.Importer
 import com.swamendu.incrm.Note
 import com.swamendu.incrm.Lang
 import com.swamendu.incrm.Notify
+import com.swamendu.incrm.Phone
 import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
@@ -175,6 +176,63 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         c.log("Call logged")
         callsToday = Prefs.bumpCallsToday(ctx, Dates.formatDay(Dates.dayStart()))
         persist()
+    }
+
+    /** Moves everything from [dropIds] into [keepId], then deletes the rest. */
+    fun mergeCustomers(keepId: String, dropIds: List<String>): Int {
+        val keep = byId(keepId) ?: return 0
+        var merged = 0
+        for (id in dropIds) {
+            val other = byId(id) ?: continue
+            for (p in other.purchases) keep.addPurchase(p)
+            for (n in other.notes) if (keep.notes.none { it.text == n.text && it.at == n.at }) keep.notes.add(n)
+            keep.notes.sortByDescending { it.at }
+            if (keep.address.isBlank()) keep.address = other.address
+            if (keep.district.isBlank()) keep.district = other.district
+            if (keep.pincode.isBlank()) keep.pincode = other.pincode
+            if (keep.altPhone.isBlank() && other.phone != keep.phone) keep.altPhone = other.phone
+            if (keep.policyNo.isBlank()) keep.policyNo = other.policyNo
+            if (keep.premium.isBlank()) keep.premium = other.premium
+            if (keep.followUpDate.isBlank()) keep.followUpDate = other.followUpDate
+            if (keep.lastContactedAt < other.lastContactedAt) keep.lastContactedAt = other.lastContactedAt
+            // keep whichever stage is further along
+            if (Stage.all.indexOf(other.stage) > Stage.all.indexOf(keep.stage)) keep.stage = other.stage
+            keep.log("Merged duplicate record " + Phone.pretty(other.phone))
+            customers.removeAll { it.id == id }
+            merged++
+        }
+        rebuildIndex()
+        persist()
+        return merged
+    }
+
+    /** Applies a stage or a follow-up date to many customers at once. */
+    fun bulkStage(ids: Set<String>, stage: Stage) {
+        for (id in ids) {
+            val c = byId(id) ?: continue
+            if (c.stage != stage) {
+                c.log("Stage: ${c.stage.label} → ${stage.label} (bulk)")
+                c.stage = stage
+            }
+        }
+        persist()
+    }
+
+    fun bulkFollowUp(ids: Set<String>, date: String) {
+        for (id in ids) {
+            val c = byId(id) ?: continue
+            c.followUpDate = date
+            c.log("Follow-up set for $date (bulk)")
+        }
+        persist()
+    }
+
+    fun bulkDelete(ids: Set<String>): Int {
+        val n = customers.count { it.id in ids }
+        customers.removeAll { it.id in ids }
+        rebuildIndex()
+        persist()
+        return n
     }
 
     fun updateDailyTarget(n: Int) {
@@ -372,6 +430,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
     var showWalkthrough by remember { mutableStateOf(!Prefs.walkthroughDone(ctx)) }
     var showDictionary by remember { mutableStateOf(false) }
     var showCallNext by remember { mutableStateOf(false) }
+    var showDuplicates by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -419,6 +478,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                         true
                     }.getOrDefault(false)
                 }
+                if (ok) Prefs.markBackup(ctx)
                 toast(ctx, if (ok) "Backup saved." else "Could not write the backup.")
             }
         }
@@ -522,6 +582,12 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                         onOpen = { state.detailId = it },
                         onGoCustomers = { state.tab = Tab.CUSTOMERS },
                         onImport = { state.tab = Tab.IMPORT },
+                        onBackup = {
+                            backupLauncher.launch(
+                                "INC_CRM_backup_" +
+                                    Dates.formatDay(System.currentTimeMillis()).replace('/', '-') + ".json"
+                            )
+                        },
                         onCallNext = {
                             state.startCallQueue()
                             showCallNext = true
@@ -554,6 +620,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                         onDarkChange = onDarkChange,
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
+                        onOpenDuplicates = { showDuplicates = true },
                         onExport = { showExport = true },
                         onBackup = {
                             backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
@@ -613,6 +680,13 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
             color = MaterialTheme.colorScheme.background) {
             CallNextPane(state) { showCallNext = false }
+        }
+    }
+
+    if (showDuplicates) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            DuplicatesPane(state) { showDuplicates = false }
         }
     }
 

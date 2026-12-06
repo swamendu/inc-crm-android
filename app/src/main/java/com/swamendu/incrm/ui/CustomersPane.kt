@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
+import com.swamendu.incrm.Dates
 import com.swamendu.incrm.FollowUp
 import com.swamendu.incrm.Phone
 import com.swamendu.incrm.Prefs
@@ -61,6 +63,14 @@ fun CustomersPane(
 ) {
     val ctx = LocalContext.current
     var sortOpen by remember { mutableStateOf(false) }
+    var selectMode by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var bulkStageOpen by remember { mutableStateOf(false) }
+    var confirmBulkDelete by remember { mutableStateOf(false) }
+
+    fun toggle(id: String) {
+        selected = if (selected.contains(id)) selected - id else selected + id
+    }
 
     // search is debounced: filtering 3,600 rows on every keystroke is what made it stutter
     var query by remember { mutableStateOf(state.filter.query) }
@@ -116,6 +126,16 @@ fun CustomersPane(
                     textStyle = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
+                TextButton(onClick = {
+                    selectMode = !selectMode
+                    selected = emptySet()
+                }) {
+                    Text(
+                        if (selectMode) "Cancel" else "Select",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 IconButton(onClick = {
                     state.tableView = !state.tableView
                     Prefs.setTableView(ctx, state.tableView)
@@ -212,20 +232,96 @@ fun CustomersPane(
         /* ---- rows ---- */
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             items(pageItems, key = { it.id }) { c ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (selectMode) {
+                        Checkbox(
+                            checked = selected.contains(c.id),
+                            onCheckedChange = { toggle(c.id) },
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
+                    Box(Modifier.weight(1f)) {
                 if (state.tableView) {
-                    MatrixRow(c, onClick = { onOpen(c.id) }, onCall = {
+                    MatrixRow(c, onClick = {
+                        if (selectMode) toggle(c.id) else onOpen(c.id)
+                    }, onCall = {
                         val d = Phone.digits(c.phone)
                         if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
                     })
                 } else {
-                    CustomerRow(c, onClick = { onOpen(c.id) }, onCall = {
+                    CustomerRow(c, onClick = {
+                        if (selectMode) toggle(c.id) else onOpen(c.id)
+                    }, onCall = {
                         val d = Phone.digits(c.phone)
                         if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
                     })
                 }
+                    }
+                }
             }
         }
 
+        if (selectMode) {
+            Row(
+                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "${selected.size} selected",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Box {
+                    TextButton(onClick = { bulkStageOpen = true }, enabled = selected.isNotEmpty()) {
+                        Text("Stage", fontSize = 11.5.sp)
+                    }
+                    DropdownMenu(expanded = bulkStageOpen, onDismissRequest = { bulkStageOpen = false }) {
+                        for (st in Stage.all) {
+                            DropdownMenuItem(
+                                text = { Text(st.label, fontSize = 12.5.sp) },
+                                onClick = {
+                                    state.bulkStage(selected, st)
+                                    bulkStageOpen = false
+                                    toast(ctx, "${selected.size} moved to ${st.label}")
+                                    selected = emptySet()
+                                }
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    enabled = selected.isNotEmpty(),
+                    onClick = {
+                        state.bulkFollowUp(selected, Dates.formatDay(System.currentTimeMillis() + 3L * 86_400_000L))
+                        toast(ctx, "Follow-up set to +3 days for ${selected.size}")
+                        selected = emptySet()
+                    }
+                ) { Text("+3d", fontSize = 11.5.sp) }
+                TextButton(
+                    enabled = selected.isNotEmpty(),
+                    onClick = {
+                        if (!confirmBulkDelete) {
+                            confirmBulkDelete = true
+                        } else {
+                            val n = state.bulkDelete(selected)
+                            toast(ctx, "Deleted $n customer" + (if (n == 1) "" else "s") + ".")
+                            selected = emptySet()
+                            confirmBulkDelete = false
+                            selectMode = false
+                        }
+                    }
+                ) {
+                    Text(
+                        if (confirmBulkDelete) "Confirm?" else "Delete",
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            Hairline()
+        } else {
         /* ---- pagination ---- */
         Row(
             Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
@@ -260,6 +356,7 @@ fun CustomersPane(
             }
         }
         Hairline()
+        }
     }
 }
 

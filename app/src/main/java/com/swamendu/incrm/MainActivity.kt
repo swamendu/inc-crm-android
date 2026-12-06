@@ -38,13 +38,18 @@ class MainActivity : ComponentActivity() {
             val ctx = LocalContext.current
             var dark by remember { mutableStateOf(Prefs.darkMode(ctx)) }
             IncCrmTheme(dark = dark) {
-                CrmApp(
-                    dark = dark,
-                    onDarkChange = {
-                        dark = it
-                        Prefs.setDarkMode(ctx, it)
-                    }
-                )
+                var unlocked by remember { mutableStateOf(!Prefs.lockEnabled(ctx)) }
+                if (!unlocked) {
+                    com.swamendu.incrm.ui.LockScreen { unlocked = true }
+                } else {
+                    CrmApp(
+                        dark = dark,
+                        onDarkChange = {
+                            dark = it
+                            Prefs.setDarkMode(ctx, it)
+                        }
+                    )
+                }
             }
         }
     }
