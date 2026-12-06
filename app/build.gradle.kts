@@ -6,15 +6,15 @@ plugins {
 
 android {
     namespace = "com.swamendu.incrm"
-    compileSdk = 35
+    compileSdk = 36
     buildToolsVersion = "34.0.0"
 
     defaultConfig {
         applicationId = "com.swamendu.incrm"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 9
-        versionName = "2.4"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "3.0"
         vectorDrawables.useSupportLibrary = true
     }
 

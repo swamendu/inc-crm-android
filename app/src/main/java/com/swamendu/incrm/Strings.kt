@@ -1,0 +1,236 @@
+package com.swamendu.incrm
+
+/**
+ * Four languages, one table. Column order:
+ *   0 English · 1 Odia script · 2 Odia in Latin script · 3 Hindi in Latin script
+ * Missing translations fall back to English.
+ */
+enum class Lang(val code: String, val label: String, val col: Int) {
+    EN("en", "English", 0),
+    OR("or", "ଓଡ଼ିଆ", 1),
+    ORR("orr", "Odia (English letters)", 2),
+    HI("hi", "Hindi (English letters)", 3);
+
+    companion object {
+        fun from(code: String?): Lang = entries.firstOrNull { it.code == code } ?: EN
+    }
+}
+
+object S {
+
+    private val table: Map<String, List<String>> = linkedMapOf(
+        "nav.home" to listOf("Home", "ହୋମ୍", "Ghara", "Ghar"),
+        "nav.customers" to listOf("Customers", "ଗ୍ରାହକ", "Graahaka", "Grahak"),
+        "nav.import" to listOf("Import", "ଇମ୍ପୋର୍ଟ", "Import", "Import"),
+        "nav.settings" to listOf("Settings", "ସେଟିଂସ", "Settings", "Settings"),
+
+        "home.today" to listOf("Today", "ଆଜି", "Aaji", "Aaj"),
+        "home.insights" to listOf("Insights", "ଇନସାଇଟ୍ସ", "Insights", "Insights"),
+        "home.callNext" to listOf("Call next", "ପରବର୍ତ୍ତୀ କଲ୍", "Para call", "Agla call"),
+
+        "act.save" to listOf("Save", "ସେଭ୍", "Sebh", "Save"),
+        "act.cancel" to listOf("Cancel", "କ୍ୟାନସେଲ୍", "Cancel", "Cancel"),
+        "act.next" to listOf("Next", "ପରବର୍ତ୍ତୀ", "Para", "Agla"),
+        "act.back" to listOf("Back", "ବ୍ୟାକ୍", "Pachha", "Peeche"),
+        "act.share" to listOf("Share", "ସେୟାର୍", "Share", "Share"),
+        "act.delete" to listOf("Delete", "ଡିଲିଟ୍", "Delete", "Delete"),
+        "act.selectAll" to listOf("Select all", "ସବୁ ଚୟନ କରନ୍ତୁ", "Sabu chayana", "Sab chunein"),
+
+        "f.search" to listOf("Search", "ସର୍ଚ୍ଚ", "Khoja", "Khoj"),
+        "f.all" to listOf("All", "ସବୁ", "Sabu", "Sab"),
+        "f.name" to listOf("Name", "ନାମ", "Naama", "Naam"),
+        "f.phone" to listOf("Phone", "ଫୋନ୍", "Phon", "Phone"),
+        "f.address" to listOf("Address", "ଠିକଣା", "Thikana", "Pata"),
+        "f.pincode" to listOf("Pincode", "ପିନକୋଡ୍", "Pin code", "Pin code"),
+        "f.district" to listOf("District", "ଜିଲ୍ଲା", "Jilla", "Zila"),
+        "f.amount" to listOf("Amount", "ରାଶି", "Rashi", "Rashi"),
+        "f.stage" to listOf("Stage", "ପର୍ଯ୍ୟାୟ", "Paryaya", "Stage"),
+        "f.followUp" to listOf("Follow-up", "ଫଲୋ-ଅପ୍", "Follow-up", "Follow-up"),
+        "f.notes" to listOf("Notes", "ନୋଟ୍ସ", "Notes", "Notes"),
+        "f.dictionary" to listOf("Dictionary", "ଡିକ୍ସନାରୀ", "Dictionary", "Dictionary"),
+        "f.language" to listOf("Language", "ଭାଷା", "Bhasa", "Bhasha"),
+        "f.darkMode" to listOf("Dark mode", "ଡାର୍କ ମୋଡ୍", "Dark mode", "Dark mode"),
+        "f.appLock" to listOf("App lock", "ଆପ୍ ଲକ୍", "App lock", "App lock"),
+        "f.backup" to listOf("Backup", "ବ୍ୟାକଅପ୍", "Backup", "Backup"),
+        "f.restore" to listOf("Restore", "ରିଷ୍ଟୋର୍", "Restore", "Restore"),
+        "f.duplicates" to listOf("Duplicates", "ଡୁପ୍ଲିକେଟ୍ସ", "Duplicates", "Duplicates"),
+
+        "walk.skip" to listOf("Skip", "ଛାଡ଼ିଦିଅନ୍ତୁ", "Chhadidiantu", "Chhod dein"),
+        "walk.start" to listOf("Start", "ଆରମ୍ଭ", "Aarambha", "Shuru"),
+        "walk.1.title" to listOf("Your customer list", "ଆପଣଙ୍କ ଗ୍ରାହକ ତାଲିକା", "Aapanka graahaka talika", "Aapki grahak list"),
+        "walk.1.body" to listOf(
+            "Every bill from your sales sheet, grouped by mobile number so one person is one profile.",
+            "ଆପଣଙ୍କ ବିକ୍ରୟ ସିଟର ପ୍ରତ୍ୟେକ ବିଲ୍, ମୋବାଇଲ ନମ୍ବର ଅନୁସାରେ ଗୋଟିଏ ପ୍ରୋଫାଇଲ୍।",
+            "Aapanka bikraya sitara pratyeka bil, mobaail nambara anusare gotie profile.",
+            "Aapki sales sheet ka har bill, mobile number se ek profile."
+        ),
+        "walk.2.title" to listOf("Import in one tap", "ଗୋଟିଏ ଟ୍ୟାପରେ ଇମ୍ପୋର୍ଟ", "Gotie tapare import", "Ek tap mein import"),
+        "walk.2.body" to listOf(
+            "Choose the outlet's .xlsx file. Name, phone, address and pincode are all it needs.",
+            "ଦୁକାନର .xlsx ଫାଇଲ ବାଛନ୍ତୁ। ନାମ, ଫୋନ୍, ଠିକଣା ଓ ପିନକୋଡ୍ ଯଥେଷ୍ଟ।",
+            "Dukanara .xlsx file bachantu. Naama, phon, thikana o pin code jatheshta.",
+            "Dukaan ki .xlsx file chunein. Naam, phone, pata aur pin code kaafi hai."
+        ),
+        "walk.3.title" to listOf("Who to call today", "ଆଜି କାହାକୁ କଲ୍", "Aaji kahaku call", "Aaj kisko call"),
+        "walk.3.body" to listOf(
+            "Follow-ups land on the Today tab. Call, note what happened, move to the next one.",
+            "ଫଲୋ-ଅପ୍ ଆଜି ଟ୍ୟାବରେ ଆସେ। କଲ୍ କରନ୍ତୁ, ଫଳାଫଳ ଲେଖନ୍ତୁ, ପରବର୍ତ୍ତୀକୁ ଯାଆନ୍ତୁ।",
+            "Follow-up aaji tabare aase. Call karantu, phalaphala lekhnantu, parabartiku jaantu.",
+            "Follow-up Aaj tab mein aata hai. Call karein, result likhein, agle par jaayein."
+        ),
+        "fhc.title" to listOf(
+            "Financial health check-up", "ଆର୍ଥିକ ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ",
+            "Arthika swasthya janch", "Aarthik swasthya jaanch"
+        ),
+        "fhc.start" to listOf(
+            "Start check-up", "ଯାଞ୍ଚ ଆରମ୍ଭ କରନ୍ତୁ",
+            "Janch arambha", "Jaanch shuru"
+        ),
+        "fhc.score" to listOf("Score", "ସ୍କୋର୍", "Score", "Score"),
+        "fhc.excellent" to listOf("Excellent", "ଉତ୍କୃଷ୍ଟ", "Utkrushta", "Utkrisht"),
+        "fhc.good" to listOf("Good", "ଭଲ", "Bhala", "Achha"),
+        "fhc.attention" to listOf("Needs attention", "ଧ୍ୟାନ ଆବଶ୍ୟକ", "Dhyana abashyaka", "Dhyan chahiye"),
+        "fhc.screened" to listOf("Screened", "ସ୍କ୍ରିନ୍ କରାଯାଇଛି", "Screened", "Screened"),
+        "fhc.notScreened" to listOf(
+            "Not screened", "ସ୍କ୍ରିନ୍ କରାଯାଇନାହିଁ", "Screened nahin", "Screened nahin"
+        )
+    )
+
+    fun get(key: String, lang: Lang): String {
+        val row = table[key] ?: return key
+        return row.getOrNull(lang.col)?.takeIf { it.isNotBlank() } ?: row[0]
+    }
+
+    /* ---------------- jargon dictionary ---------------- */
+    data class Term(
+        val term: List<String>,
+        val simple: List<String>,
+        val example: String
+    )
+
+    val dictionary: List<Term> = listOf(
+        Term(
+            listOf("Life cover", "ଜୀବନ ବୀମା", "Jibana bima", "Jeevan bima"),
+            listOf(
+                "Money your family gets if you die. Rule of thumb: 15–20 times your yearly income.",
+                "ଆପଣ ମରିଗଲେ ପରିବାରକୁ ମିଳୁଥିବା ଟଙ୍କା। ବାର୍ଷିକ ଆୟର 15–20 ଗୁଣ।",
+                "Aapana marigale paribaraku miluthiba tanka. Baarshika ayara 15–20 guna.",
+                "Aapki death par family ko milne wala paisa. Saalana income ka 15–20 guna."
+            ),
+            "Earning ₹6 L a year → cover of ₹90 L to ₹1.2 Cr."
+        ),
+        Term(
+            listOf("Premium", "ପ୍ରିମିୟମ", "Premium", "Premium"),
+            listOf(
+                "The amount you pay the insurer, monthly, quarterly or yearly.",
+                "ବୀମା କମ୍ପାନୀକୁ ଆପଣ ଦେଉଥିବା ଟଙ୍କା।",
+                "Bima companyku aapana deuthiba tanka.",
+                "Insurance company ko aap jo paisa dete hain."
+            ),
+            "₹25,000 a year for a ₹50 L term plan."
+        ),
+        Term(
+            listOf("Sum assured", "ସମ ଆଶ୍ୟୋର୍ଡ", "Sum assured", "Sum assured"),
+            listOf(
+                "The amount the policy promises to pay when the claim happens.",
+                "ପଲିସି ଦାବି ସମୟରେ ଯେଉଁ ଟଙ୍କା ଦେବାକୁ ପ୍ରତିଶ୍ରୁତି ଦିଏ।",
+                "Policy daabi samayare jeu tanka debaku pratishruti dia.",
+                "Policy claim par jo paisa dene ka wada karti hai."
+            ),
+            "A ₹50 L sum assured pays ₹50 L to the nominee."
+        ),
+        Term(
+            listOf("Term plan", "ଟର୍ମ ପ୍ଲାନ", "Term plan", "Term plan"),
+            listOf(
+                "Pure protection. No money back if you survive — which is why it is cheap.",
+                "କେବଳ ସୁରକ୍ଷା। ବଞ୍ଚିଲେ ଟଙ୍କା ଫେରନ୍ତା ନାହିଁ, ତେଣୁ ଶସ୍ତା।",
+                "Kebala suraksha. Banchile tanka pheranta nahin, tenu shasta.",
+                "Sirf protection. Bach gaye to paisa wapas nahi, isliye sasta."
+            ),
+            "₹1 Cr cover for roughly ₹12,000–18,000 a year at age 30."
+        ),
+        Term(
+            listOf("Health cover", "ସ୍ୱାସ୍ଥ୍ୟ ବୀମା", "Swasthya bima", "Swasthya bima"),
+            listOf(
+                "Pays hospital bills. Target 8–10 times your yearly income for the family.",
+                "ହସ୍ପିଟାଲ ବିଲ୍ ଦିଏ। ପରିବାର ପାଇଁ ବାର୍ଷିକ ଆୟର 8–10 ଗୁଣ।",
+                "Hospital bill dia. Paribara pain baarshika ayara 8–10 guna.",
+                "Hospital ka bill deta hai. Family ke liye saalana income ka 8–10 guna."
+            ),
+            "₹5 L family floater covers most single surgeries."
+        ),
+        Term(
+            listOf("Emergency fund", "ଆପାତକାଳୀନ ପାଣ୍ଠି", "Aapatakalina panthi", "Emergency fund"),
+            listOf(
+                "3–6 months of household expenses, kept separate and liquid.",
+                "3–6 ମାସର ଖର୍ଚ୍ଚ, ଅଲଗା ଓ ସହଜରେ ଉଠାଇହେବା ଭଳି।",
+                "3–6 masara kharcha, alaga o sahajare uthaiheba bhali.",
+                "3–6 mahine ka kharcha, alag aur turant nikalne layak."
+            ),
+            "₹40,000 monthly expense → keep ₹1.2–2.4 L in a sweep or liquid fund."
+        ),
+        Term(
+            listOf("Asset allocation", "ସମ୍ପତ୍ତି ବଣ୍ଟନ", "Sampatti bantana", "Asset allocation"),
+            listOf(
+                "How your money is split between equity, debt, gold and cash.",
+                "ଟଙ୍କା କେତେ ଇକ୍ୱିଟି, ଡେଟ୍, ସୁନା ଓ ନଗଦରେ ଅଛି।",
+                "Tanka kete equity, debt, suna o nagadare achhi.",
+                "Paisa kitna equity, debt, sona aur cash mein hai."
+            ),
+            "Age 35 → roughly 65% equity, 25% debt, 10% gold."
+        ),
+        Term(
+            listOf("SIP", "ଏସଆଇପି", "SIP", "SIP"),
+            listOf(
+                "A fixed amount invested every month into a mutual fund.",
+                "ପ୍ରତି ମାସ ମ୍ୟୁଚୁଆଲ ଫଣ୍ଡରେ ନିୟମିତ ନିବେଶ।",
+                "Prati masa mutual fundre niyamita nibesha.",
+                "Har mahine mutual fund mein fixed nivesh."
+            ),
+            "₹5,000 a month for 20 years at 12% ≈ ₹50 L."
+        ),
+        Term(
+            listOf("Nominee", "ନାମାଙ୍କିତ", "Namankita", "Nominee"),
+            listOf(
+                "The person who receives the money if the policyholder dies.",
+                "ପଲିସିଧାରୀ ମରିଗଲେ ଟଙ୍କା ପାଉଥିବା ବ୍ୟକ୍ତି।",
+                "Policydhari marigale tanka pauthiba byakti.",
+                "Policyholder ki death par paisa paane wala vyakti."
+            ),
+            "Always name the spouse, and update after a family change."
+        ),
+        Term(
+            listOf("Rider", "ରାଇଡର", "Rider", "Rider"),
+            listOf(
+                "An add-on to a policy, such as critical illness or accidental death.",
+                "ପଲିସି ସହ ଅତିରିକ୍ତ ସୁବିଧା, ଯେପରି କ୍ରିଟିକାଲ ଇଲନେସ।",
+                "Policy saha atirikta subidha, jepari critical illness.",
+                "Policy ke saath extra benefit, jaise critical illness."
+            ),
+            "₹10 L critical illness rider costs about ₹3,000 a year at 30."
+        ),
+        Term(
+            listOf("Liquidity", "ତରଳତା", "Taralata", "Liquidity"),
+            listOf(
+                "How quickly you can turn something into cash without a loss.",
+                "କ୍ଷତି ନହୋଇ ଟଙ୍କା କେତେ ଶୀଘ୍ର ମିଳିପାରିବ।",
+                "Khyati naho'i tanka kete shighra milipariba.",
+                "Bina nuksan paisa kitni jaldi mil sakta hai."
+            ),
+            "Fixed deposits are liquid; property is not."
+        ),
+        Term(
+            listOf("Inflation", "ମୁଦ୍ରାସ୍ଫୀତି", "Mudrasphiti", "Mehangai"),
+            listOf(
+                "Prices rising over time, which quietly reduces what your money buys.",
+                "ସମୟ ସହ ଦର ବଢ଼େ, ଫଳରେ ଟଙ୍କାର ମୂଲ୍ୟ କମେ।",
+                "Samaya saha dara badhe, phalare tankara mulya kame.",
+                "Samay ke saath daam badhte hain, paise ki value kam hoti hai."
+            ),
+            "At 6%, ₹1 L today buys what ₹56,000 buys in 10 years."
+        )
+    )
+
+    fun termName(t: Term, lang: Lang): String = t.term.getOrNull(lang.col) ?: t.term[0]
+    fun termSimple(t: Term, lang: Lang): String = t.simple.getOrNull(lang.col) ?: t.simple[0]
+}

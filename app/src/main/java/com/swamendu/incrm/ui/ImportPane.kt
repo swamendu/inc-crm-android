@@ -48,12 +48,12 @@ import com.swamendu.incrm.ValueParser
 
 /** The only columns a calling list actually needs. */
 private val PRIMARY_FIELDS = listOf(
-    ImportField.NAME, ImportField.PHONE, ImportField.ALT_PHONE,
-    ImportField.ADDRESS, ImportField.DISTRICT, ImportField.PINCODE, ImportField.AMOUNT
+    ImportField.NAME, ImportField.PHONE, ImportField.ADDRESS, ImportField.PINCODE
 )
 
 /** Detected automatically; shown only if the user wants to correct them. */
 private val ADVANCED_FIELDS = listOf(
+    ImportField.ALT_PHONE, ImportField.DISTRICT, ImportField.AMOUNT,
     ImportField.DATE, ImportField.BILL, ImportField.PRODUCT, ImportField.BRAND,
     ImportField.QTY, ImportField.SALESMAN, ImportField.SALESMAN_PHONE
 )
@@ -227,7 +227,7 @@ private fun MappingImport(state: CrmState) {
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Seven columns are all this needs. Everything else is read in the background.",
+                    "Name, phone, address and pincode are all this needs. The rest is read in the background.",
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

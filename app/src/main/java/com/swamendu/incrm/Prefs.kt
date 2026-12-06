@@ -24,6 +24,27 @@ object Prefs {
         sp(ctx).edit().putBoolean(KEY_TABLE, table).apply()
     }
 
+    private const val KEY_LANG = "language"
+    private const val KEY_WALK = "walkthrough_done"
+
+    fun language(ctx: Context): String = sp(ctx).getString(KEY_LANG, "en") ?: "en"
+
+    fun setLanguage(ctx: Context, code: String) {
+        sp(ctx).edit().putString(KEY_LANG, code).apply()
+    }
+
+    fun walkthroughDone(ctx: Context): Boolean = sp(ctx).getBoolean(KEY_WALK, false)
+
+    fun setWalkthroughDone(ctx: Context, done: Boolean) {
+        sp(ctx).edit().putBoolean(KEY_WALK, done).apply()
+    }
+
+    fun hintSeen(ctx: Context, key: String): Boolean = sp(ctx).getBoolean("hint_$key", false)
+
+    fun markHintSeen(ctx: Context, key: String) {
+        sp(ctx).edit().putBoolean("hint_$key", true).apply()
+    }
+
     fun setDarkMode(ctx: Context, dark: Boolean?) {
         val e = sp(ctx).edit()
         if (dark == null) e.remove(KEY_DARK) else e.putBoolean(KEY_DARK, dark)

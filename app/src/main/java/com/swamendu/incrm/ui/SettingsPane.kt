@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swamendu.incrm.Lang
+import com.swamendu.incrm.S
 import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.totals
 
@@ -39,6 +41,8 @@ fun SettingsPane(
     state: CrmState,
     dark: Boolean?,
     onDarkChange: (Boolean?) -> Unit,
+    onOpenDictionary: () -> Unit,
+    onReplayWalkthrough: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
@@ -50,6 +54,40 @@ fun SettingsPane(
     val isDark = dark ?: systemDark
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+
+        SectionLabel(S.get("f.language", state.lang))
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            for (l in Lang.entries) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { state.changeLanguage(l) }
+                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        l.label,
+                        fontSize = 13.sp,
+                        fontWeight = if (state.lang == l) FontWeight.Bold else FontWeight.Normal,
+                        color = if (state.lang == l) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (state.lang == l) {
+                        Text("✓", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Hairline(Modifier.padding(start = 16.dp))
+            }
+        }
+
+        SectionLabel(S.get("f.dictionary", state.lang))
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            SettingRow(
+                AppIcons.Document, S.get("f.dictionary", state.lang),
+                "Every insurance term in plain words", onOpenDictionary
+            )
+            Hairline(Modifier.padding(start = 52.dp))
+            SettingRow(AppIcons.People, "Show the walkthrough again", "Three screens, skip anytime", onReplayWalkthrough)
+        }
 
         SectionLabel("Appearance")
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {

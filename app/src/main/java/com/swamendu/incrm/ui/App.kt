@@ -61,7 +61,9 @@ import com.swamendu.incrm.ImportProgress
 import com.swamendu.incrm.ImportResult
 import com.swamendu.incrm.Importer
 import com.swamendu.incrm.Note
+import com.swamendu.incrm.Lang
 import com.swamendu.incrm.Prefs
+import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.Store
 import com.swamendu.incrm.Xlsx
@@ -83,6 +85,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     var page by mutableStateOf(1)
     val pageSize = 50
     var tableView by mutableStateOf(true)
+    var lang by mutableStateOf(Lang.from(Prefs.language(ctx)))
     var tab by mutableStateOf(Tab.HOME)
 
     var detailId by mutableStateOf<String?>(null)
@@ -119,6 +122,11 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
                 "A backup of them is saved. Re-import your Excel file to rebuild the list."
         }
         rebuildIndex()
+    }
+
+    fun changeLanguage(l: Lang) {
+        lang = l
+        Prefs.setLanguage(ctx, l.code)
     }
 
     fun rebuildIndex() {
@@ -316,6 +324,8 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
     var showExport by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<ExportRequest?>(null) }
+    var showWalkthrough by remember { mutableStateOf(!Prefs.walkthroughDone(ctx)) }
+    var showDictionary by remember { mutableStateOf(false) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -419,6 +429,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
     ) {
         Column(Modifier.fillMaxSize()) {
             AppBar(
+                lang = state.lang,
                 tab = state.tab,
                 count = state.customers.size,
                 onAdd = {
@@ -479,6 +490,8 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                         state = state,
                         dark = dark,
                         onDarkChange = onDarkChange,
+                        onOpenDictionary = { showDictionary = true },
+                        onReplayWalkthrough = { showWalkthrough = true },
                         onExport = { showExport = true },
                         onBackup = {
                             backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
@@ -489,7 +502,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                 }
             }
 
-            BottomNav(state.tab) { state.tab = it }
+            BottomNav(state.tab, state.lang) { state.tab = it }
         }
 
         // full-screen overlays
@@ -534,6 +547,19 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
         )
     }
 
+    if (showDictionary) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            DictionaryPane(state.lang) { showDictionary = false }
+        }
+    }
+
+    if (showWalkthrough) {
+        Walkthrough(state.lang) {
+            Prefs.setWalkthroughDone(ctx, true)
+            showWalkthrough = false
+        }
+    }
+
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
@@ -561,6 +587,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
 /* ------------------------------------------------------------------ */
 @Composable
 private fun AppBar(
+    lang: Lang,
     tab: Tab,
     count: Int,
     onAdd: () -> Unit,
@@ -573,10 +600,10 @@ private fun AppBar(
     onReset: () -> Unit
 ) {
     val title = when (tab) {
-        Tab.HOME -> "Today"
-        Tab.CUSTOMERS -> "Customers"
-        Tab.IMPORT -> "Import"
-        Tab.MORE -> "Settings"
+        Tab.HOME -> S.get("home.today", lang)
+        Tab.CUSTOMERS -> S.get("nav.customers", lang)
+        Tab.IMPORT -> S.get("nav.import", lang)
+        Tab.MORE -> S.get("nav.settings", lang)
     }
     Surface(color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {
         Row(
@@ -639,7 +666,7 @@ private fun AppBar(
 }
 
 @Composable
-private fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
+private fun BottomNav(current: Tab, lang: Lang, onSelect: (Tab) -> Unit) {
     NavigationBar(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp,
@@ -647,10 +674,10 @@ private fun BottomNav(current: Tab, onSelect: (Tab) -> Unit) {
     ) {
         data class Item(val tab: Tab, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
         val items = listOf(
-            Item(Tab.HOME, "Home", AppIcons.Home),
-            Item(Tab.CUSTOMERS, "Customers", AppIcons.People),
-            Item(Tab.IMPORT, "Import", AppIcons.Upload),
-            Item(Tab.MORE, "Settings", AppIcons.Settings)
+            Item(Tab.HOME, S.get("nav.home", lang), AppIcons.Home),
+            Item(Tab.CUSTOMERS, S.get("nav.customers", lang), AppIcons.People),
+            Item(Tab.IMPORT, S.get("nav.import", lang), AppIcons.Upload),
+            Item(Tab.MORE, S.get("nav.settings", lang), AppIcons.Settings)
         )
         for (item in items) {
             NavigationBarItem(
