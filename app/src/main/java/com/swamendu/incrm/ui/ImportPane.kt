@@ -61,11 +61,12 @@ private val ADVANCED_FIELDS = listOf(
 @Composable
 fun ImportPane(
     state: CrmState,
+    onPickContacts: () -> Unit,
     onPickFile: () -> Unit,
     onOpenCustomer: (String) -> Unit
 ) {
     when (state.importStage) {
-        ImportStage.IDLE -> IdleImport(state, onPickFile)
+        ImportStage.IDLE -> IdleImport(state, onPickFile, onPickContacts)
         ImportStage.PARSING -> BusyImport(
             title = "Reading " + state.importFileName,
             subtitle = "Parsing rows…",
@@ -83,7 +84,7 @@ fun ImportPane(
 
 /* ---------------------------------------------------------------- */
 @Composable
-private fun IdleImport(state: CrmState, onPickFile: () -> Unit) {
+private fun IdleImport(state: CrmState, onPickFile: () -> Unit, onPickContacts: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -112,6 +113,21 @@ private fun IdleImport(state: CrmState, onPickFile: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(err, fontSize = 11.5.sp, color = Color(0xFF991B1B), modifier = Modifier.padding(12.dp))
+            }
+        }
+
+        SectionCard("From your phone") {
+            Text(
+                "Pull names and numbers straight from your contact list. Numbers already in " +
+                    "the CRM are skipped, so it only ever adds new people.",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(onClick = onPickContacts, modifier = Modifier.fillMaxWidth()) {
+                Icon(AppIcons.People, null, Modifier.size(17.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Import from contacts", fontSize = 13.sp)
             }
         }
 

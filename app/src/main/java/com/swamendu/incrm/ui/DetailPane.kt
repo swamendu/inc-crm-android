@@ -75,6 +75,7 @@ fun DetailPane(
     var editingNote by remember { mutableStateOf<Int?>(null) }
     var editingText by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var waOpen by remember { mutableStateOf(false) }
 
     val timeline = remember(c.purchases.size, c.notes.size, c.activity.size, c.lastContactedAt) {
         buildList {
@@ -185,8 +186,8 @@ fun DetailPane(
                 StageSelector(c.stage, onSelect = { state.setStage(id, it) })
                 Spacer(Modifier.weight(1f))
                 ActionIcon(AppIcons.WhatsApp, Green, "WhatsApp") {
-                    val d = Phone.withCountryCode(c.phone)
-                    if (d.length >= 10) openUrl(ctx, "https://wa.me/$d") else toast(ctx, "No phone number.")
+                    if (Phone.withCountryCode(c.phone).length >= 10) waOpen = true
+                    else toast(ctx, "No phone number.")
                 }
                 Spacer(Modifier.width(6.dp))
                 ActionIcon(Icons.Filled.Call, Indigo, "Call") {
@@ -199,10 +200,10 @@ fun DetailPane(
                     if (d.isNotEmpty()) openUrl(ctx, "sms:$d") else toast(ctx, "No phone number.")
                 }
                 Spacer(Modifier.width(6.dp))
-                ActionIcon(Icons.Filled.Place, Color(0xFF7E22CE), "Map") {
+                ActionIcon(Icons.Filled.Place, Color(0xFF7E22CE), "Directions") {
                     val q = listOf(c.address, c.district, c.pincode).filter { it.isNotBlank() }.joinToString(", ")
                     if (q.isNotBlank()) {
-                        openUrl(ctx, "https://www.google.com/maps/search/?api=1&query=" + android.net.Uri.encode(q))
+                        openUrl(ctx, com.swamendu.incrm.Wa.directionsUrl(q))
                     } else toast(ctx, "No address saved.")
                 }
             }
@@ -408,6 +409,10 @@ fun DetailPane(
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (waOpen) {
+        WaTemplateDialog(c) { waOpen = false }
     }
 
     val idx = editingNote

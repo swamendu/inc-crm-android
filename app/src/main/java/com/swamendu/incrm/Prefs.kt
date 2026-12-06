@@ -129,6 +129,14 @@ object Prefs {
         sp(ctx).edit().putLong(KEY_BACKUP, System.currentTimeMillis()).apply()
     }
 
+    private const val KEY_ADVISOR = "advisor_name"
+
+    fun advisorName(ctx: Context): String = sp(ctx).getString(KEY_ADVISOR, "") ?: ""
+
+    fun setAdvisorName(ctx: Context, name: String) {
+        sp(ctx).edit().putString(KEY_ADVISOR, name).apply()
+    }
+
     fun hintSeen(ctx: Context, key: String): Boolean = sp(ctx).getBoolean("hint_$key", false)
 
     fun markHintSeen(ctx: Context, key: String) {

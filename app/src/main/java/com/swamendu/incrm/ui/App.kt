@@ -200,6 +200,30 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         persist()
     }
 
+    /** Creates customers from picked phone contacts, skipping numbers already here. */
+    fun importContacts(picked: List<com.swamendu.incrm.PhoneContact>): Int {
+        val existing = customers.map { Phone.normalise(it.phone) }.toSet()
+        var added = 0
+        for (c in picked) {
+            val key = Phone.normalise(c.phone)
+            if (key.length < 7 || key in existing) continue
+            val customer = Customer(
+                id = "c" + System.currentTimeMillis() + (100..999).random() + added,
+                name = c.name,
+                phone = c.phone,
+                source = "Contacts"
+            )
+            customer.log("Added from phone contacts")
+            customers.add(customer)
+            added++
+        }
+        if (added > 0) {
+            rebuildIndex()
+            persist()
+        }
+        return added
+    }
+
     /** Moves everything from [dropIds] into [keepId], then deletes the rest. */
     fun mergeCustomers(keepId: String, dropIds: List<String>): Int {
         val keep = byId(keepId) ?: return 0
@@ -454,6 +478,7 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
     var showCallNext by remember { mutableStateOf(false) }
     var showDuplicates by remember { mutableStateOf(false) }
     var fhcCustomerId by remember { mutableStateOf<String?>(null) }
+    var showContacts by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -635,6 +660,7 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
                     )
                     Tab.IMPORT -> ImportPane(
                         state = state,
+                        onPickContacts = { showContacts = true },
                         onPickFile = {
                             importLauncher.launch(
                                 arrayOf(
@@ -721,6 +747,13 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
             color = MaterialTheme.colorScheme.background) {
             FhcPane(state, fhcId) { fhcCustomerId = null }
+        }
+    }
+
+    if (showContacts) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            ContactsPane(state) { showContacts = false }
         }
     }
 

@@ -165,6 +165,26 @@ fun SettingsPane(
             }
         }
 
+        SectionLabel("Your details")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            var advisor by remember { mutableStateOf(Prefs.advisorName(ctx)) }
+            Column(Modifier.padding(16.dp)) {
+                Text("Name used in WhatsApp messages", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(7.dp))
+                OutlinedTextField(
+                    value = advisor,
+                    onValueChange = {
+                        advisor = it
+                        Prefs.setAdvisorName(ctx, it)
+                    },
+                    singleLine = true,
+                    placeholder = { Text("e.g. Swamendu Roy", fontSize = 12.sp) },
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
         SectionLabel("Security")
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             var lockOn by remember { mutableStateOf(Prefs.lockEnabled(ctx)) }

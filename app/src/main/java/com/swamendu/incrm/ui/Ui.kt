@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.Stage
 
 fun toast(ctx: Context, message: String) {
@@ -361,3 +363,51 @@ fun Avatar(name: String, seed: Int, size: Int = 36) {
 
 @Composable
 fun DividerLine() = Hairline()
+
+/** Pick a message, then open WhatsApp with it already typed. */
+@Composable
+fun WaTemplateDialog(customer: com.swamendu.incrm.Customer, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val advisor = Prefs.advisorName(context)
+    val templates = com.swamendu.incrm.Wa.templates(advisor)
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("WhatsApp message", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+        text = {
+            Column {
+                for (t in templates) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clickable {
+                                val body = com.swamendu.incrm.Wa.fill(
+                                    t.body, customer.name, advisor,
+                                    "₹" + com.swamendu.incrm.ValueParser.compact(customer.totalSpend),
+                                    customer.renewalDate
+                                )
+                                openUrl(context, com.swamendu.incrm.Wa.sendUrl(customer.phone, body))
+                                onDismiss()
+                            }
+                            .padding(vertical = 9.dp)
+                    ) {
+                        Text(t.label, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            t.body.take(64).replace("\n", " ") + "…",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                    Hairline()
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                openUrl(context, com.swamendu.incrm.Wa.sendUrl(customer.phone, ""))
+                onDismiss()
+            }) { Text("Blank chat", fontSize = 12.sp) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", fontSize = 12.sp) } }
+    )
+}
