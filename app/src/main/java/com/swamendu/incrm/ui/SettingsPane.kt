@@ -250,32 +250,77 @@ fun SettingsPane(
             }
 
             if (showPin) {
+                var usePassword by remember { mutableStateOf(false) }
+                var value by remember { mutableStateOf("") }
+                var reveal by remember { mutableStateOf(false) }
+
                 androidx.compose.material3.AlertDialog(
                     onDismissRequest = { showPin = false },
-                    title = { Text("Set a 4-digit PIN", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            if (usePassword) "Set a password" else "Set a PIN",
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
                     text = {
                         Column {
                             Text(
-                                "This PIN opens the app when fingerprint is not available.",
+                                "Used when fingerprint is not available.",
                                 fontSize = 11.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Chip("PIN", !usePassword) { usePassword = false; value = "" }
+                                Chip("Password", usePassword) { usePassword = true; value = "" }
+                            }
+                            Spacer(Modifier.height(12.dp))
                             OutlinedTextField(
-                                value = pinValue,
-                                onValueChange = { if (it.length <= 4 && it.all { ch -> ch.isDigit() }) pinValue = it },
+                                value = value,
+                                onValueChange = {
+                                    value = if (usePassword) it.take(24)
+                                    else it.filter { ch -> ch.isDigit() }.take(6)
+                                },
                                 singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                                textStyle = MaterialTheme.typography.titleMedium,
+                                label = {
+                                    Text(
+                                        if (usePassword) "At least 6 characters" else "4 to 6 digits",
+                                        fontSize = 11.sp
+                                    )
+                                },
+                                visualTransformation = if (reveal)
+                                    androidx.compose.ui.text.input.VisualTransformation.None
+                                else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = if (usePassword) KeyboardType.Text else KeyboardType.NumberPassword
+                                ),
+                                trailingIcon = {
+                                    TextButton(onClick = { reveal = !reveal }) {
+                                        Text(if (reveal) "Hide" else "Show", fontSize = 10.5.sp)
+                                    }
+                                },
                                 modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            val valid = if (usePassword) value.length >= 6 else value.length in 4..6
+                            Text(
+                                when {
+                                    value.isEmpty() -> "No recovery if you forget it."
+                                    valid -> "Good. Save to switch the lock on."
+                                    usePassword -> "At least 6 characters needed"
+                                    else -> "A PIN needs 4 to 6 digits"
+                                },
+                                fontSize = 10.sp,
+                                color = if (valid) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     },
                     confirmButton = {
                         TextButton(
-                            enabled = pinValue.length == 4,
+                            enabled = if (usePassword) value.length >= 6 else value.length in 4..6,
                             onClick = {
-                                Prefs.setPin(ctx, pinValue)
+                                Prefs.setPin(ctx, value)
                                 Prefs.setLockEnabled(ctx, true)
                                 lockOn = true
                                 showPin = false
@@ -362,62 +407,60 @@ fun SettingsPane(
         SectionLabel("About")
         Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
             InfoLine("App", "INC CRM")
-            InfoLine("Version", "2.1")
+            InfoLine(
+                "Version",
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "3.9"
+            )
             InfoLine("Storage", "This device only — nothing is uploaded")
             InfoLine("Internet", "Not required, no permission requested")
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Every bill from the outlet is grouped by mobile number, so one person is one " +
-                    "profile with their lifetime spend and purchase history.",
-                fontSize = 10.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
-
         Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
 private fun SettingRow(
-    icon: ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
     danger: Boolean = false
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 11.dp),
+        Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
         Box(
-            Modifier.size(26.dp).background(tint.copy(alpha = 0.08f), RoundedCornerShape(7.dp)),
+            Modifier.size(34.dp)
+                .background(
+                    if (danger) MaterialTheme.colorScheme.errorContainer
+                    else MaterialTheme.colorScheme.primaryContainer,
+                    RoundedCornerShape(9.dp)
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, Modifier.size(14.dp), tint = tint)
+            Icon(
+                icon, null, Modifier.size(17.dp),
+                tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            )
         }
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                title,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Medium,
+                title, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                 color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
-            Text(subtitle, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
 private fun InfoLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(
-            label,
-            fontSize = 11.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(84.dp)
+            label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(80.dp)
         )
         Text(value, fontSize = 11.sp, modifier = Modifier.weight(1f))
     }

@@ -113,7 +113,12 @@ fun FhcPane(
         Hairline()
 
         if (showingResult && customer.screened && answers == customer.fhcAnswersTyped()) {
-            FhcResultView(customer.fhcScore, customer.fhcPercent, customer.fhcZoneEnum(), customer.fhcAnswersTyped(), lang, onClose)
+            FhcResultView(
+                customer.fhcScore, customer.fhcPercent, customer.fhcZoneEnum(),
+                customer.fhcAnswersTyped(), lang, onClose,
+                customerName = customer.name,
+                advisor = com.swamendu.incrm.Prefs.advisorName(ctx)
+            )
             return@Column
         }
 
@@ -264,7 +269,9 @@ private fun FhcResultView(
     zone: FhcZone?,
     answers: Map<Int, FhcAnswer>,
     lang: Lang,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    customerName: String,
+    advisor: String
 ) {
     val ctx = LocalContext.current
     val result = remember(answers) { Fhc.score(answers) }
@@ -362,20 +369,35 @@ private fun FhcResultView(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    // any app that takes text: mail, SMS, Telegram, Notes, Drive…
-                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(android.content.Intent.EXTRA_SUBJECT, "Financial health check-up")
-                        putExtra(android.content.Intent.EXTRA_TEXT, message)
-                    }
-                    runCatching {
-                        ctx.startActivity(
-                            android.content.Intent.createChooser(intent, "Share result")
+                    val file = runCatching {
+                        val dir = java.io.File(ctx.cacheDir, "cards").apply { mkdirs() }
+                        val f = java.io.File(dir, "certificate_${System.currentTimeMillis()}.png")
+                        val bmp = com.swamendu.incrm.Certificate.render(
+                            customerName, advisor, score, percent, z, result.priorities
                         )
-                    }.onFailure { toast(ctx, "No app could take the text.") }
+                        f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                        f
+                    }.getOrNull()
+
+                    if (file != null) {
+                        val uri = androidx.core.content.FileProvider.getUriForFile(
+                            ctx, "${ctx.packageName}.fileprovider", file
+                        )
+                        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "image/png"
+                            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                            putExtra(android.content.Intent.EXTRA_TEXT, message)
+                            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        runCatching {
+                            ctx.startActivity(android.content.Intent.createChooser(intent, "Share certificate"))
+                        }.onFailure { toast(ctx, "No app could take the image.") }
+                    } else {
+                        toast(ctx, "Could not build the certificate.")
+                    }
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("Share", fontSize = 12.5.sp) }
+            ) { Text("Share image", fontSize = 12.5.sp) }
 
             OutlinedButton(
                 onClick = {

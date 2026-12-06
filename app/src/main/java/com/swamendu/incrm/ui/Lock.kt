@@ -45,6 +45,9 @@ fun LockScreen(onUnlocked: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var biometricTried by remember { mutableStateOf(false) }
     val storedPin = remember { Prefs.pin(ctx) }
+    val numeric = storedPin.all { it.isDigit() }
+    val pinLength = storedPin.length.coerceAtLeast(4)
+    var typed by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         if (biometricTried) return@LaunchedEffect
@@ -60,8 +63,9 @@ fun LockScreen(onUnlocked: () -> Unit) {
             return
         }
         if (value == storedPin) onUnlocked() else {
-            error = "Wrong PIN"
+            error = if (numeric) "Wrong PIN" else "Wrong password"
             pin = ""
+            typed = ""
         }
     }
 
@@ -92,7 +96,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
 
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (i in 0 until 4) {
+            for (i in 0 until if (numeric) pinLength else 0) {
                 Box(
                     Modifier
                         .size(13.dp)
@@ -110,6 +114,26 @@ fun LockScreen(onUnlocked: () -> Unit) {
         }
 
         Spacer(Modifier.height(22.dp))
+
+        if (!numeric) {
+            // password mode
+            androidx.compose.material3.OutlinedTextField(
+                value = typed,
+                onValueChange = { typed = it },
+                singleLine = true,
+                label = { androidx.compose.material3.Text("Password", fontSize = 11.sp) },
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Password
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.Button(
+                onClick = { submit(typed) },
+                modifier = Modifier.fillMaxWidth().height(46.dp)
+            ) { Text("Unlock", fontSize = 13.5.sp) }
+        } else {
         /* keypad */
         for (row in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "⌫"))) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
@@ -125,9 +149,9 @@ fun LockScreen(onUnlocked: () -> Unit) {
                             .clickable {
                                 if (key == "⌫") {
                                     if (pin.isNotEmpty()) pin = pin.dropLast(1)
-                                } else if (pin.length < 4) {
+                                } else if (pin.length < pinLength) {
                                     pin += key
-                                    if (pin.length == 4) submit(pin)
+                                    if (pin.length == pinLength) submit(pin)
                                 }
                             },
                         contentAlignment = Alignment.Center
@@ -136,6 +160,8 @@ fun LockScreen(onUnlocked: () -> Unit) {
                     }
                 }
             }
+        }
+
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

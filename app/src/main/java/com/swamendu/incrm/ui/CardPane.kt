@@ -72,6 +72,7 @@ fun CardPane(onBack: () -> Unit) {
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
     var pickingLogo by remember { mutableStateOf(false) }
+    var pickingWallpaper by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
 
@@ -84,7 +85,10 @@ fun CardPane(onBack: () -> Unit) {
         if (ok) {
             val f = pendingCameraFile
             if (f != null && f.length() > 0) {
-                if (pickingLogo) {
+                if (pickingWallpaper) {
+                    persist(profile.copy(wallpaperPath = f.absolutePath))
+                    pickingWallpaper = false
+                } else if (pickingLogo) {
                     persist(profile.copy(logoPath = f.absolutePath))
                 } else {
                     photo = CardRenderer.loadPhoto(f.absolutePath)
@@ -109,7 +113,10 @@ fun CardPane(onBack: () -> Unit) {
                     }.getOrNull()
                 }
                 if (f != null) {
-                    if (pickingLogo) {
+                    if (pickingWallpaper) {
+                        persist(profile.copy(wallpaperPath = f.absolutePath))
+                        pickingWallpaper = false
+                    } else if (pickingLogo) {
                         persist(profile.copy(logoPath = f.absolutePath))
                     } else {
                         photo = CardRenderer.loadPhoto(f.absolutePath)
@@ -183,7 +190,26 @@ fun CardPane(onBack: () -> Unit) {
 
             Spacer(Modifier.height(14.dp))
             Text(
-                "TEMPLATES",
+                "LAYOUT",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(CardTemplates.layoutNames) { entry ->
+                    val index = CardTemplates.layoutNames.indexOf(entry)
+                    Chip(entry, template.layout == index) {
+                        val palette = profile.templateId % CardTemplates.paletteCount
+                        persist(profile.copy(templateId = index * CardTemplates.paletteCount + palette))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "COLOUR",
                 fontSize = 9.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.9.sp,
@@ -191,22 +217,22 @@ fun CardPane(onBack: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(CardTemplates.all) { t ->
+                items(CardTemplates.all.filter { it.layout == template.layout }) { t ->
                     val active = t.id == profile.templateId
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
                             Modifier
-                                .size(44.dp)
+                                .size(if (active) 40.dp else 34.dp)
                                 .clip(CircleShape)
                                 .background(Color(t.background))
                                 .clickable { persist(profile.copy(templateId = t.id)) }
                         ) {
                             Box(
-                                Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape)
+                                Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape)
                                     .background(Color(t.accent))
                             )
                         }
-                        Spacer(Modifier.height(3.dp))
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             t.name.substringBefore(' '),
                             fontSize = 7.5.sp,
@@ -278,18 +304,98 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
-            Text("Font", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Detail text size", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                for ((label, v) in listOf(
-                    "Sans" to 0, "Serif" to 1, "Mono" to 2, "Condensed" to 3, "Light" to 4
-                )) {
-                    Chip(label, profile.fontFamily == v) { persist(profile.copy(fontFamily = v)) }
+                for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.2f, "XL" to 1.45f)) {
+                    Chip(label, kotlin.math.abs(profile.bodyScale - v) < 0.01f) {
+                        persist(profile.copy(bodyScale = v))
+                    }
+                }
+            }
+
+            Text(
+                "Font — ${com.swamendu.incrm.CardFonts.families.getOrNull(profile.fontFamily)?.label ?: "Sans"} " +
+                    if (profile.nameBold && profile.nameItalic) "Bold Italic"
+                    else if (profile.nameBold) "Bold"
+                    else if (profile.nameItalic) "Italic" else "Regular",
+                fontSize = 10.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                items(com.swamendu.incrm.CardFonts.families.size) { fi ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        for ((si, stylePair) in com.swamendu.incrm.CardFonts.styles.withIndex()) {
+                            val (styleLabel, _) = stylePair
+                            val bold = si == 1 || si == 3
+                            val italic = si == 2 || si == 3
+                            val active = profile.fontFamily == fi &&
+                                profile.nameBold == bold && profile.nameItalic == italic
+                            Text(
+                                "Aa",
+                                fontSize = 15.sp,
+                                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                                fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic
+                                else androidx.compose.ui.text.font.FontStyle.Normal,
+                                color = if (active) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .padding(bottom = 3.dp)
+                                    .background(
+                                        if (active) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(6.dp)
+                                    )
+                                    .clickable {
+                                        persist(profile.copy(fontFamily = fi, nameBold = bold, nameItalic = italic))
+                                    }
+                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                            )
+                        }
+                        Text(
+                            com.swamendu.incrm.CardFonts.families[fi].label,
+                            fontSize = 7.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 Chip("Bold", profile.nameBold) { persist(profile.copy(nameBold = !profile.nameBold)) }
                 Chip("Italic", profile.nameItalic) { persist(profile.copy(nameItalic = !profile.nameItalic)) }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text("Background", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                for ((label, v) in listOf("None" to "", "Photo" to "pick", "Camera" to "shot")) {
+                    Chip(label, if (v.isEmpty()) profile.wallpaperPath.isBlank() else false) {
+                        when (v) {
+                            "" -> persist(profile.copy(wallpaperPath = ""))
+                            "pick" -> { pickingWallpaper = true; gallery.launch("image/*") }
+                            else -> {
+                                pickingWallpaper = true
+                                val dir = File(ctx.cacheDir, "cards").apply { mkdirs() }
+                                val f = File(dir, "wall_${System.currentTimeMillis()}.jpg")
+                                pendingCameraFile = f
+                                val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f)
+                                pendingCameraUri = uri
+                                camera.launch(uri)
+                            }
+                        }
+                    }
+                }
+            }
+            if (profile.wallpaperPath.isNotBlank()) {
+                Text("Darkening over the background", fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                    for ((label, v) in listOf("Light" to 0.25f, "Medium" to 0.55f, "Strong" to 0.8f)) {
+                        Chip(label, kotlin.math.abs(profile.wallpaperOverlay - v) < 0.02f) {
+                            persist(profile.copy(wallpaperOverlay = v))
+                        }
+                    }
+                }
             }
 
             Spacer(Modifier.height(14.dp))
