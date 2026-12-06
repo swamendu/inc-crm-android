@@ -61,7 +61,8 @@ fun DetailPane(
     state: CrmState,
     id: String,
     onBack: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onOpenFhc: () -> Unit
 ) {
     val ctx = LocalContext.current
     val c = state.byId(id)
@@ -110,6 +111,32 @@ fun DetailPane(
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(19.dp)) }
             Spacer(Modifier.weight(1f))
+            IconButton(onClick = {
+                val text = buildString {
+                    append(c.name.ifBlank { "Customer" }).append("\n")
+                    append(Phone.pretty(c.phone)).append("\n")
+                    if (c.address.isNotBlank()) append(c.address).append("\n")
+                    append("Total spend: ₹").append(ValueParser.format(c.totalSpend)).append("\n")
+                    append("Purchases: ").append(c.purchaseCount).append("\n")
+                    if (c.policyNo.isNotBlank()) {
+                        append("Policy: ").append(c.policyNo)
+                        if (c.insurer.isNotBlank()) append(" · ").append(c.insurer)
+                        append("\n")
+                    }
+                    if (c.screened) {
+                        append("Financial health: ")
+                        append(String.format(java.util.Locale.ROOT, "%.1f", c.fhcScore))
+                        append("/50 · ").append(c.fhcZone).append("\n")
+                    }
+                }
+                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, text)
+                }
+                runCatching {
+                    ctx.startActivity(android.content.Intent.createChooser(intent, "Share customer"))
+                }
+            }) { Icon(AppIcons.Message, "Share", Modifier.size(18.dp)) }
             IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, "Edit", Modifier.size(18.dp)) }
             IconButton(onClick = { confirmDelete = true }) {
                 Icon(Icons.Filled.Delete, "Delete", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
@@ -266,6 +293,56 @@ fun DetailPane(
                 KeyValue("Premium", if (c.premium.isBlank()) "" else "₹" + ValueParser.format(ValueParser.total(c.premium)))
                 KeyValue("Sum assured", if (c.sumAssured.isBlank()) "" else "₹" + ValueParser.format(ValueParser.total(c.sumAssured)))
                 KeyValue("Renewal", c.renewalDate)
+            }
+        }
+        Hairline()
+
+        /* financial health */
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "FINANCIAL HEALTH",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (c.screened) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                String.format(java.util.Locale.ROOT, "%.1f", c.fhcScore),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = when (c.fhcZone) {
+                                    "green" -> Color(0xFF15803D)
+                                    "amber" -> Color(0xFFB45309)
+                                    else -> Color(0xFFB91C1C)
+                                },
+                                style = Tabular
+                            )
+                            Text(
+                                " / 50 · ${c.fhcPercent}% · ${c.fhcZone}",
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            "checked " + Dates.formatDay(c.fhcDate),
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            "Not screened yet",
+                            fontSize = 12.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                TextButton(onClick = onOpenFhc) {
+                    Text(if (c.screened) "Review" else "Start", fontSize = 11.5.sp)
+                }
             }
         }
         Hairline()

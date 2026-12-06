@@ -96,6 +96,13 @@ object Store {
         o.put("manualValue", c.manualValue)
         o.put("followUpDate", c.followUpDate)
         o.put("lastContactedAt", c.lastContactedAt)
+        o.put("fhcScore", c.fhcScore)
+        o.put("fhcPercent", c.fhcPercent)
+        o.put("fhcZone", c.fhcZone)
+        o.put("fhcDate", c.fhcDate)
+        val fhc = JSONObject()
+        for ((k, v) in c.fhcAnswers) fhc.put(k.toString(), v)
+        o.put("fhcAnswers", fhc)
         o.put("batchId", c.batchId)
         o.put("createdAt", c.createdAt)
         o.put("updatedAt", c.updatedAt)
@@ -178,10 +185,21 @@ object Store {
             manualValue = o.optString("manualValue").ifBlank { o.optString("value") },
             followUpDate = o.optString("followUpDate"),
             lastContactedAt = o.optLong("lastContactedAt", 0L),
+            fhcScore = o.optDouble("fhcScore", 0.0),
+            fhcPercent = o.optInt("fhcPercent", 0),
+            fhcZone = o.optString("fhcZone"),
+            fhcDate = o.optLong("fhcDate", 0L),
             batchId = o.optString("batchId"),
             createdAt = if (o.has("createdAt")) o.optLong("createdAt") else now,
             updatedAt = if (o.has("updatedAt")) o.optLong("updatedAt") else now
         )
+
+        o.optJSONObject("fhcAnswers")?.let { fa ->
+            for (k in fa.keys()) {
+                val n = k.toIntOrNull() ?: continue
+                c.fhcAnswers[n] = fa.optString(k)
+            }
+        }
 
         o.optJSONObject("extra")?.let { ex ->
             for (k in ex.keys()) c.extra[k] = ex.optString(k)

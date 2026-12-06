@@ -450,6 +450,65 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
             Hairline()
         }
 
+        item {
+            val screened = all.filter { it.screened }
+            val green = screened.count { it.fhcZone == "green" }
+            val amber = screened.count { it.fhcZone == "amber" }
+            val red = screened.count { it.fhcZone == "red" }
+            val avg = if (screened.isEmpty()) 0.0 else screened.sumOf { it.fhcScore } / screened.size
+
+            SectionLabel("Financial health")
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(14.dp)) {
+                if (screened.isEmpty()) {
+                    Text(
+                        "No customer screened yet. Open a customer and run the 10-question check-up.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            String.format(Locale.ROOT, "%.1f", avg),
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = Tabular
+                        )
+                        Text(
+                            "  average score of ${screened.size} screened",
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    for ((label, count, color) in listOf(
+                        Triple("Green", green, Color(0xFF15803D)),
+                        Triple("Amber", amber, Color(0xFFB45309)),
+                        Triple("Red", red, Color(0xFFB91C1C))
+                    )) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).background(color, androidx.compose.foundation.shape.CircleShape))
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f))
+                            Text(
+                                "$count  ·  " + (if (screened.isEmpty()) 0 else count * 100 / screened.size) + "%",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = Tabular
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "${all.size - screened.size} customers not screened yet",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Hairline()
+        }
+
         item { SectionLabel("Top customers by spend") }
         items(top, key = { it.id }) { c ->
             Row(

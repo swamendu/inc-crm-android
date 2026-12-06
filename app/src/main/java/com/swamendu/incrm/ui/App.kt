@@ -431,6 +431,7 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
     var showDictionary by remember { mutableStateOf(false) }
     var showCallNext by remember { mutableStateOf(false) }
     var showDuplicates by remember { mutableStateOf(false) }
+    var fhcCustomerId by remember { mutableStateOf<String?>(null) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -656,7 +657,8 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                         onEdit = {
                             state.editorId = id
                             state.editorOpen = true
-                        }
+                        },
+                        onOpenFhc = { fhcCustomerId = id }
                     )
                 }
             }
@@ -680,6 +682,14 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
             color = MaterialTheme.colorScheme.background) {
             CallNextPane(state) { showCallNext = false }
+        }
+    }
+
+    val fhcId = fhcCustomerId
+    if (fhcId != null) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            FhcPane(state, fhcId) { fhcCustomerId = null }
         }
     }
 

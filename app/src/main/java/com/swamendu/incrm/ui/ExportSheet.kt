@@ -54,6 +54,7 @@ class ExportRequest(
             "Purchases" -> 1f
             "Stage" -> 1.1f
             "Policy" -> 1.6f
+            "FHC" -> 1.1f
             "Notes" -> 2.2f
             else -> 1f
         }
@@ -61,7 +62,7 @@ class ExportRequest(
 }
 
 private val ALL_COLUMNS = listOf(
-    "Name", "Phone", "Address", "Spend", "Purchases", "Stage", "Policy", "Notes"
+    "Name", "Phone", "Address", "Spend", "Purchases", "Stage", "Policy", "FHC", "Notes"
 )
 
 @Composable
@@ -170,6 +171,8 @@ private fun buildRequest(stage: Stage?, picked: List<String>): ExportRequest {
                     "Stage" -> c.stage.label
                     "Policy" -> listOf(c.policyNo, c.insurer, c.policyProduct)
                         .filter { it.isNotBlank() }.joinToString(" · ")
+                    "FHC" -> if (!c.screened) "" else
+                        String.format(java.util.Locale.ROOT, "%.1f", c.fhcScore) + "/50 " + c.fhcZone
                     "Notes" -> c.notes.joinToString(" | ") { "[${Dates.stamp(it.at)}] ${it.text}" }
                     else -> ""
                 }

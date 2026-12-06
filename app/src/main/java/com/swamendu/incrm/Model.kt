@@ -88,6 +88,11 @@ data class Customer(
     var manualValue: String = "",
     var followUpDate: String = "",
     var lastContactedAt: Long = 0L,
+    var fhcScore: Double = 0.0,
+    var fhcPercent: Int = 0,
+    var fhcZone: String = "",
+    var fhcDate: Long = 0L,
+    val fhcAnswers: LinkedHashMap<Int, String> = LinkedHashMap(),
     var batchId: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     var updatedAt: Long = System.currentTimeMillis(),
@@ -96,6 +101,33 @@ data class Customer(
     val activity: MutableList<ActivityEntry> = mutableListOf(),
     val extra: LinkedHashMap<String, String> = LinkedHashMap()
 ) {
+    val screened: Boolean get() = fhcDate > 0L && fhcAnswers.isNotEmpty()
+
+    fun fhcZoneEnum(): FhcZone? = when (fhcZone) {
+        "green" -> FhcZone.GREEN
+        "amber" -> FhcZone.AMBER
+        "red" -> FhcZone.RED
+        else -> null
+    }
+
+    fun fhcAnswersTyped(): Map<Int, FhcAnswer> =
+        fhcAnswers.mapNotNull { (k, v) ->
+            val a = runCatching { FhcAnswer.valueOf(v) }.getOrNull()
+            if (a == null) null else k to a
+        }.toMap()
+
+    fun applyFhc(answers: Map<Int, FhcAnswer>) {
+        val result = Fhc.score(answers)
+        fhcAnswers.clear()
+        for ((k, v) in answers) fhcAnswers[k] = v.name
+        fhcScore = result.scaled
+        fhcPercent = result.percent
+        fhcZone = result.zone.key
+        fhcDate = System.currentTimeMillis()
+        log("Financial health check-up: " + String.format(java.util.Locale.ROOT, "%.1f", result.scaled) + "/50")
+        updatedAt = System.currentTimeMillis()
+    }
+
     val totalSpend: Double
         get() = purchases.sumOf { it.amount } + ValueParser.total(manualValue)
 
