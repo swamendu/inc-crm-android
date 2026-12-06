@@ -49,8 +49,8 @@ import com.swamendu.incrm.totals
 @Composable
 fun SettingsPane(
     state: CrmState,
-    dark: Boolean?,
-    onDarkChange: (Boolean?) -> Unit,
+    themeMode: String,
+    onThemeChange: (String) -> Unit,
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
@@ -62,7 +62,6 @@ fun SettingsPane(
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val t = state.customers.toList().totals()
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
-    val isDark = dark ?: systemDark
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
 
@@ -102,38 +101,27 @@ fun SettingsPane(
 
         SectionLabel("Appearance")
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Dark mode", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    Text(
-                        if (dark == null) "Following the system" else if (isDark) "Always on" else "Always off",
-                        fontSize = 10.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Column(Modifier.padding(16.dp)) {
+                Text("Theme", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    when (themeMode) {
+                        "light" -> "Always light"
+                        "dark" -> "Always dark"
+                        "amoled" -> "Ultra dark — pure black for AMOLED screens"
+                        else -> "Following the system"
+                    },
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(9.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((mode, label) in listOf(
+                        "system" to "System", "light" to "Light",
+                        "dark" to "Dark", "amoled" to "Ultra dark"
+                    )) {
+                        Chip(label, themeMode == mode) { onThemeChange(mode) }
+                    }
                 }
-                Switch(checked = isDark, onCheckedChange = { onDarkChange(it) })
-            }
-            Hairline(Modifier.padding(start = 16.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Use the system setting",
-                    fontSize = 11.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    if (dark == null) "Active" else "Reset",
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable { onDarkChange(null) }
-                )
             }
         }
 

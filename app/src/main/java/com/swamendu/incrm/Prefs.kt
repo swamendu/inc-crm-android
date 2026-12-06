@@ -10,6 +10,32 @@ object Prefs {
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    private const val KEY_THEME = "theme_mode"
+    private const val KEY_QUOTE = "quote_index"
+
+    /** system | light | dark | amoled */
+    fun themeMode(ctx: Context): String {
+        val p = sp(ctx)
+        val stored = p.getString(KEY_THEME, null)
+        if (stored != null) return stored
+        // migrate the old boolean switch
+        val old = p.getBoolean(KEY_DARK, false)
+        return if (p.contains(KEY_DARK) && old) "dark" else "system"
+    }
+
+    fun setThemeMode(ctx: Context, mode: String) {
+        sp(ctx).edit().putString(KEY_THEME, mode).remove(KEY_DARK).apply()
+    }
+
+    /** Advances the quote each time the app is opened or unlocked. */
+    fun nextQuoteIndex(ctx: Context, size: Int): Int {
+        if (size <= 0) return 0
+        val p = sp(ctx)
+        val next = (p.getInt(KEY_QUOTE, -1) + 1) % size
+        p.edit().putInt(KEY_QUOTE, next).apply()
+        return next
+    }
+
     /** null = follow the system, true/false = user forced it */
     fun darkMode(ctx: Context): Boolean? {
         val p = sp(ctx)

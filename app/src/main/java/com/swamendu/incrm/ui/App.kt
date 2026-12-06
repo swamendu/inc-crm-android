@@ -440,7 +440,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 /*  Root                                                               */
 /* ------------------------------------------------------------------ */
 @Composable
-fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
+fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = remember { CrmState(ctx, scope) }
@@ -648,8 +648,8 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                     )
                     Tab.MORE -> SettingsPane(
                         state = state,
-                        dark = dark,
-                        onDarkChange = onDarkChange,
+                        themeMode = themeMode,
+                        onThemeChange = onThemeChange,
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },

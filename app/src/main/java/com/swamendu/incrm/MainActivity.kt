@@ -36,17 +36,25 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             val ctx = LocalContext.current
-            var dark by remember { mutableStateOf(Prefs.darkMode(ctx)) }
-            IncCrmTheme(dark = dark) {
-                var unlocked by remember { mutableStateOf(!Prefs.lockEnabled(ctx)) }
-                if (!unlocked) {
-                    com.swamendu.incrm.ui.LockScreen { unlocked = true }
-                } else {
-                    CrmApp(
-                        dark = dark,
-                        onDarkChange = {
-                            dark = it
-                            Prefs.setDarkMode(ctx, it)
+            var themeMode by remember { mutableStateOf(Prefs.themeMode(ctx)) }
+            val isDark = when (themeMode) {
+                "light" -> false
+                "dark", "amoled" -> true
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            IncCrmTheme(dark = isDark, amoled = themeMode == "amoled") {
+                // splash -> lock (if set) -> app
+                var stage by remember { mutableStateOf(0) }
+                when (stage) {
+                    0 -> com.swamendu.incrm.ui.SplashScreen {
+                        stage = if (Prefs.lockEnabled(ctx)) 1 else 2
+                    }
+                    1 -> com.swamendu.incrm.ui.LockScreen { stage = 2 }
+                    else -> CrmApp(
+                        themeMode = themeMode,
+                        onThemeChange = {
+                            themeMode = it
+                            Prefs.setThemeMode(ctx, it)
                         }
                     )
                 }

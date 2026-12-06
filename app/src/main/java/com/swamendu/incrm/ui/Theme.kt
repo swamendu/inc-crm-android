@@ -92,14 +92,38 @@ private val Shape = Shapes(
     extraLarge = RoundedCornerShape(20.dp)
 )
 
+/** True-black palette for AMOLED panels: saves power and kills the grey haze. */
+private val Amoled = darkColorScheme(
+    primary = Color(0xFF9BA6FF),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF1B1E4A),
+    onPrimaryContainer = Color(0xFFE0E3FF),
+    secondary = Color(0xFF5EEAD4),
+    onSecondary = Color(0xFF000000),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFEDEFF5),
+    surface = Color(0xFF000000),
+    onSurface = Color(0xFFEDEFF5),
+    surfaceVariant = Color(0xFF141414),
+    onSurfaceVariant = Color(0xFF9AA3B2),
+    outline = Color(0xFF232323),
+    outlineVariant = Color(0xFF151515),
+    error = Color(0xFFFCA5A5)
+)
+
 @Composable
 fun IncCrmTheme(
     dark: Boolean? = null,
+    amoled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
     MaterialTheme(
-        colorScheme = if (isDark) Dark else Light,
+        colorScheme = when {
+            isDark && amoled -> Amoled
+            isDark -> Dark
+            else -> Light
+        },
         typography = Type,
         shapes = Shape,
         content = content
