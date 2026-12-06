@@ -99,6 +99,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     var reminderOn by mutableStateOf(true)
     var reminderHour by mutableStateOf(9)
     var reminderMinute by mutableStateOf(30)
+    var lastBackupAt by mutableStateOf(0L)
     var tab by mutableStateOf(Tab.HOME)
 
     var detailId by mutableStateOf<String?>(null)
@@ -135,6 +136,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         reminderOn = Prefs.reminderEnabled(ctx)
         reminderHour = Prefs.reminderHour(ctx)
         reminderMinute = Prefs.reminderMinute(ctx)
+        lastBackupAt = Prefs.lastBackup(ctx)
     }
 
     /**
@@ -160,7 +162,28 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
                     "A backup of them is saved. Re-import your Excel file to rebuild the list."
             }
             loading = false
+            maybeAutoBackup()
         }
+    }
+
+    /** Writes a silent copy at most once a day, so the nag banner stays away. */
+    fun maybeAutoBackup() {
+        val last = Prefs.lastBackup(ctx)
+        if (last > 0 && System.currentTimeMillis() - last < 20L * 60 * 60 * 1000) return
+        val snapshot = customers.toList()
+        if (snapshot.isEmpty()) return
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { Store.autoBackup(ctx, snapshot) }
+            if (ok) {
+                Prefs.markBackup(ctx)
+                lastBackupAt = System.currentTimeMillis()
+            }
+        }
+    }
+
+    fun markBackedUp() {
+        Prefs.markBackup(ctx)
+        lastBackupAt = System.currentTimeMillis()
     }
 
     private fun buildIndex(list: List<Customer>): Map<String, String> {
@@ -525,6 +548,7 @@ fun CrmApp(
     var showDictionary by remember { mutableStateOf(false) }
     var showCallNext by remember { mutableStateOf(false) }
     var showDuplicates by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
     var fhcCustomerId by remember { mutableStateOf<String?>(null) }
     var showContacts by remember { mutableStateOf(false) }
     var showCard by remember { mutableStateOf(false) }
@@ -576,7 +600,7 @@ fun CrmApp(
                         true
                     }.getOrDefault(false)
                 }
-                if (ok) Prefs.markBackup(ctx)
+                if (ok) state.markBackedUp()
                 toast(ctx, if (ok) "Backup saved." else "Could not write the backup.")
             }
         }
@@ -641,6 +665,43 @@ fun CrmApp(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // at the root, back asks before leaving
+    BackHandler(enabled = true) {
+        val overlayOpen = state.detailId != null || state.editorOpen || showCallNext ||
+            showDictionary || showCard || showContacts || showDuplicates || fhcCustomerId != null
+        when {
+            overlayOpen -> {
+                state.detailId = null
+                state.editorOpen = false
+                showCallNext = false
+                showDictionary = false
+                showCard = false
+                showContacts = false
+                showDuplicates = false
+                fhcCustomerId = null
+            }
+            state.tab != Tab.HOME -> state.tab = Tab.HOME
+            else -> confirmExit = true
+        }
+    }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Leave INC CRM?", fontWeight = FontWeight.Bold) },
+            text = { Text("Your list is saved on this phone. Nothing is lost by closing.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExit = false
+                    (ctx as? android.app.Activity)?.finish()
+                }) { Text("Exit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExit = false }) { Text("Stay") }
+            }
+        )
     }
 
     BackHandler(enabled = state.detailId != null || state.editorOpen) {

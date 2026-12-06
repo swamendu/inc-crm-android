@@ -275,8 +275,30 @@ private fun FhcResultView(
 ) {
     val ctx = LocalContext.current
     val result = remember(answers) { Fhc.score(answers) }
+    var pending by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+
+    val saveLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        val bmp = pending
+        if (uri != null && bmp != null) {
+            val ok = runCatching {
+                ctx.contentResolver.openOutputStream(uri)?.use {
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                true
+            }.getOrDefault(false)
+            toast(ctx, if (ok) "Certificate saved." else "Could not save the image.")
+        }
+        pending = null
+    }
+
     val z = zone ?: result.zone
     val color = zoneColor(z)
+
+    fun buildCertificate(): android.graphics.Bitmap = com.swamendu.incrm.Certificate.render(
+        customerName, advisor, score, percent, z, result.priorities
+    )
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Column(
@@ -372,9 +394,7 @@ private fun FhcResultView(
                     val file = runCatching {
                         val dir = java.io.File(ctx.cacheDir, "cards").apply { mkdirs() }
                         val f = java.io.File(dir, "certificate_${System.currentTimeMillis()}.png")
-                        val bmp = com.swamendu.incrm.Certificate.render(
-                            customerName, advisor, score, percent, z, result.priorities
-                        )
+                        val bmp = buildCertificate()
                         f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                         f
                     }.getOrNull()
@@ -401,14 +421,23 @@ private fun FhcResultView(
 
             OutlinedButton(
                 onClick = {
-                    openUrl(ctx, "https://wa.me/?text=" + android.net.Uri.encode(message))
+                    pending = buildCertificate()
+                    val safe = customerName.ifBlank { "customer" }
+                        .replace(Regex("[^A-Za-z0-9]+"), "_").trim('_')
+                    saveLauncher.launch("INC_CRM_certificate_$safe.png")
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("WhatsApp", fontSize = 12.5.sp) }
+            ) { Text("Download", fontSize = 12.5.sp) }
         }
 
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    openUrl(ctx, "https://wa.me/?text=" + android.net.Uri.encode(message))
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("WhatsApp", fontSize = 12.5.sp) }
             OutlinedButton(
                 onClick = {
                     val clip = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)

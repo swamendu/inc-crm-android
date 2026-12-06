@@ -82,54 +82,68 @@ object Certificate {
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
 
-        var y = 128f
+        var y = 108f
 
-        // header
-        white.textSize = 30f
-        white.letterSpacing = 0.18f
+        // ---- INC CRM wordmark ----
+        white.textSize = 34f
+        white.letterSpacing = 0.28f
+        white.typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
         white.textAlign = Paint.Align.CENTER
-        c.drawText("FINANCIAL HEALTH CERTIFICATE", W / 2f, y, white)
-        white.textAlign = Paint.Align.LEFT
+        c.drawText("INC CRM", W / 2f, y, white)
         white.letterSpacing = 0f
+        white.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
 
-        y += 34f
-        gold.textSize = 20f
-        c.drawText("INC CRM · 10 questions · 50 points", 90f, y, gold)
+        y += 32f
+        gold.textSize = 19f
+        gold.letterSpacing = 0.16f
+        c.drawText("FINANCIAL HEALTH CHECK-UP", W / 2f, y, gold)
+        gold.letterSpacing = 0f
+        white.textAlign = Paint.Align.LEFT
 
-        // face
-        drawFace(c, W / 2f, 330f, 92f, score, accent, deep)
+        // ---- medal avatar (no emoji, no face) ----
+        drawMedal(c, W / 2f, 300f, 78f, accent, deep, score)
 
-        // score
+        // ---- score, clear of the medal ----
         y = 520f
         val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = accent
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            textSize = 150f
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+            textSize = 128f
             textAlign = Paint.Align.CENTER
         }
         c.drawText(String.format(Locale.ROOT, "%.1f", score), W / 2f, y, scorePaint)
         scorePaint.textAlign = Paint.Align.LEFT
 
-        white.textSize = 26f
+        white.textSize = 25f
         white.textAlign = Paint.Align.CENTER
-        c.drawText("out of 50  ·  $percent%", W / 2f, y + 44f, white)
+        c.drawText("out of 50  ·  $percent%", W / 2f, y + 42f, white)
 
-        val zoneText = when (zone) {
+        // ---- zone ribbon ----
+        val ribbonText = when (zone) {
             FhcZone.GREEN -> "EXCELLENT FINANCIAL HEALTH"
             FhcZone.AMBER -> "NEEDS STRUCTURED PLANNING"
             else -> "NEEDS URGENT ATTENTION"
         }
-        gold.textSize = 32f
+        val ribbon = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            alpha = 40
+        }
+        val ribbonRect = RectF(W / 2f - 340f, y + 66f, W / 2f + 340f, y + 122f)
+        c.drawRoundRect(ribbonRect, 28f, 28f, ribbon)
+        gold.textSize = 26f
         gold.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        c.drawText(zoneText, W / 2f, y + 104f, gold)
+        gold.textAlign = Paint.Align.CENTER
+        c.drawText(ribbonText, W / 2f, y + 104f, gold)
+        gold.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
 
-        // who
-        white.textAlign = Paint.Align.CENTER
-        white.textSize = 44f
+        // ---- who ----
+        white.textSize = 46f
         white.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        c.drawText(customerName.ifBlank { "Customer" }.uppercase(), W / 2f, y + 180f, white)
-        white.textAlign = Paint.Align.LEFT
+        c.drawText(customerName.ifBlank { "Customer" }.uppercase(), W / 2f, y + 190f, white)
         white.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        white.textAlign = Paint.Align.LEFT
+
+        y += 232f
 
         // priorities
         y += 250f
@@ -209,43 +223,70 @@ object Certificate {
         return bmp
     }
 
-    private fun drawFace(c: Canvas, cx: Float, cy: Float, r: Float, score: Double, accent: Int, deep: Int) {
+    /** A medal rather than a face: ribbon, disc, ring and a star for the score. */
+    private fun drawMedal(c: Canvas, cx: Float, cy: Float, r: Float, accent: Int, deep: Int, score: Double) {
         val t = (score / 50.0).coerceIn(0.0, 1.0).toFloat()
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = blend(deep, accent, 0.22f) }
-        c.drawCircle(cx, cy, r, fill)
 
-        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = accent
-            style = Paint.Style.STROKE
-            strokeWidth = r * 0.07f
-            strokeCap = Paint.Cap.ROUND
+        // ribbon tails
+        val ribbon = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; alpha = 120 }
+        val left = Path().apply {
+            moveTo(cx - r * 0.55f, cy + r * 0.55f)
+            lineTo(cx - r * 0.95f, cy + r * 1.75f)
+            lineTo(cx - r * 0.30f, cy + r * 1.45f)
+            close()
         }
-        c.drawCircle(cx, cy, r, ink)
+        val right = Path().apply {
+            moveTo(cx + r * 0.55f, cy + r * 0.55f)
+            lineTo(cx + r * 0.95f, cy + r * 1.75f)
+            lineTo(cx + r * 0.30f, cy + r * 1.45f)
+            close()
+        }
+        c.drawPath(left, ribbon)
+        c.drawPath(right, ribbon)
 
-        val eyeY = cy - r * 0.30f
-        val eyeDx = r * 0.34f
-        if (t > 0.85f) {
-            for (dx in listOf(-eyeDx, eyeDx)) {
-                val p = Path().apply {
-                    moveTo(cx + dx - r * 0.16f, eyeY)
-                    quadTo(cx + dx, eyeY - r * 0.16f, cx + dx + r * 0.16f, eyeY)
-                }
-                c.drawPath(p, ink)
+        // disc
+        c.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = blend(deep, accent, 0.20f) })
+        c.drawCircle(
+            cx, cy, r,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = accent
+                style = Paint.Style.STROKE
+                strokeWidth = r * 0.09f
             }
-        } else {
-            val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent }
-            c.drawCircle(cx - eyeDx, eyeY, r * 0.085f, dot)
-            c.drawCircle(cx + eyeDx, eyeY, r * 0.085f, dot)
-        }
+        )
+        c.drawCircle(
+            cx, cy, r * 0.78f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = accent
+                style = Paint.Style.STROKE
+                strokeWidth = r * 0.035f
+                alpha = 150
+            }
+        )
 
-        val mouthY = cy + r * 0.18f
-        val half = r * 0.42f
-        val curve = (t - 0.5f) * r * 1.05f
-        val mouth = Path().apply {
-            moveTo(cx - half, mouthY)
-            quadTo(cx, mouthY + curve * 2.1f, cx + half, mouthY)
+        // star, filled in proportion to the score
+        val star = starPath(cx, cy, r * 0.46f, r * 0.20f)
+        c.drawPath(star, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; alpha = 70 })
+        if (t > 0.02f) {
+            c.save()
+            c.clipRect(cx - r, cy + r * 0.5f - r * 1.0f * t - r * 0.0f, cx + r, cy + r)
+            c.drawPath(star, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+            c.restore()
         }
-        c.drawPath(mouth, ink)
+    }
+
+    private fun starPath(cx: Float, cy: Float, outer: Float, inner: Float): Path {
+        val p = Path()
+        val points = 5
+        for (i in 0 until points * 2) {
+            val radius = if (i % 2 == 0) outer else inner
+            val angle = (-Math.PI / 2 + i * Math.PI / points).toFloat()
+            val x = cx + radius * Math.cos(angle.toDouble()).toFloat()
+            val y = cy + radius * Math.sin(angle.toDouble()).toFloat()
+            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
+        }
+        p.close()
+        return p
     }
 
     private fun wrap(text: String, paint: Paint, maxWidth: Float): List<String> {

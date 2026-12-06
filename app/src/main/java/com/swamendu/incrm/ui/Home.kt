@@ -169,10 +169,11 @@ private fun TodaySection(
             Hairline()
         }
 
-        val lastBackup = Prefs.lastBackup(ctx)
+        val lastBackup = state.lastBackupAt
         val daysSinceBackup = if (lastBackup == 0L) -1L
             else ((System.currentTimeMillis() - lastBackup) / 86_400_000L)
-        if (daysSinceBackup < 0 || daysSinceBackup >= 7) {
+        // automatic backups run daily; this only appears if they stopped working
+        if (daysSinceBackup >= 21) {
             item {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -181,8 +182,7 @@ private fun TodaySection(
                 ) {
                     Row(Modifier.padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (daysSinceBackup < 0) "No backup yet. Everything lives on this phone."
-                            else "Last backup $daysSinceBackup days ago.",
+                            "Automatic backup has not run for $daysSinceBackup days. Tap to save a copy.",
                             fontSize = 11.sp,
                             color = Color(0xFF92400E),
                             modifier = Modifier.weight(1f)

@@ -316,6 +316,25 @@ object Store {
         parse(if (Crypto.isEncrypted(raw)) Crypto.decrypt(raw) else raw)
     }.getOrNull()
 
+    /**
+     * Silent daily backup inside the app's own storage. The user never sees a
+     * prompt; the banner only appears if this has not run for weeks.
+     */
+    fun autoBackup(ctx: Context, customers: List<Customer>): Boolean = runCatching {
+        val dir = File(ctx.filesDir, "backup").apply { mkdirs() }
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT)
+            .format(java.util.Date())
+        val target = File(dir, "auto_$stamp.json")
+        val json = toJson(customers)
+        target.writeText(Crypto.encrypt(json))
+        // keep the newest 5 days only
+        dir.listFiles()?.sortedByDescending { it.name }?.drop(5)?.forEach { it.delete() }
+        true
+    }.getOrDefault(false)
+
+    fun autoBackupCount(ctx: Context): Int =
+        File(ctx.filesDir, "backup").listFiles()?.size ?: 0
+
     fun hasSnapshot(ctx: Context): Boolean = File(ctx.filesDir, "pre_import.json").exists()
 
     /* ---- staff registry, learned from the last import ---- */
