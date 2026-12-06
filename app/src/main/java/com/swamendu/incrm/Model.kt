@@ -63,6 +63,13 @@ data class Purchase(
         ).joinToString("|")
 }
 
+data class FhcEntry(
+    val at: Long,
+    val score: Double,
+    val percent: Int,
+    val zone: String
+)
+
 data class Note(val at: Long, val text: String)
 data class ActivityEntry(val at: Long, val text: String)
 
@@ -93,6 +100,7 @@ data class Customer(
     var fhcZone: String = "",
     var fhcDate: Long = 0L,
     val fhcAnswers: LinkedHashMap<Int, String> = LinkedHashMap(),
+    val fhcHistory: MutableList<FhcEntry> = mutableListOf(),
     var batchId: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     var updatedAt: Long = System.currentTimeMillis(),
@@ -124,6 +132,8 @@ data class Customer(
         fhcPercent = result.percent
         fhcZone = result.zone.key
         fhcDate = System.currentTimeMillis()
+        fhcHistory.add(0, FhcEntry(fhcDate, result.scaled, result.percent, result.zone.key))
+        while (fhcHistory.size > 12) fhcHistory.removeAt(fhcHistory.size - 1)
         log("Financial health check-up: " + String.format(java.util.Locale.ROOT, "%.1f", result.scaled) + "/50")
         updatedAt = System.currentTimeMillis()
     }

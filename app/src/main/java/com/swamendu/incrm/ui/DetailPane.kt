@@ -328,7 +328,12 @@ fun DetailPane(
                             )
                         }
                         Text(
-                            "checked " + Dates.formatDay(c.fhcDate),
+                            "checked " + Dates.formatDay(c.fhcDate) +
+                                if (c.fhcHistory.size > 1)
+                                    "  ·  " + c.fhcHistory.take(3).joinToString(" → ") {
+                                        String.format(java.util.Locale.ROOT, "%.1f", it.score)
+                                    }
+                                else "",
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

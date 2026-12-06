@@ -72,6 +72,7 @@ import com.swamendu.incrm.Stage
 import com.swamendu.incrm.Store
 import com.swamendu.incrm.Xlsx
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -127,6 +128,10 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         val loaded = Store.load(ctx)
         customers.addAll(loaded.customers)
         canUndoImport = Store.hasSnapshot(ctx)
+        if (loaded.unreadable) {
+            notice = "The data file could not be read on this device. A copy was kept as " +
+                "incrm_data.unreadable.json. Restore a backup from Settings to recover."
+        }
         if (loaded.migratedFrom in 1..2) {
             notice = "Old records were from a broken import and have been cleared. " +
                 "A backup of them is saved. Re-import your Excel file to rebuild the list."
@@ -143,9 +148,26 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         searchIndex = customers.associate { it.id to it.searchText() }
     }
 
+    private var saveJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Saving now encrypts the whole file, so it runs off the UI thread and
+     * coalesces rapid edits. The snapshot is taken on the calling thread.
+     */
     fun persist() {
-        Store.save(ctx, customers)
-        Prefs.setDueCount(ctx, customers.count { it.isDueToday() })
+        val snapshot = customers.toList()
+        Prefs.setDueCount(ctx, snapshot.count { it.isDueToday() })
+        saveJob?.cancel()
+        saveJob = scope.launch(Dispatchers.IO) {
+            delay(250)
+            runCatching { Store.save(ctx, snapshot) }
+        }
+    }
+
+    /** Writes without the debounce — used when the app goes to the background. */
+    fun persistNow() {
+        val snapshot = customers.toList()
+        scope.launch(Dispatchers.IO) { runCatching { Store.save(ctx, snapshot) } }
     }
 
     /* ---------------- call mode ---------------- */
@@ -535,6 +557,15 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                 toast(ctx, if (count == null) "Export failed." else "Exported $count customers to PDF.")
             }
         }
+    }
+
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) state.persistNow()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     BackHandler(enabled = state.detailId != null || state.editorOpen) {

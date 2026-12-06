@@ -20,7 +20,8 @@ object Store {
     data class Loaded(
         val customers: MutableList<Customer>,
         val migratedFrom: Int = 0,
-        val backupFile: String? = null
+        val backupFile: String? = null,
+        val unreadable: Boolean = false
     )
 
     fun file(ctx: Context): File = File(ctx.filesDir, FILE_NAME)
@@ -29,8 +30,18 @@ object Store {
         val f = file(ctx)
         if (!f.exists()) return Loaded(mutableListOf())
 
-        val text = runCatching { f.readText() }.getOrNull()
+        val raw = runCatching { f.readText() }.getOrNull()
             ?: return Loaded(mutableListOf())
+
+        // Encrypted files are decrypted; a plaintext file from an older build is
+        // read as-is and re-written encrypted on the next save.
+        val text = if (Crypto.isEncrypted(raw)) {
+            runCatching { Crypto.decrypt(raw) }.getOrElse {
+                // Keep the bytes: a later build or a restored key could still read them.
+                runCatching { File(ctx.filesDir, "incrm_data.unreadable.json").writeText(raw) }
+                return Loaded(mutableListOf(), unreadable = true)
+            }
+        } else raw
 
         val version = runCatching { JSONObject(text).optInt("version", 2) }.getOrDefault(2)
 
@@ -55,12 +66,16 @@ object Store {
         val f = file(ctx)
         val tmp = File(f.parentFile, "$FILE_NAME.tmp")
         runCatching {
-            tmp.writeText(toJson(customers))
+            val json = toJson(customers)
+            val payload = Crypto.encrypt(json)
+            // never write a file we cannot read back
+            check(Crypto.decrypt(payload) == json) { "encryption round-trip failed" }
+            tmp.writeText(payload)
             if (f.exists() && !f.delete()) {
                 // fall through — rename below will still succeed on most devices
             }
             if (!tmp.renameTo(f)) {
-                f.writeText(tmp.readText())
+                f.writeText(payload)
                 tmp.delete()
             }
         }
@@ -100,6 +115,15 @@ object Store {
         o.put("fhcPercent", c.fhcPercent)
         o.put("fhcZone", c.fhcZone)
         o.put("fhcDate", c.fhcDate)
+        val history = JSONArray()
+        for (h in c.fhcHistory) {
+            history.put(
+                JSONObject()
+                    .put("at", h.at).put("score", h.score)
+                    .put("percent", h.percent).put("zone", h.zone)
+            )
+        }
+        o.put("fhcHistory", history)
         val fhc = JSONObject()
         for ((k, v) in c.fhcAnswers) fhc.put(k.toString(), v)
         o.put("fhcAnswers", fhc)
@@ -194,6 +218,20 @@ object Store {
             updatedAt = if (o.has("updatedAt")) o.optLong("updatedAt") else now
         )
 
+        o.optJSONArray("fhcHistory")?.let { ha ->
+            for (i in 0 until ha.length()) {
+                val h = ha.optJSONObject(i) ?: continue
+                c.fhcHistory.add(
+                    FhcEntry(
+                        h.optLong("at", 0L),
+                        h.optDouble("score", 0.0),
+                        h.optInt("percent", 0),
+                        h.optString("zone")
+                    )
+                )
+            }
+        }
+
         o.optJSONObject("fhcAnswers")?.let { fa ->
             for (k in fa.keys()) {
                 val n = k.toIntOrNull() ?: continue
@@ -266,14 +304,16 @@ object Store {
 
     /** Snapshot taken before an import so it can be undone. */
     fun snapshot(ctx: Context, customers: List<Customer>): Boolean = runCatching {
-        File(ctx.filesDir, "pre_import.json").writeText(toJson(customers))
+        val json = toJson(customers)
+        File(ctx.filesDir, "pre_import.json").writeText(Crypto.encrypt(json))
         true
     }.getOrDefault(false)
 
     fun restoreSnapshot(ctx: Context): List<Customer>? = runCatching {
         val f = File(ctx.filesDir, "pre_import.json")
         if (!f.exists()) return null
-        parse(f.readText())
+        val raw = f.readText()
+        parse(if (Crypto.isEncrypted(raw)) Crypto.decrypt(raw) else raw)
     }.getOrNull()
 
     fun hasSnapshot(ctx: Context): Boolean = File(ctx.filesDir, "pre_import.json").exists()
