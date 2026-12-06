@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,12 +57,14 @@ import com.swamendu.incrm.ColumnMapper
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.FilterState
+import com.swamendu.incrm.isDueToday
 import com.swamendu.incrm.ImportField
 import com.swamendu.incrm.ImportProgress
 import com.swamendu.incrm.ImportResult
 import com.swamendu.incrm.Importer
 import com.swamendu.incrm.Note
 import com.swamendu.incrm.Lang
+import com.swamendu.incrm.Notify
 import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
@@ -86,6 +89,10 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     val pageSize = 50
     var tableView by mutableStateOf(true)
     var lang by mutableStateOf(Lang.from(Prefs.language(ctx)))
+    var callQueue by mutableStateOf<List<String>>(emptyList())
+    var callIndex by mutableStateOf(0)
+    var callsToday by mutableStateOf(0)
+    var dailyTarget by mutableStateOf(30)
     var tab by mutableStateOf(Tab.HOME)
 
     var detailId by mutableStateOf<String?>(null)
@@ -114,6 +121,8 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 
     init {
         tableView = Prefs.tableView(ctx)
+        dailyTarget = Prefs.dailyTarget(ctx)
+        callsToday = Prefs.callsToday(ctx, Dates.formatDay(Dates.dayStart()))
         val loaded = Store.load(ctx)
         customers.addAll(loaded.customers)
         canUndoImport = Store.hasSnapshot(ctx)
@@ -135,6 +144,42 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 
     fun persist() {
         Store.save(ctx, customers)
+        Prefs.setDueCount(ctx, customers.count { it.isDueToday() })
+    }
+
+    /* ---------------- call mode ---------------- */
+
+    fun startCallQueue() {
+        val due = customers.filter { it.isDueToday() }
+            .sortedBy { Dates.parseDay(it.followUpDate) ?: Long.MAX_VALUE }
+        val fresh = customers
+            .filter { it.stage == Stage.NEW && it.lastContactedAt == 0L && !it.isDueToday() }
+            .sortedByDescending { it.totalSpend }
+        callQueue = (due + fresh).map { it.id }.distinct().take(60)
+        callIndex = 0
+    }
+
+    fun advanceCall() {
+        if (callIndex < callQueue.size) callIndex++
+    }
+
+    fun saveCallOutcome(id: String, stage: Stage, note: String, followUp: String) {
+        val c = byId(id) ?: return
+        if (c.stage != stage) c.log("Stage: ${c.stage.label} → ${stage.label}")
+        c.stage = stage
+        c.lastContactedAt = System.currentTimeMillis()
+        c.followUpDate = followUp
+        if (note.isNotBlank()) {
+            c.notes.add(0, Note(System.currentTimeMillis(), note.trim()))
+        }
+        c.log("Call logged")
+        callsToday = Prefs.bumpCallsToday(ctx, Dates.formatDay(Dates.dayStart()))
+        persist()
+    }
+
+    fun updateDailyTarget(n: Int) {
+        dailyTarget = n
+        Prefs.setDailyTarget(ctx, n)
     }
 
     fun byId(id: String?): Customer? = customers.firstOrNull { it.id == id }
@@ -326,6 +371,19 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
     var pendingExport by remember { mutableStateOf<ExportRequest?>(null) }
     var showWalkthrough by remember { mutableStateOf(!Prefs.walkthroughDone(ctx)) }
     var showDictionary by remember { mutableStateOf(false) }
+    var showCallNext by remember { mutableStateOf(false) }
+
+    val notifPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* granted or not, the app works either way */ }
+
+    LaunchedEffect(Unit) {
+        Notify.ensureChannel(ctx)
+        Notify.schedule(ctx)
+        if (Prefs.reminderEnabled(ctx) && !Notify.canPost(ctx)) {
+            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -463,7 +521,11 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                         state = state,
                         onOpen = { state.detailId = it },
                         onGoCustomers = { state.tab = Tab.CUSTOMERS },
-                        onImport = { state.tab = Tab.IMPORT }
+                        onImport = { state.tab = Tab.IMPORT },
+                        onCallNext = {
+                            state.startCallQueue()
+                            showCallNext = true
+                        }
                     )
                     Tab.CUSTOMERS -> CustomersPane(
                         state = state,
@@ -545,6 +607,13 @@ fun CrmApp(dark: Boolean?, onDarkChange: (Boolean?) -> Unit) {
                 if (isPdf) pdfLauncher.launch("$name.pdf") else excelLauncher.launch("$name.xlsx")
             }
         )
+    }
+
+    if (showCallNext) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            CallNextPane(state) { showCallNext = false }
+        }
     }
 
     if (showDictionary) {

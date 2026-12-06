@@ -39,6 +39,48 @@ object Prefs {
         sp(ctx).edit().putBoolean(KEY_WALK, done).apply()
     }
 
+    private const val KEY_TARGET = "daily_target"
+    private const val KEY_REMINDER = "reminder_hour"
+    private const val KEY_CALLS_DATE = "calls_date"
+    private const val KEY_CALLS_COUNT = "calls_count"
+    private const val KEY_DUE = "due_count"
+
+    fun dailyTarget(ctx: Context): Int = sp(ctx).getInt(KEY_TARGET, 30)
+
+    fun setDailyTarget(ctx: Context, n: Int) {
+        sp(ctx).edit().putInt(KEY_TARGET, n).apply()
+    }
+
+    /** -1 means the reminder is off. */
+    fun reminderHour(ctx: Context): Int = sp(ctx).getInt(KEY_REMINDER, 9)
+    fun reminderMinute(ctx: Context): Int = sp(ctx).getInt("reminder_minute", 30)
+
+    fun setReminder(ctx: Context, hour: Int, minute: Int) {
+        sp(ctx).edit().putInt(KEY_REMINDER, hour).putInt("reminder_minute", minute).apply()
+    }
+
+    fun disableReminder(ctx: Context) {
+        sp(ctx).edit().putInt(KEY_REMINDER, -1).apply()
+    }
+
+    fun reminderEnabled(ctx: Context): Boolean = reminderHour(ctx) >= 0
+
+    /** Calls logged today, reset when the date changes. */
+    fun callsToday(ctx: Context, today: String): Int {
+        val p = sp(ctx)
+        return if (p.getString(KEY_CALLS_DATE, "") == today) p.getInt(KEY_CALLS_COUNT, 0) else 0
+    }
+
+    fun bumpCallsToday(ctx: Context, today: String): Int {
+        val p = sp(ctx)
+        val current = if (p.getString(KEY_CALLS_DATE, "") == today) p.getInt(KEY_CALLS_COUNT, 0) else 0
+        p.edit().putString(KEY_CALLS_DATE, today).putInt(KEY_CALLS_COUNT, current + 1).apply()
+        return current + 1
+    }
+
+    fun dueCount(ctx: Context): Int = sp(ctx).getInt(KEY_DUE, 0)
+    fun setDueCount(ctx: Context, n: Int) { sp(ctx).edit().putInt(KEY_DUE, n).apply() }
+
     fun hintSeen(ctx: Context, key: String): Boolean = sp(ctx).getBoolean("hint_$key", false)
 
     fun markHintSeen(ctx: Context, key: String) {

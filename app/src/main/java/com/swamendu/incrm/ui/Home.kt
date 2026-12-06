@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,7 +53,8 @@ fun HomePane(
     state: CrmState,
     onOpen: (String) -> Unit,
     onGoCustomers: () -> Unit,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onCallNext: () -> Unit
 ) {
     var segment by remember { mutableStateOf(0) }
 
@@ -63,7 +65,7 @@ fun HomePane(
             onSelect = { segment = it }
         )
         if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport)
+            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext)
         } else {
             InsightsSection(state, onOpen)
         }
@@ -119,7 +121,8 @@ private fun TodaySection(
     state: CrmState,
     onOpen: (String) -> Unit,
     onGoCustomers: () -> Unit,
-    onImport: () -> Unit
+    onImport: () -> Unit,
+    onCallNext: () -> Unit
 ) {
     val ctx = LocalContext.current
     val all = state.customers.toList()
@@ -156,6 +159,44 @@ private fun TodaySection(
                 KpiCard("Overdue", t.overdue.toString(), "follow-ups", Red, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
                 KpiCard("Untouched", t.untouched.toString(), "new leads", Amber, Modifier.weight(1f))
+            }
+            Hairline()
+        }
+
+        item {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "TODAY'S CALLS",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "${state.callsToday} of ${state.dailyTarget}",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = Tabular
+                        )
+                    }
+                    Button(onClick = onCallNext, modifier = Modifier.height(40.dp)) {
+                        Icon(AppIcons.People, null, Modifier.size(15.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Call next", fontSize = 12.5.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = {
+                        if (state.dailyTarget == 0) 0f
+                        else (state.callsToday.toFloat() / state.dailyTarget).coerceIn(0f, 1f)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                    color = Green,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
             }
             Hairline()
         }

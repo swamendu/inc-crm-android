@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Lang
+import com.swamendu.incrm.Notify
+import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.S
 import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.totals
@@ -163,6 +165,57 @@ fun SettingsPane(
                     Icons.Filled.Refresh, "Undo last import",
                     "Roll back to the snapshot taken before it", { state.undoImport() }
                 )
+            }
+        }
+
+        SectionLabel("Calling")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Daily call target", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(7.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (n in listOf(20, 30, 40, 50, 60)) {
+                        Chip("$n", state.dailyTarget == n) { state.updateDailyTarget(n) }
+                    }
+                }
+            }
+            Hairline(Modifier.padding(start = 16.dp))
+            Column(Modifier.padding(16.dp)) {
+                Text("Daily reminder", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    if (Prefs.reminderEnabled(ctx))
+                        "A notification at ${String.format("%02d:%02d", Prefs.reminderHour(ctx), Prefs.reminderMinute(ctx))}"
+                    else "Off",
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(7.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    val enabled = Prefs.reminderEnabled(ctx)
+                    Chip("Off", !enabled) {
+                        Prefs.disableReminder(ctx)
+                        Notify.cancel(ctx)
+                    }
+                    for ((label, h, m) in listOf(
+                        Triple("8:00", 8, 0), Triple("9:30", 9, 30),
+                        Triple("11:00", 11, 0), Triple("18:00", 18, 0)
+                    )) {
+                        val active = enabled && Prefs.reminderHour(ctx) == h && Prefs.reminderMinute(ctx) == m
+                        Chip(label, active) {
+                            Prefs.setReminder(ctx, h, m)
+                            Notify.schedule(ctx)
+                        }
+                    }
+                }
+                if (Prefs.reminderEnabled(ctx) && !Notify.canPost(ctx)) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Android has not allowed notifications yet — allow them in the system prompt " +
+                            "or in Settings → Apps → INC CRM.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
 
