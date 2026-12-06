@@ -71,6 +71,7 @@ fun CardPane(onBack: () -> Unit) {
 
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
+    var pickingLogo by remember { mutableStateOf(false) }
     var pendingCameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
 
@@ -83,8 +84,13 @@ fun CardPane(onBack: () -> Unit) {
         if (ok) {
             val f = pendingCameraFile
             if (f != null && f.length() > 0) {
-                photo = CardRenderer.loadPhoto(f.absolutePath)
-                persist(profile.copy(photoPath = f.absolutePath))
+                if (pickingLogo) {
+                    persist(profile.copy(logoPath = f.absolutePath))
+                } else {
+                    photo = CardRenderer.loadPhoto(f.absolutePath)
+                    persist(profile.copy(photoPath = f.absolutePath))
+                }
+                pickingLogo = false
             }
         }
     }
@@ -103,8 +109,13 @@ fun CardPane(onBack: () -> Unit) {
                     }.getOrNull()
                 }
                 if (f != null) {
-                    photo = CardRenderer.loadPhoto(f.absolutePath)
-                    persist(profile.copy(photoPath = f.absolutePath))
+                    if (pickingLogo) {
+                        persist(profile.copy(logoPath = f.absolutePath))
+                    } else {
+                        photo = CardRenderer.loadPhoto(f.absolutePath)
+                        persist(profile.copy(photoPath = f.absolutePath))
+                    }
+                    pickingLogo = false
                 } else toast(ctx, "Could not read that photo.")
             }
         }
@@ -211,6 +222,7 @@ fun CardPane(onBack: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
+                        pickingLogo = false
                         val dir = File(ctx.cacheDir, "cards").apply { mkdirs() }
                         val f = File(dir, "shot_${System.currentTimeMillis()}.jpg")
                         pendingCameraFile = f
@@ -221,9 +233,63 @@ fun CardPane(onBack: () -> Unit) {
                     modifier = Modifier.weight(1f)
                 ) { Text("Take photo", fontSize = 12.sp) }
                 OutlinedButton(
-                    onClick = { gallery.launch("image/*") },
+                    onClick = { pickingLogo = false; gallery.launch("image/*") },
                     modifier = Modifier.weight(1f)
                 ) { Text("Choose photo", fontSize = 12.sp) }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            OutlinedButton(
+                onClick = {
+                    pickingLogo = true
+                    val dir = File(ctx.cacheDir, "cards").apply { mkdirs() }
+                    val f = File(dir, "logo_${System.currentTimeMillis()}.jpg")
+                    pendingCameraFile = f
+                    val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f)
+                    pendingCameraUri = uri
+                    camera.launch(uri)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (profile.logoPath.isBlank()) "Add company logo (photo)" else "Replace company logo", fontSize = 12.sp) }
+            OutlinedButton(
+                onClick = { pickingLogo = true; gallery.launch("image/*") },
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+            ) { Text("Choose company logo (gallery)", fontSize = 12.sp) }
+
+            Spacer(Modifier.height(14.dp))
+            SectionLabel("Style")
+            Spacer(Modifier.height(6.dp))
+
+            Text("Photo size", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.25f, "XL" to 1.55f)) {
+                    Chip(label, kotlin.math.abs(profile.photoScale - v) < 0.01f) {
+                        persist(profile.copy(photoScale = v))
+                    }
+                }
+            }
+
+            Text("Name size", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.2f, "XL" to 1.4f)) {
+                    Chip(label, kotlin.math.abs(profile.nameScale - v) < 0.01f) {
+                        persist(profile.copy(nameScale = v))
+                    }
+                }
+            }
+
+            Text("Font", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                for ((label, v) in listOf(
+                    "Sans" to 0, "Serif" to 1, "Mono" to 2, "Condensed" to 3, "Light" to 4
+                )) {
+                    Chip(label, profile.fontFamily == v) { persist(profile.copy(fontFamily = v)) }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                Chip("Bold", profile.nameBold) { persist(profile.copy(nameBold = !profile.nameBold)) }
+                Chip("Italic", profile.nameItalic) { persist(profile.copy(nameItalic = !profile.nameItalic)) }
             }
 
             Spacer(Modifier.height(14.dp))

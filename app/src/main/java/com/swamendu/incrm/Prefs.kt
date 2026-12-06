@@ -137,6 +137,14 @@ object Prefs {
         sp(ctx).edit().putString(KEY_ADVISOR, name).apply()
     }
 
+    private const val KEY_TEXT_SCALE = "text_scale"
+
+    fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)
+
+    fun setTextScale(ctx: Context, value: Float) {
+        sp(ctx).edit().putFloat(KEY_TEXT_SCALE, value).apply()
+    }
+
     private const val KEY_CARD = "card_profile"
 
     fun cardProfile(ctx: Context): CardProfile {
@@ -150,7 +158,13 @@ object Prefs {
                 email = o.optString("email"),
                 address = o.optString("address"),
                 photoPath = o.optString("photoPath"),
-                templateId = o.optInt("templateId", 0)
+                logoPath = o.optString("logoPath"),
+                templateId = o.optInt("templateId", 0),
+                photoScale = o.optDouble("photoScale", 1.0).toFloat(),
+                nameScale = o.optDouble("nameScale", 1.0).toFloat(),
+                nameBold = o.optBoolean("nameBold", true),
+                nameItalic = o.optBoolean("nameItalic", false),
+                fontFamily = o.optInt("fontFamily", 0)
             )
         }.getOrDefault(CardProfile())
     }
@@ -159,7 +173,11 @@ object Prefs {
         val o = org.json.JSONObject()
             .put("name", p.name).put("title", p.title).put("phone", p.phone)
             .put("email", p.email).put("address", p.address)
-            .put("photoPath", p.photoPath).put("templateId", p.templateId)
+            .put("photoPath", p.photoPath).put("logoPath", p.logoPath)
+            .put("templateId", p.templateId)
+            .put("photoScale", p.photoScale.toDouble()).put("nameScale", p.nameScale.toDouble())
+            .put("nameBold", p.nameBold).put("nameItalic", p.nameItalic)
+            .put("fontFamily", p.fontFamily)
         sp(ctx).edit().putString(KEY_CARD, o.toString()).apply()
     }
 

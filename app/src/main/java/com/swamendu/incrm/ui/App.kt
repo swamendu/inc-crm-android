@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -95,6 +96,9 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     var callIndex by mutableStateOf(0)
     var callsToday by mutableStateOf(0)
     var dailyTarget by mutableStateOf(30)
+    var reminderOn by mutableStateOf(true)
+    var reminderHour by mutableStateOf(9)
+    var reminderMinute by mutableStateOf(30)
     var tab by mutableStateOf(Tab.HOME)
 
     var detailId by mutableStateOf<String?>(null)
@@ -121,22 +125,48 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 
     private val main = Handler(Looper.getMainLooper())
 
+    var loading by mutableStateOf(true)
+    private var loadStarted = false
+
     init {
         tableView = Prefs.tableView(ctx)
         dailyTarget = Prefs.dailyTarget(ctx)
         callsToday = Prefs.callsToday(ctx, Dates.formatDay(Dates.dayStart()))
-        val loaded = Store.load(ctx)
-        customers.addAll(loaded.customers)
-        canUndoImport = Store.hasSnapshot(ctx)
-        if (loaded.unreadable) {
-            notice = "The data file could not be read on this device. A copy was kept as " +
-                "incrm_data.unreadable.json. Restore a backup from Settings to recover."
+        reminderOn = Prefs.reminderEnabled(ctx)
+        reminderHour = Prefs.reminderHour(ctx)
+        reminderMinute = Prefs.reminderMinute(ctx)
+    }
+
+    /**
+     * Decrypting and parsing a few megabytes must not happen on the frame that
+     * paints the first screen — that was the 5-7 second wait after unlocking.
+     */
+    fun loadAsync() {
+        if (loadStarted) return
+        loadStarted = true
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) { Store.load(ctx) }
+            val index = withContext(Dispatchers.Default) { buildIndex(loaded.customers) }
+            customers.clear()
+            customers.addAll(loaded.customers)
+            searchIndex = index
+            canUndoImport = withContext(Dispatchers.IO) { Store.hasSnapshot(ctx) }
+            if (loaded.unreadable) {
+                notice = "The data file could not be read on this device. A copy was kept as " +
+                    "incrm_data.unreadable.json. Restore a backup from Settings to recover."
+            }
+            if (loaded.migratedFrom in 1..2) {
+                notice = "Old records were from a broken import and have been cleared. " +
+                    "A backup of them is saved. Re-import your Excel file to rebuild the list."
+            }
+            loading = false
         }
-        if (loaded.migratedFrom in 1..2) {
-            notice = "Old records were from a broken import and have been cleared. " +
-                "A backup of them is saved. Re-import your Excel file to rebuild the list."
-        }
-        rebuildIndex()
+    }
+
+    private fun buildIndex(list: List<Customer>): Map<String, String> {
+        val map = HashMap<String, String>(list.size * 2)
+        for (c in list) map[c.id] = c.searchText()
+        return map
     }
 
     fun changeLanguage(l: Lang) {
@@ -279,6 +309,19 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         rebuildIndex()
         persist()
         return n
+    }
+
+    fun setReminder(on: Boolean, hour: Int = reminderHour, minute: Int = reminderMinute) {
+        reminderOn = on
+        reminderHour = hour
+        reminderMinute = minute
+        if (on) {
+            Prefs.setReminder(ctx, hour, minute)
+            Notify.schedule(ctx)
+        } else {
+            Prefs.disableReminder(ctx)
+            Notify.cancel(ctx)
+        }
     }
 
     fun updateDailyTarget(n: Int) {
@@ -464,7 +507,12 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 /*  Root                                                               */
 /* ------------------------------------------------------------------ */
 @Composable
-fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
+fun CrmApp(
+    themeMode: String,
+    onThemeChange: (String) -> Unit,
+    textScale: Float,
+    onTextScaleChange: (Float) -> Unit
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val state = remember { CrmState(ctx, scope) }
@@ -486,6 +534,7 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
     ) { /* granted or not, the app works either way */ }
 
     LaunchedEffect(Unit) {
+        state.loadAsync()
         Notify.ensureChannel(ctx)
         Notify.schedule(ctx)
         if (Prefs.reminderEnabled(ctx) && !Notify.canPost(ctx)) {
@@ -603,6 +652,27 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
+        if (state.loading) {
+            Column(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 2.5.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Opening your customer list…",
+                    fontSize = 11.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@Box
+        }
+
         Column(Modifier.fillMaxSize()) {
             AppBar(
                 lang = state.lang,
@@ -649,6 +719,11 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
                         onCallNext = {
                             state.startCallQueue()
                             showCallNext = true
+                        },
+                        onStartFhc = {
+                            val next = state.customers.firstOrNull { !it.screened }
+                            if (next != null) fhcCustomerId = next.id
+                            else toast(ctx, "Every customer has been screened.")
                         }
                     )
                     Tab.CUSTOMERS -> CustomersPane(
@@ -677,6 +752,8 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
                         state = state,
                         themeMode = themeMode,
                         onThemeChange = onThemeChange,
+                        textScale = textScale,
+                        onTextScaleChange = onTextScaleChange,
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },
@@ -774,15 +851,20 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
     }
 
     if (showDictionary) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Surface(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background
+        ) {
             DictionaryPane(state.lang) { showDictionary = false }
         }
     }
 
     if (showWalkthrough) {
-        Walkthrough(state.lang) {
-            Prefs.setWalkthroughDone(ctx, true)
-            showWalkthrough = false
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+            Walkthrough(state.lang) {
+                Prefs.setWalkthroughDone(ctx, true)
+                showWalkthrough = false
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.swamendu.incrm.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,7 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -269,6 +276,8 @@ private fun FhcResultView(
             Modifier.fillMaxWidth().background(zoneTint(z), RoundedCornerShape(14.dp)).padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            FhcFace(score, z, 64.dp)
+            Spacer(Modifier.height(8.dp))
             Text(
                 "FINANCIAL HEALTH",
                 fontSize = 9.sp,
@@ -341,25 +350,110 @@ private fun FhcResultView(
         }
 
         Spacer(Modifier.height(10.dp))
+        val status = Fhc.zoneLabel(z, Lang.EN)
+        val message = "Financial Health Check-up\n" +
+            "Score: " + String.format(java.util.Locale.ROOT, "%.1f", score) + " / 50 ($percent%)\n" +
+            "Zone: $status\n" +
+            (if (result.priorities.isEmpty()) "" else
+                "Top priorities: " + result.priorities.joinToString(", ") {
+                    Fhc.questions.first { q -> q.n == it }.title[0]
+                } + "\n")
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    val status = Fhc.zoneLabel(z, Lang.EN)
-                    val msg = "Financial Health Check-up\n" +
-                        "Score: " + String.format(java.util.Locale.ROOT, "%.1f", score) + " / 50 ($percent%)\n" +
-                        "Zone: $status\n" +
-                        (if (result.priorities.isEmpty()) "" else
-                            "Top priorities: " + result.priorities.joinToString(", ") {
-                                Fhc.questions.first { q -> q.n == it }.title[0]
-                            } + "\n")
-                    openUrl(ctx, "https://wa.me/?text=" + android.net.Uri.encode(msg))
+                    // any app that takes text: mail, SMS, Telegram, Notes, Drive…
+                    val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(android.content.Intent.EXTRA_SUBJECT, "Financial health check-up")
+                        putExtra(android.content.Intent.EXTRA_TEXT, message)
+                    }
+                    runCatching {
+                        ctx.startActivity(
+                            android.content.Intent.createChooser(intent, "Share result")
+                        )
+                    }.onFailure { toast(ctx, "No app could take the text.") }
                 },
                 modifier = Modifier.weight(1f)
-            ) { Text("Share result", fontSize = 12.5.sp) }
+            ) { Text("Share", fontSize = 12.5.sp) }
+
+            OutlinedButton(
+                onClick = {
+                    openUrl(ctx, "https://wa.me/?text=" + android.net.Uri.encode(message))
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("WhatsApp", fontSize = 12.5.sp) }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = {
+                    val clip = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                        as android.content.ClipboardManager
+                    clip.setPrimaryClip(android.content.ClipData.newPlainText("Check-up result", message))
+                    toast(ctx, "Copied. Paste it anywhere.")
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text("Copy text", fontSize = 12.5.sp) }
+
             TextButton(onClick = onClose, modifier = Modifier.weight(1f)) {
                 Text("Done", fontSize = 12.5.sp)
             }
         }
         Spacer(Modifier.height(20.dp))
+    }
+}
+
+/**
+ * A face that reads the score: the mouth curves with the number, so 50 is a
+ * wide smile, 25 is flat, 18 is a frown. Drawn rather than an emoji so it
+ * looks the same on every phone and matches the zone colour.
+ */
+@Composable
+fun FhcFace(score: Double, zone: FhcZone, size: androidx.compose.ui.unit.Dp = 56.dp) {
+    val tint = zoneTint(zone)
+    val ink = zoneColor(zone)
+    val t = (score / 50.0).coerceIn(0.0, 1.0).toFloat()
+
+    Canvas(modifier = Modifier.size(size)) {
+        val r = this.size.minDimension / 2f
+        drawCircle(color = tint, radius = r)
+        drawCircle(color = ink.copy(alpha = 0.25f), radius = r, style = Stroke(width = r * 0.06f))
+
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val eyeY = cy - r * 0.30f
+        val eyeDx = r * 0.34f
+        val eyeR = r * 0.085f
+
+        // very happy -> eyes become upward arcs; otherwise plain dots
+        if (t > 0.85f) {
+            for (dx in listOf(-eyeDx, eyeDx)) {
+                drawArc(
+                    color = ink,
+                    startAngle = 200f, sweepAngle = 140f, useCenter = false,
+                    topLeft = Offset(cx + dx - r * 0.16f, eyeY - r * 0.10f),
+                    size = Size(r * 0.32f, r * 0.26f),
+                    style = Stroke(width = r * 0.075f, cap = StrokeCap.Round)
+                )
+            }
+        } else {
+            drawCircle(ink, eyeR, Offset(cx - eyeDx, eyeY))
+            drawCircle(ink, eyeR, Offset(cx + eyeDx, eyeY))
+        }
+
+        // mouth: curvature follows the score
+        val mouthY = cy + r * 0.18f
+        val half = r * 0.42f
+        val curve = (t - 0.5f) * r * 1.05f
+        val path = Path().apply {
+            moveTo(cx - half, mouthY)
+            quadraticTo(cx, mouthY + curve * 2.1f, cx + half, mouthY)
+        }
+        drawPath(
+            path, ink,
+            style = Stroke(width = r * 0.085f, cap = StrokeCap.Round)
+        )
     }
 }

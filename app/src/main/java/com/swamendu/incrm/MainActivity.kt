@@ -42,7 +42,13 @@ class MainActivity : ComponentActivity() {
                 "dark", "amoled" -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
+            var textScale by remember { mutableStateOf(Prefs.textScale(ctx)) }
+            val baseDensity = androidx.compose.ui.platform.LocalDensity.current
             IncCrmTheme(dark = isDark, amoled = themeMode == "amoled") {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides
+                        androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * textScale)
+                ) {
                 // splash -> lock (if set) -> app
                 var stage by remember { mutableStateOf(0) }
                 when (stage) {
@@ -55,8 +61,14 @@ class MainActivity : ComponentActivity() {
                         onThemeChange = {
                             themeMode = it
                             Prefs.setThemeMode(ctx, it)
+                        },
+                        textScale = textScale,
+                        onTextScaleChange = {
+                            textScale = it
+                            Prefs.setTextScale(ctx, it)
                         }
                     )
+                }
                 }
             }
         }

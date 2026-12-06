@@ -51,6 +51,8 @@ fun SettingsPane(
     state: CrmState,
     themeMode: String,
     onThemeChange: (String) -> Unit,
+    textScale: Float,
+    onTextScaleChange: (Float) -> Unit,
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
@@ -121,6 +123,23 @@ fun SettingsPane(
                         "dark" to "Dark", "amoled" to "Ultra dark"
                     )) {
                         Chip(label, themeMode == mode) { onThemeChange(mode) }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text("Text size", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    "Scales every label in the app, not just this screen",
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(7.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((scale, label) in listOf(
+                        0.9f to "Small", 1.0f to "Normal", 1.15f to "Large", 1.3f to "Huge"
+                    )) {
+                        Chip(label, kotlin.math.abs(textScale - scale) < 0.01f) {
+                            onTextScaleChange(scale)
+                        }
                     }
                 }
             }
@@ -303,31 +322,24 @@ fun SettingsPane(
             Column(Modifier.padding(16.dp)) {
                 Text("Daily reminder", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    if (Prefs.reminderEnabled(ctx))
-                        "A notification at ${String.format("%02d:%02d", Prefs.reminderHour(ctx), Prefs.reminderMinute(ctx))}"
+                    if (state.reminderOn)
+                        "A notification at ${String.format("%02d:%02d", state.reminderHour, state.reminderMinute)}"
                     else "Off",
                     fontSize = 10.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(7.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    val enabled = Prefs.reminderEnabled(ctx)
-                    Chip("Off", !enabled) {
-                        Prefs.disableReminder(ctx)
-                        Notify.cancel(ctx)
-                    }
+                    Chip("Off", !state.reminderOn) { state.setReminder(false) }
                     for ((label, h, m) in listOf(
                         Triple("8:00", 8, 0), Triple("9:30", 9, 30),
                         Triple("11:00", 11, 0), Triple("18:00", 18, 0)
                     )) {
-                        val active = enabled && Prefs.reminderHour(ctx) == h && Prefs.reminderMinute(ctx) == m
-                        Chip(label, active) {
-                            Prefs.setReminder(ctx, h, m)
-                            Notify.schedule(ctx)
-                        }
+                        val active = state.reminderOn && state.reminderHour == h && state.reminderMinute == m
+                        Chip(label, active) { state.setReminder(true, h, m) }
                     }
                 }
-                if (Prefs.reminderEnabled(ctx) && !Notify.canPost(ctx)) {
+                if (state.reminderOn && !Notify.canPost(ctx)) {
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "Android has not allowed notifications yet — allow them in the system prompt " +

@@ -18,7 +18,13 @@ data class CardProfile(
     val email: String = "",
     val address: String = "",
     val photoPath: String = "",
-    val templateId: Int = 0
+    val logoPath: String = "",
+    val templateId: Int = 0,
+    val photoScale: Float = 1f,
+    val nameScale: Float = 1f,
+    val nameBold: Boolean = true,
+    val nameItalic: Boolean = false,
+    val fontFamily: Int = 0
 )
 
 data class CardTemplate(
@@ -27,7 +33,8 @@ data class CardTemplate(
     val background: Int,
     val ink: Int,
     val accent: Int,
-    val layout: Int
+    val layout: Int,
+    val style: Int = 0   // 0 solid · 1 gradient · 2 grid · 3 dots · 4 aurora
 )
 
 object CardTemplates {
@@ -46,11 +53,15 @@ object CardTemplates {
 
     private val layouts = listOf("Band", "Side panel", "Minimal", "Diagonal")
 
-    /** 9 palettes x 4 layouts = 36 templates. */
+    /**
+     * 9 palettes x 4 layouts = 36 templates. Four palettes carry a futuristic
+     * background (gradient, grid, dots, aurora) instead of flat colour.
+     */
     val all: List<CardTemplate> = buildList {
         var id = 0
         for (layout in layouts.indices) {
-            for ((name, bg, accent) in palettes) {
+            for ((index, p) in palettes.withIndex()) {
+                val (name, bg, accent) = p
                 add(
                     CardTemplate(
                         id = id,
@@ -58,7 +69,14 @@ object CardTemplates {
                         background = bg,
                         ink = 0xFFFFFFFF.toInt(),
                         accent = accent,
-                        layout = layout
+                        layout = layout,
+                        style = when (index) {
+                            1 -> 1   // Navy  -> gradient
+                            2 -> 2   // Forest-> grid
+                            4 -> 3   // Slate -> dots
+                            7 -> 4   // Plum  -> aurora
+                            else -> 0
+                        }
                     )
                 )
                 id++
@@ -78,6 +96,7 @@ object CardRenderer {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(template.background)
+        drawBackdrop(c, template)
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = template.accent }
@@ -86,21 +105,22 @@ object CardRenderer {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
 
+        val logo = loadPhoto(profile.logoPath)
         when (template.layout) {
             0 -> { // top band
                 c.drawRect(0f, 0f, W.toFloat(), 14f, accent)
-                drawPhoto(c, photo, RectF(W - 250f, 90f, W - 70f, 270f), 24f)
+                drawPhoto(c, photo, RectF(W - 250f, 90f, W - 70f, 270f), 24f, scale = profile.photoScale)
                 drawText(c, ink, profile, 64f, 120f, W - 320f, accent)
             }
             1 -> { // side panel
                 c.drawRect(W * 0.62f, 0f, W.toFloat(), H.toFloat(), accent)
-                drawPhoto(c, photo, RectF(W * 0.62f + 60f, H / 2f - 90f, W * 0.62f + 250f, H / 2f + 100f), 0f, circle = true)
+                drawPhoto(c, photo, RectF(W * 0.62f + 60f, H / 2f - 90f, W * 0.62f + 250f, H / 2f + 100f), 0f, circle = true, scale = profile.photoScale)
                 drawText(c, ink, profile, 64f, 130f, W * 0.55f, accent)
             }
             2 -> { // minimal, centred rule
                 c.drawRect(W / 2f - 40f, 96f, W / 2f + 40f, 102f, accent)
                 drawText(c, ink, profile, 90f, 140f, W - 180f, accent, centered = true)
-                drawPhoto(c, photo, RectF(W / 2f - 46f, H - 150f, W / 2f + 46f, H - 58f), 0f, circle = true)
+                drawPhoto(c, photo, RectF(W / 2f - 46f, H - 150f, W / 2f + 46f, H - 58f), 0f, circle = true, scale = profile.photoScale)
             }
             else -> { // diagonal
                 val p = Path().apply {
@@ -111,10 +131,21 @@ object CardRenderer {
                     close()
                 }
                 c.drawPath(p, accent)
-                drawPhoto(c, photo, RectF(W * 0.66f, H / 2f - 95f, W * 0.66f + 190f, H / 2f + 95f), 0f, circle = true)
+                drawPhoto(c, photo, RectF(W * 0.66f, H / 2f - 95f, W * 0.66f + 190f, H / 2f + 95f), 0f, circle = true, scale = profile.photoScale)
                 // 0.38W keeps every text line clear of the slanted edge at all heights
                 drawText(c, ink, profile, 64f, 130f, W * 0.38f, accent)
             }
+        }
+
+        // small company logo, bottom-right, always clear of the text block
+        if (logo != null) {
+            val box = RectF(W - 108f, H - 108f, W - 40f, H - 40f)
+            c.save()
+            val clip = Path().apply { addRoundRect(box, 10f, 10f, Path.Direction.CW) }
+            c.clipPath(clip)
+            val src = android.graphics.Rect(0, 0, logo.width, logo.height)
+            c.drawBitmap(logo, src, box, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            c.restore()
         }
 
         // thin footer
@@ -127,13 +158,69 @@ object CardRenderer {
         return bmp
     }
 
+    private fun drawBackdrop(c: Canvas, t: CardTemplate) {
+        val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = t.accent }
+        when (t.style) {
+            1 -> {
+                val grad = android.graphics.LinearGradient(
+                    0f, 0f, W.toFloat(), H.toFloat(),
+                    intArrayOf(t.background, blend(t.background, t.accent, 0.28f), t.background),
+                    floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP
+                )
+                c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { this.shader = grad })
+            }
+            2 -> {
+                accent.alpha = 22
+                accent.strokeWidth = 1.5f
+                var x = 0f
+                while (x < W) { c.drawLine(x, 0f, x, H.toFloat(), accent); x += 42f }
+                var y = 0f
+                while (y < H) { c.drawLine(0f, y, W.toFloat(), y, accent); y += 42f }
+            }
+            3 -> {
+                accent.alpha = 26
+                var y = 24f
+                while (y < H) {
+                    var x = 24f
+                    while (x < W) { c.drawCircle(x, y, 2.6f, accent); x += 40f }
+                    y += 40f
+                }
+            }
+            else -> {
+                val glow = android.graphics.RadialGradient(
+                    W * 0.78f, H * 0.18f, W * 0.75f,
+                    blend(t.background, t.accent, 0.45f), t.background,
+                    android.graphics.Shader.TileMode.CLAMP
+                )
+                c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { this.shader = glow })
+            }
+        }
+    }
+
+    private fun blend(base: Int, accent: Int, amount: Float): Int {
+        fun ch(shift: Int): Int {
+            val b = (base shr shift) and 0xFF
+            val a = (accent shr shift) and 0xFF
+            return (b + (a - b) * amount).toInt().coerceIn(0, 255)
+        }
+        return android.graphics.Color.argb(255, ch(16), ch(8), ch(0))
+    }
+
     private fun drawPhoto(
         c: Canvas,
         photo: Bitmap?,
-        box: RectF,
+        rawBox: RectF,
         radius: Float,
-        circle: Boolean = false
+        circle: Boolean = false,
+        scale: Float = 1f
     ) {
+        val box = RectF(rawBox)
+        if (scale != 1f) {
+            val cx = box.centerX(); val cy = box.centerY()
+            val halfW = box.width() / 2f * scale
+            val halfH = box.height() / 2f * scale
+            box.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH)
+        }
         val clip = Path()
         if (circle) clip.addCircle(box.centerX(), box.centerY(), minOf(box.width(), box.height()) / 2f, Path.Direction.CW)
         else clip.addRoundRect(box, radius, radius, Path.Direction.CW)
@@ -171,12 +258,25 @@ object CardRenderer {
         var y = yStart
         val left = if (centered) x else x
 
-        ink.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        ink.textSize = 46f
+        val family = when (profile.fontFamily) {
+            1 -> "serif"
+            2 -> "monospace"
+            3 -> "sans-serif-condensed"
+            4 -> "sans-serif-light"
+            else -> "sans-serif"
+        }
+        val style = when {
+            profile.nameBold && profile.nameItalic -> Typeface.BOLD_ITALIC
+            profile.nameBold -> Typeface.BOLD
+            profile.nameItalic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
+        ink.typeface = Typeface.create(family, style)
+        ink.textSize = 46f * profile.nameScale
         ink.color = ink.color
         val namePaint = Paint(ink)
         drawFitted(c, profile.name.ifBlank { "Your name" }, left, y, maxWidth, namePaint, centered)
-        y += 46f
+        y += 46f * profile.nameScale
 
         if (profile.title.isNotBlank()) {
             val t = Paint(accent).apply {

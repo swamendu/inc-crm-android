@@ -57,7 +57,8 @@ fun HomePane(
     onGoCustomers: () -> Unit,
     onImport: () -> Unit,
     onCallNext: () -> Unit,
-    onBackup: () -> Unit
+    onBackup: () -> Unit,
+    onStartFhc: () -> Unit
 ) {
     var segment by remember { mutableStateOf(0) }
 
@@ -68,7 +69,7 @@ fun HomePane(
             onSelect = { segment = it }
         )
         if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup)
+            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc)
         } else {
             InsightsSection(state, onOpen)
         }
@@ -126,7 +127,8 @@ private fun TodaySection(
     onGoCustomers: () -> Unit,
     onImport: () -> Unit,
     onCallNext: () -> Unit,
-    onBackup: () -> Unit
+    onBackup: () -> Unit,
+    onStartFhc: () -> Unit
 ) {
     val ctx = LocalContext.current
     val all = state.customers.toList()
@@ -229,6 +231,43 @@ private fun TodaySection(
                     },
                     modifier = Modifier.fillMaxWidth().height(6.dp),
                     color = Green,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+            Hairline()
+        }
+
+        item {
+            val screened = all.count { it.screened }
+            val remaining = all.size - screened
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "FINANCIAL HEALTH",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            "$screened done  ·  $remaining remaining",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = Tabular
+                        )
+                    }
+                    if (remaining > 0) {
+                        Button(onClick = onStartFhc, modifier = Modifier.height(38.dp)) {
+                            Text("Check up next", fontSize = 12.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { if (all.isEmpty()) 0f else screened.toFloat() / all.size },
+                    modifier = Modifier.fillMaxWidth().height(6.dp),
+                    color = Indigo,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             }
@@ -499,9 +538,18 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { if (all.isEmpty()) 0f else screened.size.toFloat() / all.size },
+                        modifier = Modifier.fillMaxWidth().height(5.dp),
+                        color = Indigo,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                    Spacer(Modifier.height(5.dp))
                     Text(
-                        "${all.size - screened.size} customers not screened yet",
-                        fontSize = 10.sp,
+                        "${screened.size} done  ·  ${all.size - screened.size} remaining",
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

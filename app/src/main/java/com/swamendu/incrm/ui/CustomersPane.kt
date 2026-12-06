@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -218,12 +219,12 @@ fun CustomersPane(
             ) {
                 Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                Text("PHONE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(94.dp))
                 Text("SPEND", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(66.dp))
+                Text("FHA", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(42.dp))
                 Text("STAGE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(72.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(68.dp))
                 Spacer(Modifier.width(30.dp))
             }
             Hairline()
@@ -380,6 +381,13 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            Text(
+                Phone.pretty(c.phone),
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = Tabular,
+                maxLines = 1
+            )
             if (due == FollowUp.OVERDUE || due == FollowUp.TODAY) {
                 Text(
                     if (due == FollowUp.OVERDUE) "overdue" else "due today",
@@ -396,14 +404,6 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
             }
         }
         Text(
-            Phone.pretty(c.phone),
-            fontSize = 10.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(94.dp),
-            maxLines = 1,
-            style = Tabular
-        )
-        Text(
             "₹" + ValueParser.compact(c.totalSpend),
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
@@ -412,7 +412,26 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
             maxLines = 1,
             style = Tabular
         )
-        Box(Modifier.width(72.dp)) { StagePill(c.stage) }
+        // financial health score, or a dash when not screened
+        Box(Modifier.width(42.dp)) {
+            if (c.screened) {
+                val tone = when (c.fhcZone) {
+                    "green" -> Color(0xFF15803D)
+                    "amber" -> Color(0xFFB45309)
+                    else -> Color(0xFFB91C1C)
+                }
+                Text(
+                    String.format(java.util.Locale.ROOT, "%.0f", c.fhcScore),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = tone,
+                    style = Tabular
+                )
+            } else {
+                Text("—", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+        Box(Modifier.width(68.dp)) { StagePill(c.stage) }
         Box(
             Modifier
                 .size(28.dp)
