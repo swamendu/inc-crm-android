@@ -206,7 +206,7 @@ fun CallNextPane(state: CrmState, onClose: () -> Unit) {
             /* outcome */
             Spacer(Modifier.height(14.dp))
             Text(
-                "How did it go?",
+                S.get("c.howGo", state.lang),
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.9.sp,
@@ -224,7 +224,7 @@ fun CallNextPane(state: CrmState, onClose: () -> Unit) {
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                placeholder = { Text("What did they say?", fontSize = 12.sp) },
+                placeholder = { Text(S.get("c.say", state.lang), fontSize = 12.sp) },
                 maxLines = 4,
                 shape = RoundedCornerShape(9.dp),
                 textStyle = MaterialTheme.typography.bodyMedium,
@@ -259,7 +259,7 @@ fun CallNextPane(state: CrmState, onClose: () -> Unit) {
         Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { state.advanceCall() }) {
-                    Text("Skip", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(S.get("c.skip", state.lang), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(8.dp))
                 Button(

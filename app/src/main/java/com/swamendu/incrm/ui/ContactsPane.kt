@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Contacts
 import com.swamendu.incrm.Phone
 import com.swamendu.incrm.PhoneContact
+import com.swamendu.incrm.S
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -90,7 +91,7 @@ fun ContactsPane(state: CrmState, onBack: () -> Unit) {
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(20.dp)) }
             Column(Modifier.weight(1f)) {
-                Text("Import from contacts", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(S.get("s.fromContacts", state.lang), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (!granted) "Permission needed"
                     else "${shown.size} numbers not yet in the CRM",
@@ -129,7 +130,7 @@ fun ContactsPane(state: CrmState, onBack: () -> Unit) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Search contacts…", fontSize = 12.sp) },
+            placeholder = { Text(S.get("s.searchContacts", state.lang) + "…", fontSize = 12.sp) },
             leadingIcon = { Icon(Icons.Filled.Search, null, Modifier.size(17.dp)) },
             singleLine = true,
             shape = RoundedCornerShape(8.dp),
@@ -213,7 +214,7 @@ fun ContactsPane(state: CrmState, onBack: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth().height(46.dp)
                 ) {
-                    Text("Add ${selected.size} to CRM", fontSize = 13.sp)
+                    Text(S.get("s.addToCrm", state.lang) + " (${selected.size})", fontSize = 13.sp)
                 }
             }
         }

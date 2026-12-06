@@ -112,7 +112,8 @@ object CardRenderer {
                 }
                 c.drawPath(p, accent)
                 drawPhoto(c, photo, RectF(W * 0.66f, H / 2f - 95f, W * 0.66f + 190f, H / 2f + 95f), 0f, circle = true)
-                drawText(c, ink, profile, 64f, 130f, W * 0.50f, accent)
+                // 0.38W keeps every text line clear of the slanted edge at all heights
+                drawText(c, ink, profile, 64f, 130f, W * 0.38f, accent)
             }
         }
 

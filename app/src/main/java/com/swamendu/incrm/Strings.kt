@@ -78,6 +78,43 @@ object S {
             "Follow-up aaji tabare aase. Call karantu, phalaphala lekhnantu, parabartiku jaantu.",
             "Follow-up Aaj tab mein aata hai. Call karein, result likhein, agle par jaayein."
         ),
+        "d.policy" to listOf("Insurance policy", "ଇନ୍ସୁରାନ୍ସ ପଲିସି", "Insurance policy", "Insurance policy"),
+        "d.timeline" to listOf("Timeline", "ଟାଇମଲାଇନ୍", "Timeline", "Timeline"),
+        "d.nextFollow" to listOf("Next follow-up", "ପରବର୍ତ୍ତୀ ଫଲୋ-ଅପ୍", "Para follow-up", "Agla follow-up"),
+        "d.logCall" to listOf("Log call", "କଲ୍ ଲଗ୍", "Call log", "Call log"),
+        "d.source" to listOf("Source", "ଉତ୍ସ", "Utsa", "Srot"),
+        "d.notScreened" to listOf(
+            "Not screened yet", "ଏପର୍ଯ୍ୟନ୍ତ ସ୍କ୍ରିନ୍ କରାଯାଇନାହିଁ",
+            "Screened nahin", "Screened nahin"
+        ),
+        "i.choose" to listOf(
+            "Choose Excel file", "ଏକ୍ସେଲ୍ ଫାଇଲ୍ ବାଛନ୍ତୁ", "Excel file bachantu", "Excel file chunein"
+        ),
+        "i.check" to listOf(
+            "Check the columns", "କଲମ୍ ଯାଞ୍ଚ କରନ୍ତୁ", "Column janch karantu", "Column jaanch karein"
+        ),
+        "i.preview" to listOf("Preview", "ପ୍ରିଭ୍ୟୁ", "Preview", "Preview"),
+        "i.phone" to listOf("From your phone", "ଆପଣଙ୍କ ଫୋନରୁ", "Aapanka phonru", "Aapke phone se"),
+        "c.howGo" to listOf("How did it go?", "ଏହା କେମିତି ହେଲା?", "Eha kemiti hela?", "Kaisa raha?"),
+        "c.say" to listOf("What did they say?", "ସେମାନେ କ'ଣ କହିଲେ?", "Semane kana kahile?", "Unhone kya kaha?"),
+        "c.saveNext" to listOf(
+            "Save and next", "ସେଭ୍ ଏବଂ ପରବର୍ତ୍ତୀ", "Sebh o para", "Save aur agla"
+        ),
+        "c.skip" to listOf("Skip", "ସ୍କିପ୍", "Skip", "Skip"),
+        "s.security" to listOf("Security", "ସୁରକ୍ଷା", "Suraksha", "Suraksha"),
+        "s.calling" to listOf("Calling", "କଲିଂ", "Calling", "Calling"),
+        "s.hygiene" to listOf("Data hygiene", "ଡାଟା ହାଇଜିନ୍", "Data hygiene", "Data hygiene"),
+        "s.appearance" to listOf("Appearance", "ଆପିଅରାନ୍ସ", "Appearance", "Appearance"),
+        "s.danger" to listOf("Danger zone", "ଡେଞ୍ଜର ଜୋନ୍", "Danger zone", "Danger zone"),
+        "s.details" to listOf("Your details", "ଆପଣଙ୍କ ବିବରଣୀ", "Aapanka bibharani", "Aapki details"),
+        "s.card" to listOf("Business card", "ବିଜନେସ୍ କାର୍ଡ", "Business card", "Business card"),
+        "s.fromContacts" to listOf(
+            "Import from contacts", "କଣ୍ଟାକ୍ଟରୁ ଇମ୍ପୋର୍ଟ", "Contact ru import", "Contacts se import"
+        ),
+        "s.addToCrm" to listOf("Add to CRM", "CRM ରେ ଯୋଡନ୍ତୁ", "CRM re yorntu", "CRM mein jodein"),
+        "s.searchContacts" to listOf(
+            "Search contacts", "କଣ୍ଟାକ୍ଟ ସର୍ଚ୍ଚ", "Contact search", "Contacts khojein"
+        ),
         "fhc.title" to listOf(
             "Financial health check-up", "ଆର୍ଥିକ ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ",
             "Arthika swasthya janch", "Aarthik swasthya jaanch"

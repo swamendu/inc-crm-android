@@ -193,3 +193,41 @@ fun StageFunnel(
         }
     }
 }
+
+/** Tiny line chart for a customer's check-up history. */
+@Composable
+fun Sparkline(
+    values: List<Double>,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    if (values.size < 2) return
+    val maxV = 50.0
+    Canvas(modifier = modifier) {
+        val stepX = size.width / (values.size - 1)
+        val path = androidx.compose.ui.graphics.Path()
+        values.forEachIndexed { i, v ->
+            val x = i * stepX
+            val y = size.height - (v / maxV * size.height).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(
+            path = path,
+            color = color,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 2.2f * density,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round
+            )
+        )
+        values.forEachIndexed { i, v ->
+            drawCircle(
+                color = color,
+                radius = 2.6f * density,
+                center = androidx.compose.ui.geometry.Offset(
+                    i * stepX,
+                    size.height - (v / maxV * size.height).toFloat()
+                )
+            )
+        }
+    }
+}

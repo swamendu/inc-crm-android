@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.ImportField
+import com.swamendu.incrm.S
 import com.swamendu.incrm.Phone
 import com.swamendu.incrm.ValueParser
 
@@ -116,7 +117,7 @@ private fun IdleImport(state: CrmState, onPickFile: () -> Unit, onPickContacts: 
             }
         }
 
-        SectionCard("From your phone") {
+        SectionCard(S.get("i.phone", state.lang)) {
             Text(
                 "Pull names and numbers straight from your contact list. Numbers already in " +
                     "the CRM are skipped, so it only ever adds new people.",
@@ -230,7 +231,7 @@ private fun MappingImport(state: CrmState) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Check the columns", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(S.get("i.check", state.lang), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Text(
                             "${rows.size} rows • ${headers.size} columns • ${state.importFileName}",
                             fontSize = 10.5.sp,
@@ -308,7 +309,7 @@ private fun MappingImport(state: CrmState) {
             }
 
             Spacer(Modifier.height(10.dp))
-            SectionCard("Preview") {
+            SectionCard(S.get("i.preview", state.lang)) {
                 for ((i, row) in rows.take(3).withIndex()) {
                     val name = state.importMapping[ImportField.NAME]?.let { row.getOrNull(it) } ?: ""
                     val phone = state.importMapping[ImportField.PHONE]?.let { row.getOrNull(it) } ?: ""

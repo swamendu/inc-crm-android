@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.S
 import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.followUp
 
@@ -242,7 +243,7 @@ fun DetailPane(
                 TextButton(onClick = {
                     state.logCall(id)
                     toast(ctx, "Logged today's call.")
-                }) { Text("Log call", fontSize = 11.5.sp) }
+                }) { Text(S.get("d.logCall", state.lang), fontSize = 11.5.sp) }
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -326,6 +327,18 @@ fun DetailPane(
                                 " / 50 · ${c.fhcPercent}% · ${c.fhcZone}",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (c.fhcHistory.size >= 2) {
+                            Spacer(Modifier.height(4.dp))
+                            Sparkline(
+                                values = c.fhcHistory.take(6).reversed().map { it.score },
+                                color = when (c.fhcZone) {
+                                    "green" -> Color(0xFF15803D)
+                                    "amber" -> Color(0xFFB45309)
+                                    else -> Color(0xFFB91C1C)
+                                },
+                                modifier = Modifier.fillMaxWidth(0.55f).height(26.dp)
                             )
                         }
                         Text(

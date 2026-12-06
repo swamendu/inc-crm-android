@@ -100,7 +100,7 @@ fun SettingsPane(
             SettingRow(AppIcons.People, "Show the walkthrough again", "Three screens, skip anytime", onReplayWalkthrough)
         }
 
-        SectionLabel("Appearance")
+        SectionLabel(S.get("s.appearance", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp)) {
                 Text("Theme", fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -166,7 +166,7 @@ fun SettingsPane(
             }
         }
 
-        SectionLabel("Business card")
+        SectionLabel(S.get("s.card", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SettingRow(
                 AppIcons.Document, "Design your card",
@@ -174,7 +174,7 @@ fun SettingsPane(
             )
         }
 
-        SectionLabel("Your details")
+        SectionLabel(S.get("s.details", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             var advisor by remember { mutableStateOf(Prefs.advisorName(ctx)) }
             Column(Modifier.padding(16.dp)) {
@@ -194,7 +194,7 @@ fun SettingsPane(
             }
         }
 
-        SectionLabel("Security")
+        SectionLabel(S.get("s.security", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             var lockOn by remember { mutableStateOf(Prefs.lockEnabled(ctx)) }
             var showPin by remember { mutableStateOf(false) }
@@ -269,7 +269,7 @@ fun SettingsPane(
             }
         }
 
-        SectionLabel("Data hygiene")
+        SectionLabel(S.get("s.hygiene", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SettingRow(
                 AppIcons.People, "Possible duplicates",
@@ -288,7 +288,7 @@ fun SettingsPane(
             )
         }
 
-        SectionLabel("Calling")
+        SectionLabel(S.get("s.calling", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp)) {
                 Text("Daily call target", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
@@ -339,7 +339,7 @@ fun SettingsPane(
             }
         }
 
-        SectionLabel("Danger zone")
+        SectionLabel(S.get("s.danger", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SettingRow(
                 Icons.Filled.Delete, "Delete all data",
