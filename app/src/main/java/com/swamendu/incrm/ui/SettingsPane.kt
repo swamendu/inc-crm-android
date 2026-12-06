@@ -54,6 +54,7 @@ fun SettingsPane(
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    onOpenCard: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
@@ -163,6 +164,14 @@ fun SettingsPane(
                     "Roll back to the snapshot taken before it", { state.undoImport() }
                 )
             }
+        }
+
+        SectionLabel("Business card")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            SettingRow(
+                AppIcons.Document, "Design your card",
+                "36 templates, your photo, share to WhatsApp", onOpenCard
+            )
         }
 
         SectionLabel("Your details")

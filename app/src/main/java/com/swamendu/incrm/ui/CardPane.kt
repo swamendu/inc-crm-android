@@ -1,0 +1,272 @@
+package com.swamendu.incrm.ui
+
+import android.graphics.Bitmap
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import com.swamendu.incrm.CardProfile
+import com.swamendu.incrm.CardRenderer
+import com.swamendu.incrm.CardTemplates
+import com.swamendu.incrm.Prefs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * Business card designer. The preview is the exported bitmap, so what you see
+ * on screen is exactly what gets shared.
+ */
+@Composable
+fun CardPane(onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
+    var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
+    var pendingCameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+
+    fun persist(next: CardProfile) {
+        profile = next
+        Prefs.setCardProfile(ctx, next)
+    }
+
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) {
+            val f = pendingCameraFile
+            if (f != null && f.length() > 0) {
+                photo = CardRenderer.loadPhoto(f.absolutePath)
+                persist(profile.copy(photoPath = f.absolutePath))
+            }
+        }
+    }
+
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val f = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dir = File(ctx.cacheDir, "cards").apply { mkdirs() }
+                        val out = File(dir, "picked_${System.currentTimeMillis()}.jpg")
+                        ctx.contentResolver.openInputStream(uri)?.use { input ->
+                            out.outputStream().use { output -> input.copyTo(output) }
+                        }
+                        out
+                    }.getOrNull()
+                }
+                if (f != null) {
+                    photo = CardRenderer.loadPhoto(f.absolutePath)
+                    persist(profile.copy(photoPath = f.absolutePath))
+                } else toast(ctx, "Could not read that photo.")
+            }
+        }
+    }
+
+    val template = CardTemplates.byId(profile.templateId)
+    val bitmap: Bitmap = remember(profile, photo, template.id) {
+        CardRenderer.render(profile, template, photo)
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(20.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text("Business card", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "${CardTemplates.all.size} templates · ${template.name}",
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Hairline()
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
+
+            /* preview */
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                modifier = Modifier.fillMaxWidth().aspectRatio(1.75f)
+            ) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "Card preview",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val f = withContext0(ctx, bitmap)
+                        if (f != null) shareImage(ctx, f) else toast(ctx, "Could not build the image.")
+                    },
+                    modifier = Modifier.weight(1f).height(44.dp)
+                ) { Text("Share", fontSize = 12.5.sp) }
+                OutlinedButton(
+                    onClick = {
+                        val f = withContext0(ctx, bitmap)
+                        if (f != null) {
+                            openUrl(ctx, com.swamendu.incrm.Wa.sendUrl("", ""))
+                            toast(ctx, "Image saved — attach it in the WhatsApp chat.")
+                        } else toast(ctx, "Could not build the image.")
+                    },
+                    modifier = Modifier.weight(1f).height(44.dp)
+                ) { Text("WhatsApp", fontSize = 12.5.sp) }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "TEMPLATES",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(CardTemplates.all) { t ->
+                    val active = t.id == profile.templateId
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(Color(t.background))
+                                .clickable { persist(profile.copy(templateId = t.id)) }
+                        ) {
+                            Box(
+                                Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape)
+                                    .background(Color(t.accent))
+                            )
+                        }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            t.name.substringBefore(' '),
+                            fontSize = 7.5.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        val dir = File(ctx.cacheDir, "cards").apply { mkdirs() }
+                        val f = File(dir, "shot_${System.currentTimeMillis()}.jpg")
+                        pendingCameraFile = f
+                        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", f)
+                        pendingCameraUri = uri
+                        camera.launch(uri)
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Take photo", fontSize = 12.sp) }
+                OutlinedButton(
+                    onClick = { gallery.launch("image/*") },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Choose photo", fontSize = 12.sp) }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            SectionLabel("Details")
+            Field("Name", profile.name) { persist(profile.copy(name = it)) }
+            Field("Designation", profile.title) { persist(profile.copy(title = it)) }
+            Field("Phone", profile.phone) { persist(profile.copy(phone = it)) }
+            Field("Email", profile.email) { persist(profile.copy(email = it)) }
+            Field("Address", profile.address) { persist(profile.copy(address = it)) }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label, fontSize = 10.5.sp) },
+        singleLine = label != "Address",
+        textStyle = MaterialTheme.typography.bodyMedium,
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp)
+    )
+}
+
+/** Writes the card to cache and returns the file, synchronously (fast enough). */
+private fun withContext0(ctx: android.content.Context, bmp: Bitmap): File? = runCatching {
+    val dir = File(ctx.cacheDir, "cards").apply { mkdirs() }
+    val f = File(dir, "card_${System.currentTimeMillis()}.png")
+    f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    f
+}.getOrNull()
+
+private fun shareImage(ctx: android.content.Context, file: File) {
+    runCatching {
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        ctx.startActivity(android.content.Intent.createChooser(intent, "Share card"))
+    }.onFailure { toast(ctx, "No app could take the image.") }
+}

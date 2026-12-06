@@ -137,6 +137,32 @@ object Prefs {
         sp(ctx).edit().putString(KEY_ADVISOR, name).apply()
     }
 
+    private const val KEY_CARD = "card_profile"
+
+    fun cardProfile(ctx: Context): CardProfile {
+        val raw = sp(ctx).getString(KEY_CARD, null) ?: return CardProfile()
+        return runCatching {
+            val o = org.json.JSONObject(raw)
+            CardProfile(
+                name = o.optString("name"),
+                title = o.optString("title"),
+                phone = o.optString("phone"),
+                email = o.optString("email"),
+                address = o.optString("address"),
+                photoPath = o.optString("photoPath"),
+                templateId = o.optInt("templateId", 0)
+            )
+        }.getOrDefault(CardProfile())
+    }
+
+    fun setCardProfile(ctx: Context, p: CardProfile) {
+        val o = org.json.JSONObject()
+            .put("name", p.name).put("title", p.title).put("phone", p.phone)
+            .put("email", p.email).put("address", p.address)
+            .put("photoPath", p.photoPath).put("templateId", p.templateId)
+        sp(ctx).edit().putString(KEY_CARD, o.toString()).apply()
+    }
+
     fun hintSeen(ctx: Context, key: String): Boolean = sp(ctx).getBoolean("hint_$key", false)
 
     fun markHintSeen(ctx: Context, key: String) {

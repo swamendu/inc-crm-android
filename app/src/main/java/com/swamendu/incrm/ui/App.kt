@@ -479,6 +479,7 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
     var showDuplicates by remember { mutableStateOf(false) }
     var fhcCustomerId by remember { mutableStateOf<String?>(null) }
     var showContacts by remember { mutableStateOf(false) }
+    var showCard by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -679,6 +680,7 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },
+                        onOpenCard = { showCard = true },
                         onExport = { showExport = true },
                         onBackup = {
                             backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
@@ -747,6 +749,13 @@ fun CrmApp(themeMode: String, onThemeChange: (String) -> Unit) {
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
             color = MaterialTheme.colorScheme.background) {
             FhcPane(state, fhcId) { fhcCustomerId = null }
+        }
+    }
+
+    if (showCard) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            CardPane { showCard = false }
         }
     }
 
