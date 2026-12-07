@@ -78,6 +78,7 @@ fun DetailPane(
     var confirmDelete by remember { mutableStateOf(false) }
     var waOpen by remember { mutableStateOf(false) }
     var finOpen by remember { mutableStateOf(false) }
+    var stageMenu by remember { mutableStateOf(false) }
 
     val timeline = remember(c.notes.size, c.activity.size, c.lastContactedAt) {
         buildList {
@@ -175,7 +176,16 @@ fun DetailPane(
 
             Spacer(Modifier.height(12.dp))
             Box {
-                StageSelector(c.stage, onSelect = { state.setStage(id, it) })
+                Chip(c.stage.label, false) { stageMenu = true }
+                CustomerMenu(
+                    c = c, state = state,
+                    expanded = stageMenu,
+                    onDismiss = { stageMenu = false },
+                    onEdit = { state.editorId = id; state.editorOpen = true },
+                    onFhc = onOpenFhc,
+                    onOpen = {},
+                    showOpen = false
+                )
             }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
