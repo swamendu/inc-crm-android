@@ -77,6 +77,7 @@ fun DetailPane(
     var editingText by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
     var waOpen by remember { mutableStateOf(false) }
+    var finOpen by remember { mutableStateOf(false) }
 
     val timeline = remember(c.notes.size, c.activity.size, c.lastContactedAt) {
         buildList {
@@ -176,6 +177,7 @@ fun DetailPane(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StageSelector(c.stage, onSelect = { state.setStage(id, it) })
                 Spacer(Modifier.weight(1f))
+                ActionIcon(AppIcons.Table, Indigo, "Finance") { finOpen = true }
                 ActionIcon(AppIcons.WhatsApp, Green, "WhatsApp") {
                     if (Phone.withCountryCode(c.phone).length >= 10) waOpen = true
                     else toast(ctx, "No phone number.")
@@ -412,6 +414,10 @@ fun DetailPane(
         }
 
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (finOpen) {
+        FinanceSheet(c, state) { finOpen = false }
     }
 
     if (waOpen) {
