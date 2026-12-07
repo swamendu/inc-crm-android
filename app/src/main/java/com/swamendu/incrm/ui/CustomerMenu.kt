@@ -35,10 +35,15 @@ fun CustomerMenu(
     onEdit: () -> Unit,
     onFhc: () -> Unit,
     onOpen: () -> Unit,
-    showOpen: Boolean = true
+    showOpen: Boolean = true,
+    onIncome: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier = Modifier.heightIn(max = 420.dp)
+    ) {
         Text(
             c.name.ifBlank { "This customer" },
             fontSize = 10.5.sp,
@@ -57,9 +62,11 @@ fun CustomerMenu(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            s.label,
+                            if (s == c.stage) "\u2713  ${s.label}" else "     ${s.label}",
                             fontSize = 13.sp,
-                            fontWeight = if (s == c.stage) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (s == c.stage) FontWeight.Bold else FontWeight.Normal,
+                            color = if (s == c.stage) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurface
                         )
                     }
                 },
@@ -75,6 +82,13 @@ fun CustomerMenu(
             onClick = {
                 onDismiss()
                 onFhc()
+            }
+        )
+        DropdownMenuItem(
+            text = { Text("Add income / cover", fontSize = 13.sp) },
+            onClick = {
+                onDismiss()
+                onIncome()
             }
         )
         DropdownMenuItem(
