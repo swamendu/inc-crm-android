@@ -93,6 +93,14 @@ data class Customer(
     var sumAssured: String = "",
     var renewalDate: String = "",
     var manualValue: String = "",
+    var age: Int = 0,
+    var annualIncome: Double = 0.0,
+    var monthlyIncome: Double = 0.0,
+    var monthlyExpense: Double = 0.0,
+    var monthlyEmi: Double = 0.0,
+    var existingCover: Double = 0.0,
+    var otherSavings: Double = 0.0,
+    var hlvMethod: Int = Hlv.METHOD_AGE_MULTIPLE,
     var followUpDate: String = "",
     var lastContactedAt: Long = 0L,
     var fhcScore: Double = 0.0,
@@ -138,13 +146,27 @@ data class Customer(
         updatedAt = System.currentTimeMillis()
     }
 
-    val totalSpend: Double
-        get() = purchases.sumOf { it.amount } + ValueParser.total(manualValue)
+    /** Kept so existing screens compile until they are switched to income/gap. */
+    val totalSpend: Double get() = 0.0
+    val purchaseCount: Int get() = 0
+    val lastPurchase: Purchase? get() = null
 
-    val purchaseCount: Int get() = purchases.size
+    /** Monthly money left after household spend and EMIs. */
+    val monthlySaving: Double
+        get() = (monthlyIncome - monthlyExpense - monthlyEmi).coerceAtLeast(0.0)
 
-    val lastPurchase: Purchase?
-        get() = purchases.maxByOrNull { it.dateMillis ?: 0L }
+    /** Annual income, inferred from the monthly figure when only that is filled. */
+    val incomePerYear: Double
+        get() = if (annualIncome > 0.0) annualIncome else monthlyIncome * 12
+
+    val coverRequired: Double
+        get() = Hlv.required(age, incomePerYear, hlvMethod)
+
+    val coverGap: Double
+        get() = Hlv.gap(age, incomePerYear, existingCover, hlvMethod)
+
+    val hasFinance: Boolean
+        get() = incomePerYear > 0.0
 
     fun searchText(): String = buildString {
         append(name).append(' ').append(phone).append(' ').append(altPhone).append(' ')
@@ -242,6 +264,9 @@ object ValueParser {
         val dec = if (paise > 0) "." + paise.toString().padStart(2, '0') else ""
         return (if (negative) "-" else "") + s + dec
     }
+
+    /** Full Indian grouping with a rupee sign, for sentences: ₹10,00,000 */
+    fun rupees(n: Double): String = "₹" + format(n)
 
     /** 1,04,95,278 -> "1.05 Cr" for tight dashboard tiles */
     fun compact(n: Double): String = when {
@@ -351,7 +376,7 @@ object Dates {
 /* ------------------------------------------------------------------
  *  Filtering / sorting
  * ------------------------------------------------------------------ */
-enum class SortKey { NONE, NAME, SPEND, RECENT, PURCHASES, FOLLOWUP }
+enum class SortKey { NONE, NAME, NEVER_CONTACTED, FOLLOWUP, SPEND, RECENT, PURCHASES }
 
 enum class FollowUp(val label: String) {
     OVERDUE("Overdue"),
@@ -378,7 +403,7 @@ data class FilterState(
     var stage: Stage? = null,
     var minSpend: Double? = null,
     var dueOnly: Boolean = false,
-    var sort: SortKey = SortKey.SPEND,
+    var sort: SortKey = SortKey.NAME,
     var asc: Boolean = false
 )
 
@@ -387,17 +412,26 @@ fun List<Customer>.applyFilter(f: FilterState, searchIndex: Map<String, String>?
     var out = this.filter { c ->
         val okQuery = q.isEmpty() || (searchIndex?.get(c.id) ?: c.searchText()).contains(q)
         val okStage = f.stage == null || c.stage == f.stage
-        val okMin = f.minSpend == null || c.totalSpend >= f.minSpend!!
+        val okMin = f.minSpend == null || c.incomePerYear >= f.minSpend!!
         val okDue = !f.dueOnly || c.isDueToday()
         okQuery && okStage && okMin && okDue
     }
+    // alphabetical, then never contacted, then whoever is due a follow-up
     out = when (f.sort) {
         SortKey.NONE -> out
-        SortKey.NAME -> out.sortedBy { it.name.lowercase(Locale.ROOT) }
-        SortKey.SPEND -> out.sortedBy { it.totalSpend }
-        SortKey.RECENT -> out.sortedBy { it.lastPurchase?.dateMillis ?: it.createdAt }
-        SortKey.PURCHASES -> out.sortedBy { it.purchaseCount }
+        SortKey.NAME -> out.sortedWith(
+            compareBy<Customer> { it.name.lowercase(Locale.ROOT) }
+                .thenBy { if (it.lastContactedAt == 0L) 0 else 1 }
+                .thenBy { Dates.parseDay(it.followUpDate) ?: Long.MAX_VALUE }
+        )
+        SortKey.NEVER_CONTACTED -> out.sortedWith(
+            compareBy<Customer> { if (it.lastContactedAt == 0L) 0 else 1 }
+                .thenBy { it.name.lowercase(Locale.ROOT) }
+        )
         SortKey.FOLLOWUP -> out.sortedBy { Dates.parseDay(it.followUpDate) ?: Long.MAX_VALUE }
+        SortKey.SPEND -> out.sortedByDescending { it.incomePerYear }
+        SortKey.RECENT -> out.sortedByDescending { it.lastContactedAt }
+        SortKey.PURCHASES -> out.sortedByDescending { it.createdAt }
     }
     return if (f.sort != SortKey.NONE && !f.asc) out.reversed() else out
 }
@@ -409,6 +443,8 @@ data class Totals(
     val customers: Int,
     val spend: Double,
     val purchases: Int,
+    val withIncome: Int,
+    val totalGap: Double,
     val sold: Int,
     val followUps: Int,
     val avgSpend: Double,
@@ -420,14 +456,18 @@ data class Totals(
 fun List<Customer>.totals(): Totals {
     var spend = 0.0
     var purchases = 0
+    var withIncome = 0
+    var gap = 0.0
     var sold = 0
     var follow = 0
     var due = 0
     var overdue = 0
     var untouched = 0
     for (c in this) {
-        spend += c.totalSpend
-        purchases += c.purchaseCount
+        if (c.hasFinance) {
+            withIncome++
+            gap += c.coverGap
+        }
         if (c.stage == Stage.SOLD) sold++
         if (c.stage == Stage.FOLLOW_UP || c.stage == Stage.INTERESTED) follow++
         when (c.followUp()) {
@@ -441,6 +481,8 @@ fun List<Customer>.totals(): Totals {
         customers = size,
         spend = spend,
         purchases = purchases,
+        withIncome = withIncome,
+        totalGap = gap,
         sold = sold,
         followUps = follow,
         avgSpend = if (isEmpty()) 0.0 else spend / size,
