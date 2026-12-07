@@ -34,7 +34,8 @@ fun CustomerMenu(
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
     onFhc: () -> Unit,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    showOpen: Boolean = true
 ) {
     val ctx = LocalContext.current
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
@@ -91,13 +92,15 @@ fun CustomerMenu(
                 onDismiss()
             }
         )
-        DropdownMenuItem(
-            text = { Text("Open record", fontSize = 13.sp) },
-            onClick = {
-                onDismiss()
-                onOpen()
-            }
-        )
+        if (showOpen) {
+            DropdownMenuItem(
+                text = { Text("Open record", fontSize = 13.sp) },
+                onClick = {
+                    onDismiss()
+                    onOpen()
+                }
+            )
+        }
     }
 }
 

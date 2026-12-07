@@ -174,7 +174,9 @@ fun DetailPane(
             }
 
             Spacer(Modifier.height(12.dp))
-            StageSelector(c.stage, onSelect = { state.setStage(id, it) })
+            Box {
+                StageSelector(c.stage, onSelect = { state.setStage(id, it) })
+            }
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 ActionIcon(AppIcons.Table, Indigo, "Finance", modifier = Modifier.weight(1f)) { finOpen = true }
