@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
 
@@ -240,7 +241,7 @@ fun EditorPane(
                 TextButton(onClick = {
                     mergeInto(dup)
                     duplicateOf = null
-                }) { Text("Merge") }
+                }) { Text(S.get("u.merge")) }
             },
             dismissButton = {
                 TextButton(onClick = {

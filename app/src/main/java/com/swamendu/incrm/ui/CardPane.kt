@@ -57,6 +57,7 @@ import com.swamendu.incrm.CardProfile
 import com.swamendu.incrm.CardRenderer
 import com.swamendu.incrm.CardTemplates
 import com.swamendu.incrm.Prefs
+import com.swamendu.incrm.S
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -131,8 +132,13 @@ fun CardPane(onBack: () -> Unit) {
     }
 
     val template = CardTemplates.byId(profile.templateId)
-    val bitmap: Bitmap = remember(profile, photo, template.id) {
-        CardRenderer.render(profile, template, photo)
+    val chosenTypeface = remember(profile.fontFamily, profile.nameBold, profile.nameItalic) {
+        com.swamendu.incrm.CardFonts.typefaceFor(
+            ctx, profile.fontFamily, profile.nameBold, profile.nameItalic
+        )
+    }
+    val bitmap: Bitmap = remember(profile, photo, template.id, chosenTypeface) {
+        CardRenderer.render(profile, template, photo, chosenTypeface)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -177,7 +183,7 @@ fun CardPane(onBack: () -> Unit) {
                         if (f != null) shareImage(ctx, f) else toast(ctx, "Could not build the image.")
                     },
                     modifier = Modifier.weight(1f).height(44.dp)
-                ) { Text("Share", fontSize = 12.5.sp) }
+                ) { Text(S.get("u.share"), fontSize = 12.5.sp) }
                 OutlinedButton(
                     onClick = {
                         val f = withContext0(ctx, bitmap)
@@ -259,7 +265,7 @@ fun CardPane(onBack: () -> Unit) {
                         camera.launch(uri)
                     },
                     modifier = Modifier.weight(1f)
-                ) { Text("Take photo", fontSize = 12.sp) }
+                ) { Text(S.get("u.takePhoto"), fontSize = 12.sp) }
                 OutlinedButton(
                     onClick = { pickingLogo = false; gallery.launch("image/*") },
                     modifier = Modifier.weight(1f)
@@ -290,13 +296,13 @@ fun CardPane(onBack: () -> Unit) {
                     OutlinedButton(
                         onClick = { photo = null; persist(profile.copy(photoPath = "")) },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Remove photo", fontSize = 11.sp) }
+                    ) { Text(S.get("u.removePhoto"), fontSize = 11.sp) }
                 }
                 if (profile.logoPath.isNotBlank()) {
                     OutlinedButton(
                         onClick = { persist(profile.copy(logoPath = "")) },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Remove logo", fontSize = 11.sp) }
+                    ) { Text(S.get("u.removeLogo"), fontSize = 11.sp) }
                 }
             }
             if (profile.photoPath.isNotBlank() || profile.logoPath.isNotBlank() ||
@@ -309,14 +315,14 @@ fun CardPane(onBack: () -> Unit) {
                         toast(ctx, "Card reset.")
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Reset the whole card", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error) }
+                ) { Text(S.get("u.resetCard"), fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error) }
             }
 
             Spacer(Modifier.height(14.dp))
             SectionLabel("Style")
             Spacer(Modifier.height(6.dp))
 
-            Text("Photo size", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(S.get("u.photoSize"), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.25f, "XL" to 1.55f)) {
                     Chip(label, kotlin.math.abs(profile.photoScale - v) < 0.01f) {
@@ -325,7 +331,7 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
-            Text("Name size", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(S.get("u.nameSize"), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.2f, "XL" to 1.4f)) {
                     Chip(label, kotlin.math.abs(profile.nameScale - v) < 0.01f) {
@@ -334,7 +340,7 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
-            Text("Detail text size", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(S.get("u.detailSize"), fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.2f, "XL" to 1.45f)) {
                     Chip(label, kotlin.math.abs(profile.bodyScale - v) < 0.01f) {
@@ -344,8 +350,7 @@ fun CardPane(onBack: () -> Unit) {
             }
 
             var fontMenu by remember { mutableStateOf(false) }
-            val familyLabel = com.swamendu.incrm.CardFonts.families
-                .getOrNull(profile.fontFamily)?.label ?: "Sans"
+            val familyLabel = com.swamendu.incrm.CardFonts.labelFor(profile.fontFamily)
             val styleLabel = when {
                 profile.nameBold && profile.nameItalic -> "Bold Italic"
                 profile.nameBold -> "Bold"
@@ -364,7 +369,7 @@ fun CardPane(onBack: () -> Unit) {
                     onDismissRequest = { fontMenu = false },
                     modifier = Modifier.heightIn(max = 380.dp)
                 ) {
-                    for (fi in com.swamendu.incrm.CardFonts.families.indices) {
+                    for (fi in 0 until com.swamendu.incrm.CardFonts.totalCount) {
                         for ((si, pair) in com.swamendu.incrm.CardFonts.styles.withIndex()) {
                             val (sLabel, _) = pair
                             val bold = si == 1 || si == 3
@@ -382,20 +387,13 @@ fun CardPane(onBack: () -> Unit) {
                                                 androidx.compose.ui.text.font.FontStyle.Italic
                                             else androidx.compose.ui.text.font.FontStyle.Normal,
                                             fontFamily = androidx.compose.ui.text.font.FontFamily(
-                                                android.graphics.Typeface.create(
-                                                    com.swamendu.incrm.CardFonts
-                                                        .families[fi].name,
-                                                    if (bold && italic) android.graphics.Typeface.BOLD_ITALIC
-                                                    else if (bold) android.graphics.Typeface.BOLD
-                                                    else if (italic) android.graphics.Typeface.ITALIC
-                                                    else android.graphics.Typeface.NORMAL
-                                                )
+                                                com.swamendu.incrm.CardFonts.typefaceFor(ctx, fi, bold, italic)
                                             ),
                                             color = MaterialTheme.colorScheme.onSurface,
                                             modifier = Modifier.width(38.dp)
                                         )
                                         Text(
-                                            "${com.swamendu.incrm.CardFonts.families[fi].label} · $sLabel",
+                                            "${com.swamendu.incrm.CardFonts.labelFor(fi)} · $sLabel",
                                             fontSize = 12.sp,
                                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                                             color = if (active) MaterialTheme.colorScheme.primary

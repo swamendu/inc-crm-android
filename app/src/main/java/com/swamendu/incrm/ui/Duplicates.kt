@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.S
 import com.swamendu.incrm.ValueParser
 
 /**
@@ -75,7 +76,7 @@ fun DuplicatesPane(state: CrmState, onBack: () -> Unit) {
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(20.dp)) }
             Column(Modifier.weight(1f)) {
-                Text("Possible duplicates", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(S.get("u.duplicates"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (groups.isEmpty()) "Nothing to review"
                     else "${groups.size} names saved under more than one number",
@@ -169,9 +170,9 @@ fun DuplicatesPane(state: CrmState, onBack: () -> Unit) {
                     val moved = state.mergeCustomers(keep.id, others.map { it.id })
                     confirm = null
                     toast(ctx, "Merged ${moved} record" + (if (moved == 1) "" else "s") + ".")
-                }) { Text("Merge") }
+                }) { Text(S.get("u.merge")) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(S.get("u.cancel")) } }
         )
     }
 }

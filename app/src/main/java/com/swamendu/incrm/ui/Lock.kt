@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Prefs
+import com.swamendu.incrm.S
 
 /**
  * App lock. Fingerprint where the phone supports it (Android 9+), a PIN
@@ -132,7 +133,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
             androidx.compose.material3.Button(
                 onClick = { submit(typed) },
                 modifier = Modifier.fillMaxWidth().height(46.dp)
-            ) { Text("Unlock", fontSize = 13.5.sp) }
+            ) { Text(S.get("u.unlock"), fontSize = 13.5.sp) }
         } else {
         /* keypad */
         for (row in listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("", "0", "⌫"))) {
@@ -168,7 +169,7 @@ fun LockScreen(onUnlocked: () -> Unit) {
             TextButton(onClick = {
                 Biometric.unlock(ctx, onSuccess = onUnlocked, onFail = { error = "Fingerprint not recognised" })
             }) {
-                Text("Use fingerprint", fontSize = 12.5.sp)
+                Text(S.get("u.useFingerprint"), fontSize = 12.5.sp)
             }
         }
     }

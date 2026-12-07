@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Customer
 import com.swamendu.incrm.Dates
 import com.swamendu.incrm.Phone
+import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
 
@@ -97,7 +98,7 @@ fun ExportDialog(
                 }
                 DropdownMenu(expanded = stageMenu, onDismissRequest = { stageMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text("All customers", fontSize = 12.5.sp) },
+                        text = { Text(S.get("u.allCustomers"), fontSize = 12.5.sp) },
                         onClick = {
                             stageFilter = null
                             stageMenu = false
@@ -150,7 +151,7 @@ fun ExportDialog(
                 ) { Text("Excel", fontSize = 12.sp) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(S.get("u.cancel")) } }
     )
 }
 

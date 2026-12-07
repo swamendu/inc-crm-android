@@ -502,7 +502,7 @@ private fun FhcResultView(
             ) { Text("Copy text", fontSize = 12.5.sp) }
 
             TextButton(onClick = onClose, modifier = Modifier.weight(1f)) {
-                Text("Done", fontSize = 12.5.sp)
+                Text(S.get("u.done"), fontSize = 12.5.sp)
             }
         }
         Spacer(Modifier.height(20.dp))

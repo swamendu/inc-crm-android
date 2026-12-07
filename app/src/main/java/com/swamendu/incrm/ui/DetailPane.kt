@@ -445,9 +445,9 @@ fun DetailPane(
                 TextButton(onClick = {
                     state.updateNote(id, idx, editingText)
                     editingNote = null
-                }) { Text("Save") }
+                }) { Text(S.get("u.save")) }
             },
-            dismissButton = { TextButton(onClick = { editingNote = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { editingNote = null }) { Text(S.get("u.cancel")) } }
         )
     }
 
@@ -468,7 +468,7 @@ fun DetailPane(
                     onBack()
                 }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(S.get("u.cancel")) } }
         )
     }
 }

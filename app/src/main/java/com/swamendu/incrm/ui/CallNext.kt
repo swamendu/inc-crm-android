@@ -293,7 +293,7 @@ private fun CallQueueDone(state: CrmState, onClose: () -> Unit) {
             Text("✓", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF166534))
         }
         Spacer(Modifier.height(14.dp))
-        Text("Queue finished", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(S.get("u.queueDone"), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         Text(
             "${state.callsToday} of ${state.dailyTarget} calls logged today.",

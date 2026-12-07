@@ -106,7 +106,7 @@ fun SettingsPane(
         SectionLabel(S.get("s.appearance", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(16.dp)) {
-                Text("Theme", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(S.get("u.theme"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Text(
                     when (themeMode) {
                         "light" -> "Always light"
@@ -127,7 +127,7 @@ fun SettingsPane(
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("Text size", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(S.get("u.textSize"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Text(
                     "Scales every label in the app, not just this screen",
                     fontSize = 10.5.sp,
@@ -223,7 +223,7 @@ fun SettingsPane(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Daily quote", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text(S.get("u.dailyQuote"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Text("A different line on every launch", fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -362,9 +362,9 @@ fun SettingsPane(
                                 showPin = false
                                 toast(ctx, "App lock on.")
                             }
-                        ) { Text("Save") }
+                        ) { Text(S.get("u.save")) }
                     },
-                    dismissButton = { TextButton(onClick = { showPin = false }) { Text("Cancel") } }
+                    dismissButton = { TextButton(onClick = { showPin = false }) { Text(S.get("u.cancel")) } }
                 )
             }
         }

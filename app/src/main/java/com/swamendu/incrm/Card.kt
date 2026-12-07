@@ -96,7 +96,12 @@ object CardRenderer {
     const val W = 1050
     const val H = 600
 
-    fun render(profile: CardProfile, template: CardTemplate, photo: Bitmap?): Bitmap {
+    fun render(
+        profile: CardProfile,
+        template: CardTemplate,
+        photo: Bitmap?,
+        cardTypeface: Typeface? = null
+    ): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(template.background)
@@ -125,16 +130,16 @@ object CardRenderer {
             0 -> { // band across the top, photo right
                 c.drawRect(0f, 0f, W.toFloat(), 14f, accent)
                 drawPhoto(c, photo, RectF(W - 250f, 90f, W - 70f, 270f), 24f, scale = profile.photoScale)
-                drawText(c, ink, profile, 64f, 120f, W - 320f, accent)
+                drawText(c, ink, profile, 64f, 120f, W - 320f, accent, cardTypeface = cardTypeface)
             }
             1 -> { // accent panel down the right
                 c.drawRect(W * 0.62f, 0f, W.toFloat(), H.toFloat(), accent)
                 drawPhoto(c, photo, RectF(W * 0.62f + 60f, H / 2f - 90f, W * 0.62f + 250f, H / 2f + 100f), 0f, circle = true, scale = profile.photoScale)
-                drawText(c, ink, profile, 64f, 130f, W * 0.55f, accent)
+                drawText(c, ink, profile, 64f, 130f, W * 0.55f, accent, cardTypeface = cardTypeface)
             }
             2 -> { // minimal: centred rule, small portrait
                 c.drawRect(W / 2f - 40f, 96f, W / 2f + 40f, 102f, accent)
-                drawText(c, ink, profile, 90f, 140f, W - 180f, accent, centered = true)
+                drawText(c, ink, profile, 90f, 140f, W - 180f, accent, centered = true, cardTypeface = cardTypeface)
                 drawPhoto(c, photo, RectF(W / 2f - 46f, H - 150f, W / 2f + 46f, H - 58f), 0f, circle = true, scale = profile.photoScale)
             }
             3 -> { // diagonal
@@ -147,13 +152,13 @@ object CardRenderer {
                 }
                 c.drawPath(p, accent)
                 drawPhoto(c, photo, RectF(W * 0.66f, H / 2f - 95f, W * 0.66f + 190f, H / 2f + 95f), 0f, circle = true, scale = profile.photoScale)
-                drawText(c, ink, profile, 64f, 130f, W * 0.38f, accent)
+                drawText(c, ink, profile, 64f, 130f, W * 0.38f, accent, cardTypeface = cardTypeface)
             }
             4 -> { // photo on the left, text on the right
                 val box = RectF(0f, 0f, W * 0.42f, H.toFloat())
                 drawPhoto(c, photo, box, 0f, scale = profile.photoScale)
                 c.drawRect(W * 0.42f, 0f, W * 0.42f + 6f, H.toFloat(), accent)
-                drawText(c, ink, profile, W * 0.42f + 46f, 140f, W * 0.53f, accent)
+                drawText(c, ink, profile, W * 0.42f + 46f, 140f, W * 0.53f, accent, cardTypeface = cardTypeface)
             }
             5 -> { // full-bleed photo with a scrim, text over it
                 if (photo != null) {
@@ -165,7 +170,7 @@ object CardRenderer {
                 scrim.alpha = 150
                 c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), scrim)
                 c.drawRect(0f, 0f, 12f, H.toFloat(), accent)
-                drawText(c, ink, profile, 64f, 150f, W * 0.62f, accent)
+                drawText(c, ink, profile, 64f, 150f, W * 0.62f, accent, cardTypeface = cardTypeface)
             }
             6 -> { // inset frame, centred
                 val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -174,12 +179,12 @@ object CardRenderer {
                     strokeWidth = 4f
                 }
                 c.drawRoundRect(RectF(28f, 28f, W - 28f, H - 28f), 14f, 14f, frame)
-                drawText(c, ink, profile, 92f, 150f, W - 300f, accent)
+                drawText(c, ink, profile, 92f, 150f, W - 300f, accent, cardTypeface = cardTypeface)
                 drawPhoto(c, photo, RectF(W - 240f, 96f, W - 96f, 240f), 18f, scale = profile.photoScale)
             }
             else -> { // accent bar along the bottom
                 c.drawRect(0f, H - 18f, W.toFloat(), H.toFloat(), accent)
-                drawText(c, ink, profile, 64f, 120f, W - 300f, accent)
+                drawText(c, ink, profile, 64f, 120f, W - 300f, accent, cardTypeface = cardTypeface)
                 drawPhoto(c, photo, RectF(W - 250f, 90f, W - 80f, 260f), 20f, scale = profile.photoScale)
             }
         }
@@ -301,19 +306,19 @@ object CardRenderer {
         yStart: Float,
         maxWidth: Float,
         accent: Paint,
-        centered: Boolean = false
+        centered: Boolean = false,
+        cardTypeface: Typeface? = null
     ) {
         var y = yStart
         val left = if (centered) x else x
 
-        val family = CardFonts.family(profile.fontFamily)
         val style = when {
             profile.nameBold && profile.nameItalic -> Typeface.BOLD_ITALIC
             profile.nameBold -> Typeface.BOLD
             profile.nameItalic -> Typeface.ITALIC
             else -> Typeface.NORMAL
         }
-        ink.typeface = Typeface.create(family, style)
+        ink.typeface = cardTypeface ?: Typeface.create(CardFonts.family(profile.fontFamily), style)
         val requested = 46f * profile.nameScale
         val nameText = profile.name.ifBlank { "Your name" }
 
@@ -401,6 +406,52 @@ object CardFonts {
     )
 
     val styles = listOf("Regular" to 0, "Bold" to 1, "Italic" to 2, "Bold Italic" to 3)
+
+    /** Real typefaces shipped inside the app (all SIL Open Font Licence). */
+    data class Bundled(val label: String, val file: String)
+
+    val bundled: List<Bundled> = listOf(
+        Bundled("Poppins", "poppins_regular.ttf"),
+        Bundled("Montserrat", "montserrat.ttf"),
+        Bundled("Playfair", "playfair.ttf"),
+        Bundled("Lora", "lora.ttf"),
+        Bundled("Oswald", "oswald.ttf"),
+        Bundled("Cinzel", "cinzel.ttf"),
+        Bundled("Dancing", "dancing.ttf"),
+        Bundled("Rubik", "rubik.ttf"),
+        Bundled("Space Mono", "spacemono_regular.ttf"),
+        Bundled("Bebas", "bebas.ttf"),
+        Bundled("Abril", "abril.ttf"),
+        Bundled("Righteous", "righteous.ttf"),
+        Bundled("Archivo", "archivo.ttf")
+    )
+
+    /** System families first, then the bundled ones. */
+    val totalCount: Int get() = families.size + bundled.size
+
+    fun labelFor(index: Int): String =
+        if (index < families.size) families[index].label
+        else bundled.getOrNull(index - families.size)?.label ?: "Sans"
+
+    private val cache = HashMap<Int, Typeface>()
+
+    fun typefaceFor(ctx: android.content.Context, index: Int, bold: Boolean, italic: Boolean): Typeface {
+        val style = when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
+        if (index < families.size) return Typeface.create(family(index), style)
+
+        val b = bundled.getOrNull(index - families.size) ?: return Typeface.create("sans-serif", style)
+        val base = cache.getOrPut(b.label.hashCode()) {
+            runCatching {
+                Typeface.createFromAsset(ctx.assets, "fonts/${b.file}")
+            }.getOrDefault(Typeface.create("sans-serif", Typeface.NORMAL))
+        }
+        return Typeface.create(base, style)
+    }
 
     fun family(index: Int): String =
         families.getOrNull(index)?.name ?: "sans-serif"

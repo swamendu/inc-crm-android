@@ -88,6 +88,24 @@ class RenderTest {
     }
 
     @Test
+    fun renderBundledFonts() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val photo = fakePhoto()
+        val profile = CardProfile(
+            name = "SWAMENDU ROY", title = "LIFE ADVISOR",
+            phone = "9439911523", email = "rswamendu@gmail.com", address = "CUTTACK"
+        )
+        val template = CardTemplates.all.first { it.layout == 0 }
+        for (label in listOf("Poppins", "Playfair", "Bebas", "Cinzel")) {
+            val i = com.swamendu.incrm.CardFonts.bundled.indexOfFirst { it.label == label }
+            if (i < 0) continue
+            val index = com.swamendu.incrm.CardFonts.families.size + i
+            val tf = com.swamendu.incrm.CardFonts.typefaceFor(ctx, index, true, false)
+            save(CardRenderer.render(profile, template, photo, tf), "card_font_${label.lowercase()}")
+        }
+    }
+
+    @Test
     fun renderEveryCardLayout() {
         val photo = fakePhoto()
         val profile = CardProfile(

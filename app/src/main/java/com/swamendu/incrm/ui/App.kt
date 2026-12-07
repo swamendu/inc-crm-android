@@ -572,6 +572,10 @@ fun CrmApp(
         ActivityResultContracts.RequestPermission()
     ) { /* granted or not, the app works either way */ }
 
+    LaunchedEffect(state.lang) {
+        S.current = state.lang
+    }
+
     LaunchedEffect(Unit) {
         state.loadAsync()
         Notify.ensureChannel(ctx)
@@ -759,7 +763,7 @@ fun CrmApp(
                     }
                 ) { Text("Continue") }
             },
-            dismissButton = { TextButton(onClick = { backupPasswordFor = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { backupPasswordFor = null }) { Text(S.get("u.cancel")) } }
         )
     }
 
@@ -786,7 +790,7 @@ fun CrmApp(
                     )
                     if (wrong) {
                         Spacer(Modifier.height(4.dp))
-                        Text("Wrong password", fontSize = 10.sp,
+                        Text(S.get("u.wrongPassword"), fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -808,9 +812,9 @@ fun CrmApp(
                             toast(ctx, "Restored ${loaded.size} customers.")
                         }
                     }
-                }) { Text("Restore") }
+                }) { Text(S.get("u.restore")) }
             },
-            dismissButton = { TextButton(onClick = { showRestorePassword = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showRestorePassword = false }) { Text(S.get("u.cancel")) } }
         )
     }
 
@@ -1079,7 +1083,7 @@ fun CrmApp(
                     toast(ctx, "All data deleted.")
                 }) { Text("Delete all", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(S.get("u.cancel")) } }
         )
     }
 }
@@ -1147,7 +1151,7 @@ private fun AppBar(
                         onClick = onBackup
                     )
                     DropdownMenuItem(
-                        text = { Text("Restore from backup", fontSize = 13.sp) },
+                        text = { Text(S.get("u.restoreBackup"), fontSize = 13.sp) },
                         leadingIcon = { Icon(AppIcons.Upload, null, Modifier.size(18.dp)) },
                         onClick = onRestore
                     )

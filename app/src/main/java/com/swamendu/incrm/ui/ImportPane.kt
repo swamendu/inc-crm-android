@@ -148,7 +148,7 @@ private fun IdleImport(state: CrmState, onPickFile: () -> Unit, onPickContacts: 
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { state.undoImport() }) {
-                    Text("Undo last import", fontSize = 12.5.sp)
+                    Text(S.get("u.undoImport"), fontSize = 12.5.sp)
                 }
             }
         }
@@ -240,7 +240,7 @@ private fun MappingImport(state: CrmState) {
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    TextButton(onClick = { state.resetImportFlow() }) { Text("Cancel", fontSize = 12.sp) }
+                    TextButton(onClick = { state.resetImportFlow() }) { Text(S.get("u.cancel"), fontSize = 12.sp) }
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -531,7 +531,7 @@ private fun DoneImport(state: CrmState, onOpenCustomer: (String) -> Unit) {
                 state.tab = Tab.CUSTOMERS
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("View customers", fontSize = 13.sp) }
+        ) { Text(S.get("u.viewCustomers"), fontSize = 13.sp) }
 
         if (state.canUndoImport) {
             OutlinedButton(

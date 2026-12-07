@@ -43,6 +43,7 @@ import com.swamendu.incrm.Dates
 import com.swamendu.incrm.FollowUp
 import com.swamendu.incrm.Phone
 import com.swamendu.incrm.Prefs
+import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
 import com.swamendu.incrm.followUp
@@ -310,7 +311,7 @@ private fun TodaySection(
         if (untouched.isNotEmpty()) {
             item {
                 SectionLabel("New leads, never contacted") {
-                    TextButton(onClick = onGoCustomers) { Text("View all", fontSize = 10.5.sp) }
+                    TextButton(onClick = onGoCustomers) { Text(S.get("u.viewAll"), fontSize = 10.5.sp) }
                 }
             }
             items(untouched, key = { "u" + it.id }) { c ->
@@ -337,7 +338,7 @@ private fun TodaySection(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Text("All customers", fontSize = 12.sp)
+                    Text(S.get("u.allCustomers"), fontSize = 12.sp)
                 }
             }
         }

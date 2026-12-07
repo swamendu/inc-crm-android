@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Store
+import com.swamendu.incrm.S
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -128,7 +129,7 @@ fun BackupsPane(state: CrmState, onBack: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Text("Restore", fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                    Text(S.get("u.restore"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary)
                 }
                 Hairline(Modifier.padding(start = 64.dp))
@@ -159,9 +160,9 @@ fun BackupsPane(state: CrmState, onBack: () -> Unit) {
                         toast(ctx, "Restored ${restored.size} customers.")
                         onBack()
                     }
-                }) { Text("Restore") }
+                }) { Text(S.get("u.restore")) }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(S.get("u.cancel")) } }
         )
     }
 }

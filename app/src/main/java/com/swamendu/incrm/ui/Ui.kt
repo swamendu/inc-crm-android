@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.swamendu.incrm.Prefs
+import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 
 fun toast(ctx: Context, message: String) {
@@ -373,7 +374,7 @@ fun WaTemplateDialog(customer: com.swamendu.incrm.Customer, onDismiss: () -> Uni
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("WhatsApp message", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+        title = { Text(S.get("u.waMessage"), fontWeight = FontWeight.Bold, fontSize = 15.sp) },
         text = {
             Column {
                 for (t in templates) {
@@ -408,6 +409,6 @@ fun WaTemplateDialog(customer: com.swamendu.incrm.Customer, onDismiss: () -> Uni
                 onDismiss()
             }) { Text("Blank chat", fontSize = 12.sp) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", fontSize = 12.sp) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(S.get("u.cancel"), fontSize = 12.sp) } }
     )
 }

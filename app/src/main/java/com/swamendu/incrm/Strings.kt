@@ -18,6 +18,12 @@ enum class Lang(val code: String, val label: String, val col: Int) {
 
 object S {
 
+    /** Set once at launch so screens without a state handle can still translate. */
+    var current: Lang = Lang.EN
+
+    fun get(key: String): String = get(key, current)
+
+
     private val table: Map<String, List<String>> = linkedMapOf(
         "nav.home" to listOf("Home", "ହୋମ୍", "Ghara", "Ghar"),
         "nav.customers" to listOf("Customers", "ଗ୍ରାହକ", "Graahaka", "Grahak"),
@@ -115,6 +121,48 @@ object S {
         "s.searchContacts" to listOf(
             "Search contacts", "କଣ୍ଟାକ୍ଟ ସର୍ଚ୍ଚ", "Contact search", "Contacts khojein"
         ),
+        "u.cancel" to listOf("Cancel", "ବାତିଲ", "Cancel", "Cancel"),
+        "u.back" to listOf("Back", "ପଛକୁ", "Pachhaku", "Peeche"),
+        "u.save" to listOf("Save", "ସେଭ୍", "Sebh", "Save"),
+        "u.done" to listOf("Done", "ସରିଲା", "Sarila", "Ho gaya"),
+        "u.stage" to listOf("Stage", "ଷ୍ଟେଜ୍", "Stage", "Stage"),
+        "u.today" to listOf("Today", "ଆଜି", "Aaji", "Aaj"),
+        "u.restore" to listOf("Restore", "ପୁନରୁଦ୍ଧାର", "Punaruddhar", "Restore"),
+        "u.password" to listOf("Password", "ପାସୱାର୍ଡ", "Password", "Password"),
+        "u.allCustomers" to listOf("All customers", "ସମସ୍ତ ଗ୍ରାହକ", "Samasta grahaka", "Sab customers"),
+        "u.wrongPassword" to listOf("Wrong password", "ଭୁଲ୍ ପାସୱାର୍ଡ", "Bhul password", "Galat password"),
+        "u.undoImport" to listOf("Undo last import", "ଶେଷ ଇମ୍ପୋର୍ଟକୁ ବାତିଲ କରନ୍ତୁ", "Sesa import batal", "Pichla import undo"),
+        "u.share" to listOf("Share", "ସେୟାର୍", "Share", "Share"),
+        "u.shareImage" to listOf("Share image", "ଚିତ୍ର ସେୟାର୍", "Chitra share", "Image share"),
+        "u.restoreBackup" to listOf("Restore from backup", "ବ୍ୟାକଅପରୁ ପୁନରୁଦ୍ଧାର", "Backup ru restore", "Backup se restore"),
+        "u.duplicates" to listOf("Possible duplicates", "ସମ୍ଭାବ୍ୟ ନକଲ", "Sambhabya nakala", "Possible duplicate"),
+        "u.merge" to listOf("Merge", "ମିଶ୍ରଣ", "Misrana", "Merge"),
+        "u.waMessage" to listOf("WhatsApp message", "ହ୍ୱାଟସ୍‌ଆପ୍ ବାର୍ତ୍ତା", "WhatsApp barta", "WhatsApp message"),
+        "u.viewCustomers" to listOf("View customers", "ଗ୍ରାହକ ଦେଖନ୍ତୁ", "Grahaka dekhnantu", "Customers dekhein"),
+        "u.viewAll" to listOf("View all", "ସମସ୍ତ ଦେଖନ୍ତୁ", "Samasta dekhnantu", "Sab dekhein"),
+        "u.useFingerprint" to listOf("Use fingerprint", "ଫିଙ୍ଗରପ୍ରିଣ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ", "Fingerprint use", "Fingerprint use karein"),
+        "u.unlock" to listOf("Unlock", "ଅନଲକ୍", "Unlock", "Unlock"),
+        "u.topSpend" to listOf("Top customers by spend", "ଖର୍ଚ୍ଚ ଅନୁଯାୟୀ ଶ୍ରେଷ୍ଠ ଗ୍ରାହକ", "Kharacha anujayi srestha", "Spend se top customers"),
+        "u.theme" to listOf("Theme", "ଥିମ୍", "Theme", "Theme"),
+        "u.textSize" to listOf("Text size", "ଟେକ୍ସଟ୍ ଆକାର", "Text akara", "Text size"),
+        "u.takePhoto" to listOf("Take photo", "ଫଟୋ ଉଠାନ୍ତୁ", "Photo uthantu", "Photo lein"),
+        "u.saveCheckup" to listOf("Save check-up", "ଚେକ୍-ଅପ୍ ସେଭ୍ କରନ୍ତୁ", "Check-up sebh", "Check-up save"),
+        "u.queueDone" to listOf("Queue finished", "କ୍ୟୁ ସରିଗଲା", "Queue sarigala", "Queue khatam"),
+        "u.purchasedValue" to listOf("Purchased value", "କିଣାଯାଇଥିବା ମୂଲ୍ୟ", "Kiniyauthiba mulya", "Purchase value"),
+        "u.valueByMonth" to listOf("Purchase value by month", "ମାସ ଅନୁଯାୟୀ କିଣାଯାଇଥିବା ମୂଲ୍ୟ", "Masa anujayi mulya", "Month-wise value"),
+        "u.pipeline" to listOf("Pipeline", "ପାଇପଲାଇନ୍", "Pipeline", "Pipeline"),
+        "u.view" to listOf("View", "ଦେଖନ୍ତୁ", "Dekhnantu", "Dekhein"),
+        "u.photoSize" to listOf("Photo size", "ଫଟୋର ଆକାର", "Photo akara", "Photo size"),
+        "u.nameSize" to listOf("Name size", "ନାମର ଆକାର", "Nama akara", "Name size"),
+        "u.detailSize" to listOf("Detail text size", "ବିସ୍ତୃତ ଟେକ୍ସଟ୍ ଆକାର", "Detail text akara", "Detail text size"),
+        "u.font" to listOf("Font", "ଫଣ୍ଟ", "Font", "Font"),
+        "u.background" to listOf("Background", "ବ୍ୟାକଗ୍ରାଉଣ୍ଡ", "Background", "Background"),
+        "u.removePhoto" to listOf("Remove photo", "ଫଟୋ ହଟାନ୍ତୁ", "Photo hatantu", "Photo hataein"),
+        "u.removeLogo" to listOf("Remove logo", "ଲୋଗୋ ହଟାନ୍ତୁ", "Logo hatantu", "Logo hataein"),
+        "u.resetCard" to listOf("Reset the whole card", "ସମ୍ପୂର୍ଣ୍ଣ କାର୍ଡ ରିସେଟ୍ କରନ୍ତୁ", "Sampurna card reset", "Poora card reset"),
+        "u.splash" to listOf("Splash screen", "ସ୍ପ୍ଲାସ୍ ସ୍କ୍ରିନ୍", "Splash screen", "Splash screen"),
+        "u.dailyQuote" to listOf("Daily quote", "ଦୈନିକ ଉଦ୍ଧୃତି", "Dainika uddhruti", "Daily quote"),
+        "u.subtitle" to listOf("Subtitle under the name", "ନାମ ତଳେ ସବ୍‌ଟାଇଟଲ୍", "Nama tale subtitle", "Naam ke neeche subtitle"),
         "fhc.title" to listOf(
             "Financial health check-up", "ଆର୍ଥିକ ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ",
             "Arthika swasthya janch", "Aarthik swasthya jaanch"
