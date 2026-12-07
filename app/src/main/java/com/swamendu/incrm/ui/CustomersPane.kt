@@ -230,7 +230,7 @@ fun CustomersPane(
                 Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text(
-                    when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; else -> "GAP" } + " \u21C5",
+                    text = when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; else -> "GAP" } + " \u21C5",
                     modifier = Modifier.clickable {
                         finMetric = (finMetric + 1) % 3
                     },
@@ -540,13 +540,7 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Uni
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                modifier = Modifier.clickable { onFinance() },
-            when {
-                !c.hasFinance -> "\uFF0B"
-                metric == 1 -> "₹" + ValueParser.compact(c.coverRequired)
-                metric == 2 -> "₹" + ValueParser.compact(c.coverGap)
-                else -> "₹" + ValueParser.compact(c.incomePerYear)
-            },
+                text = if (c.hasFinance) "₹" + ValueParser.compact(c.incomePerYear) else "—",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Green,
