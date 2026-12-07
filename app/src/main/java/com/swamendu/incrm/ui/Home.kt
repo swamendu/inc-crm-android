@@ -2,6 +2,7 @@ package com.swamendu.incrm.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -295,7 +296,17 @@ private fun TodaySection(
         if (overdue.isNotEmpty()) {
             item { SectionLabel("Overdue · ${overdue.size}") }
             items(overdue.take(20), key = { "o" + it.id }) { c ->
-                QueueRow(c, onOpen, ctx, overdue = true)
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    QueueRow(c, onOpen, ctx, overdue = true, onLongClick = { open = true })
+                    CustomerMenu(
+                        c = c, state = state, expanded = open,
+                        onDismiss = { open = false },
+                        onEdit = { state.editorId = c.id; state.editorOpen = true },
+                        onFhc = null,
+                        onOpen = { onOpen(c.id) }
+                    )
+                }
             }
             item { Hairline() }
         }
@@ -303,7 +314,17 @@ private fun TodaySection(
         if (today.isNotEmpty()) {
             item { SectionLabel("Due today · ${today.size}") }
             items(today.take(20), key = { "t" + it.id }) { c ->
-                QueueRow(c, onOpen, ctx, overdue = false)
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    QueueRow(c, onOpen, ctx, overdue = false, onLongClick = { open = true })
+                    CustomerMenu(
+                        c = c, state = state, expanded = open,
+                        onDismiss = { open = false },
+                        onEdit = { state.editorId = c.id; state.editorOpen = true },
+                        onFhc = null,
+                        onOpen = { onOpen(c.id) }
+                    )
+                }
             }
             item { Hairline() }
         }
@@ -315,7 +336,17 @@ private fun TodaySection(
                 }
             }
             items(untouched, key = { "u" + it.id }) { c ->
-                QueueRow(c, onOpen, ctx, overdue = false)
+                Box {
+                    var open by remember { mutableStateOf(false) }
+                    QueueRow(c, onOpen, ctx, overdue = false, onLongClick = { open = true })
+                    CustomerMenu(
+                        c = c, state = state, expanded = open,
+                        onDismiss = { open = false },
+                        onEdit = { state.editorId = c.id; state.editorOpen = true },
+                        onFhc = null,
+                        onOpen = { onOpen(c.id) }
+                    )
+                }
             }
             item { Hairline() }
         }
@@ -346,12 +377,20 @@ private fun TodaySection(
 }
 
 @Composable
-private fun QueueRow(c: Customer, onOpen: (String) -> Unit, ctx: android.content.Context, overdue: Boolean) {
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun QueueRow(
+    c: Customer,
+    onOpen: (String) -> Unit,
+    ctx: android.content.Context,
+    overdue: Boolean,
+    onLongClick: () -> Unit
+) {
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable { onOpen(c.id) }
+            .combinedClickable(onClick = { onOpen(c.id) }, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -564,7 +603,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .clickable { onOpen(c.id) }
+                    .combinedClickable(onClick = { onOpen(c.id) }, onLongClick = onLongClick)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

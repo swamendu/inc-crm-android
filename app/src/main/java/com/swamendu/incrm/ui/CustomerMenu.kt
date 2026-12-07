@@ -35,7 +35,7 @@ fun CustomerMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onEdit: () -> Unit,
-    onFhc: () -> Unit,
+    onFhc: (() -> Unit)? = null,
     onOpen: () -> Unit,
     showOpen: Boolean = true,
     onIncome: () -> Unit = {}
@@ -79,13 +79,15 @@ fun CustomerMenu(
             )
         }
         androidx.compose.material3.HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text("Add check-up", fontSize = 13.sp) },
-            onClick = {
-                onDismiss()
-                onFhc()
-            }
-        )
+        if (onFhc != null) {
+            DropdownMenuItem(
+                text = { Text("Add check-up", fontSize = 13.sp) },
+                onClick = {
+                    onDismiss()
+                    onFhc.invoke()
+                }
+            )
+        }
         DropdownMenuItem(
             text = { Text("Add income / cover", fontSize = 13.sp) },
             onClick = {
