@@ -65,12 +65,13 @@ fun CustomersPane(
     onFhc: (String) -> Unit
 ) {
     val ctx = LocalContext.current
-    financeFor?.let { fc ->
-        FinanceSheet(fc, state) { financeFor = null }
-    }
     var menuFor by remember { mutableStateOf<String?>(null) }
     var finMetric by remember { mutableStateOf(0) }          // 0 income · 1 cover · 2 gap
     var financeFor by remember { mutableStateOf<Customer?>(null) }
+
+    financeFor?.let { fc ->
+        FinanceSheet(fc, state) { financeFor = null }
+    }
     var sortOpen by remember { mutableStateOf(false) }
     var selectMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
