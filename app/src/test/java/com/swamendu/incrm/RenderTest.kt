@@ -88,6 +88,34 @@ class RenderTest {
     }
 
     @Test
+    fun contrastForEveryTheme() {
+        val problems = mutableListOf<String>()
+        for (t in com.swamendu.incrm.ui.Themes.all) {
+            for (dark in listOf(false, true)) {
+                for (amoled in listOf(false, true)) {
+                    if (!dark && amoled) continue
+                    val sc = com.swamendu.incrm.ui.Themes.scheme(t, dark, amoled)
+                    val tag = "${t.id} dark=$dark amoled=$amoled"
+                    val body = com.swamendu.incrm.ui.Themes.contrast(sc.onSurface, sc.surface)
+                    val muted = com.swamendu.incrm.ui.Themes.contrast(sc.onSurfaceVariant, sc.surface)
+                    val bar = com.swamendu.incrm.ui.Themes.contrast(sc.onPrimary, sc.primary)
+                    if (body < 4.5) problems += "$tag body ${"%.2f".format(body)}"
+                    if (muted < 3.0) problems += "$tag muted ${"%.2f".format(muted)}"
+                    if (bar < 4.5) problems += "$tag bar ${"%.2f".format(bar)}"
+                    println("%-34s body=%.2f muted=%.2f bar=%.2f".format(tag, body, muted, bar))
+                }
+            }
+        }
+        println()
+        if (problems.isNotEmpty()) {
+            println("CONTRAST PROBLEMS:")
+            problems.forEach { println("  $it") }
+        } else {
+            println("ALL THEMES PASS CONTRAST")
+        }
+    }
+
+    @Test
     fun renderBundledFonts() {
         val ctx = org.robolectric.RuntimeEnvironment.getApplication()
         val photo = fakePhoto()

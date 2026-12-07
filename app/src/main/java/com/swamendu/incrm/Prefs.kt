@@ -137,6 +137,12 @@ object Prefs {
         sp(ctx).edit().putString(KEY_ADVISOR, name).apply()
     }
 
+    fun themePalette(ctx: Context): String = sp(ctx).getString("theme_palette", "indigo") ?: "indigo"
+
+    fun setThemePalette(ctx: Context, id: String) {
+        sp(ctx).edit().putString("theme_palette", id).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

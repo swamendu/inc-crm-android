@@ -42,9 +42,10 @@ class MainActivity : ComponentActivity() {
                 "dark", "amoled" -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
+            var palette by remember { mutableStateOf(Prefs.themePalette(ctx)) }
             var textScale by remember { mutableStateOf(Prefs.textScale(ctx)) }
             val baseDensity = androidx.compose.ui.platform.LocalDensity.current
-            IncCrmTheme(dark = isDark, amoled = themeMode == "amoled") {
+            IncCrmTheme(paletteId = palette, dark = isDark, amoled = themeMode == "amoled") {
                 androidx.compose.runtime.CompositionLocalProvider(
                     androidx.compose.ui.platform.LocalDensity provides
                         androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * textScale)
@@ -66,6 +67,11 @@ class MainActivity : ComponentActivity() {
                         onTextScaleChange = {
                             textScale = it
                             Prefs.setTextScale(ctx, it)
+                        },
+                        themePalette = palette,
+                        onPaletteChange = {
+                            palette = it
+                            Prefs.setThemePalette(ctx, it)
                         }
                     )
                 }

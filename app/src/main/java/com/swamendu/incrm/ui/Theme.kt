@@ -113,16 +113,13 @@ private val Amoled = darkColorScheme(
 
 @Composable
 fun IncCrmTheme(
+    paletteId: String = "indigo",
     dark: Boolean? = null,
     amoled: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
-    val scheme = when {
-        isDark && amoled -> Amoled
-        isDark -> Dark
-        else -> Light
-    }
+    val scheme = Themes.scheme(Themes.byId(paletteId), isDark, amoled)
     MaterialTheme(
         colorScheme = scheme,
         typography = Type,

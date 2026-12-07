@@ -554,7 +554,9 @@ fun CrmApp(
     themeMode: String,
     onThemeChange: (String) -> Unit,
     textScale: Float,
-    onTextScaleChange: (Float) -> Unit
+    onTextScaleChange: (Float) -> Unit,
+    themePalette: String,
+    onPaletteChange: (String) -> Unit
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -974,6 +976,8 @@ fun CrmApp(
                         onThemeChange = onThemeChange,
                         textScale = textScale,
                         onTextScaleChange = onTextScaleChange,
+                        themePalette = themePalette,
+                        onPaletteChange = onPaletteChange,
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },

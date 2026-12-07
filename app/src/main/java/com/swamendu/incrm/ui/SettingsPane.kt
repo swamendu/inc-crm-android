@@ -1,6 +1,7 @@
 package com.swamendu.incrm.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,8 @@ fun SettingsPane(
     onThemeChange: (String) -> Unit,
     textScale: Float,
     onTextScaleChange: (Float) -> Unit,
+    themePalette: String,
+    onPaletteChange: (String) -> Unit,
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
