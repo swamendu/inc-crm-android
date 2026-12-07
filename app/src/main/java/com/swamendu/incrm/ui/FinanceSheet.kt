@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,17 +35,20 @@ import com.swamendu.incrm.S
 import com.swamendu.incrm.ValueParser
 
 /**
- * What the advisor actually needs: what the man earns, what leaves his hands,
- * and how much cover that means. The gap updates as you type.
+ * What the advisor needs: what the man earns, what leaves his hands, and how
+ * much cover that means. Nothing is computed until age and income are in, so
+ * the sheet never shows a row of dashes.
  */
 @Composable
 fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
     var age by remember { mutableStateOf(if (customer.age > 0) customer.age.toString() else "") }
     var monthly by remember {
         mutableStateOf(
-            if (customer.monthlyIncome > 0) customer.monthlyIncome.toInt().toString()
-            else if (customer.annualIncome > 0) (customer.annualIncome / 12).toInt().toString()
-            else ""
+            when {
+                customer.monthlyIncome > 0 -> customer.monthlyIncome.toInt().toString()
+                customer.annualIncome > 0 -> (customer.annualIncome / 12).toInt().toString()
+                else -> ""
+            }
         )
     }
     var expense by remember {
@@ -66,6 +70,7 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
 
     val annual = monthlyN * 12
     val saving = (monthlyN - expenseN - emiN).coerceAtLeast(0.0)
+    val ready = ageN in 18..80 && annual > 0.0
     val required = Hlv.required(ageN, annual, method)
     val gap = Hlv.gap(ageN, annual, coverN, method)
 
@@ -73,16 +78,31 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
         onDismissRequest = onClose,
         title = { Text("Financial profile", fontWeight = FontWeight.Bold) },
         text = {
-            Column(Modifier.height(420.dp).verticalScroll(rememberScrollState())) {
-                Field("Age", age) { age = it.filter { c -> c.isDigit() }.take(2) }
-                Field("Monthly income ₹", monthly) { monthly = it.filter { c -> c.isDigit() }.take(8) }
-                Field("Monthly household expense ₹", expense) { expense = it.filter { c -> c.isDigit() }.take(8) }
-                Field("Monthly EMI / loans ₹", emi) { emi = it.filter { c -> c.isDigit() }.take(8) }
-                Field("Existing life cover ₹", cover) { cover = it.filter { c -> c.isDigit() }.take(10) }
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+
+                Field("Age", age, "Used for the cover multiple") {
+                    age = it.filter { ch -> ch.isDigit() }.take(2)
+                }
+                Field("Monthly income ₹", monthly, null) {
+                    monthly = it.filter { ch -> ch.isDigit() }.take(8)
+                }
+                Field("Monthly household expense ₹", expense, null) {
+                    expense = it.filter { ch -> ch.isDigit() }.take(8)
+                }
+                Field("Monthly EMI / loans ₹", emi, null) {
+                    emi = it.filter { ch -> ch.isDigit() }.take(8)
+                }
+                Field("Existing life cover ₹", cover, null) {
+                    cover = it.filter { ch -> ch.isDigit() }.take(10)
+                }
 
                 Spacer(Modifier.height(10.dp))
-                Text("Method", fontSize = 10.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Method",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip("Age multiple", method == Hlv.METHOD_AGE_MULTIPLE) {
                         method = Hlv.METHOD_AGE_MULTIPLE
@@ -93,59 +113,101 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
                 }
 
                 Spacer(Modifier.height(12.dp))
-                Result("Monthly saving", if (monthlyN > 0) "₹" + ValueParser.format(saving) else "—")
-                Result("Cover needed", if (annual > 0 && ageN > 0) "₹" + ValueParser.format(required) else "—")
-                if (annual > 0 && ageN > 0) {
+                if (ready) {
+                    Result("Monthly saving", "₹" + ValueParser.format(saving), false)
+                    Result("Cover needed", "₹" + ValueParser.format(required), true)
                     Text(
                         Hlv.working(ageN, annual, method),
                         fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    )
+                    Result("Gap after existing cover", "₹" + ValueParser.format(gap), true)
+                } else {
+                    Text(
+                        "Enter age and monthly income to see the saving, the cover needed and the gap.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 6.dp)
                     )
                 }
-                Result("Gap after existing cover", if (annual > 0 && ageN > 0) "₹" + ValueParser.format(gap) else "—")
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                customer.age = ageN
-                customer.monthlyIncome = monthlyN
-                customer.annualIncome = annual
-                customer.monthlyExpense = expenseN
-                customer.monthlyEmi = emiN
-                customer.existingCover = coverN
-                customer.hlvMethod = method
-                customer.log("Financial profile updated")
-                state.persist()
-                state.bump()
-                onClose()
-            }) { Text("Save") }
+            TextButton(
+                enabled = true,
+                onClick = {
+                    customer.age = ageN
+                    customer.monthlyIncome = monthlyN
+                    customer.annualIncome = annual
+                    customer.monthlyExpense = expenseN
+                    customer.monthlyEmi = emiN
+                    customer.existingCover = coverN
+                    customer.hlvMethod = method
+                    customer.log("Financial profile updated")
+                    state.persist()
+                    state.bump()
+                    onClose()
+                }
+            ) { Text(S.get("u.save")) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text(S.get("u.cancel")) } }
     )
 }
 
 @Composable
-private fun Field(label: String, value: String, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label, fontSize = 10.5.sp) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        textStyle = MaterialTheme.typography.bodyMedium,
-        shape = RoundedCornerShape(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
-    )
+private fun Field(
+    label: String,
+    value: String,
+    hint: String?,
+    onChange: (String) -> Unit
+) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onChange,
+            label = { Text(label, fontSize = 11.sp) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            shape = RoundedCornerShape(8.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedContainerColor = MaterialTheme.colorScheme.surface
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (hint != null) {
+            Text(
+                hint,
+                fontSize = 9.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 2.dp)
+            )
+        }
+    }
 }
 
 @Composable
-private fun Result(label: String, value: String) {
+private fun Result(label: String, value: String, strong: Boolean) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f))
-        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(
+            label,
+            fontSize = 11.5.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            value,
+            fontSize = if (strong) 14.sp else 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (strong) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface
+        )
     }
 }
