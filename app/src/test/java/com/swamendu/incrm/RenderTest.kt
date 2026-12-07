@@ -65,6 +65,24 @@ class RenderTest {
     }
 
     @Test
+    fun renderCertificateStyles() {
+        for ((i, label) in listOf("classic", "split", "minimal", "banner").withIndex()) {
+            save(
+                Certificate.render(
+                    customerName = "MD AFSAR",
+                    advisor = "Swamendu Roy",
+                    score = 42.0,
+                    percent = 84,
+                    zone = FhcZone.GREEN,
+                    priorities = listOf(3, 5, 6),
+                    style = i
+                ),
+                "cert_style_${i}_$label"
+            )
+        }
+    }
+
+    @Test
     fun renderEveryCardLayout() {
         val photo = fakePhoto()
         val profile = CardProfile(

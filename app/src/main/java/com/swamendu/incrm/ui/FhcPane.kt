@@ -295,9 +295,10 @@ private fun FhcResultView(
 
     val z = zone ?: result.zone
     val color = zoneColor(z)
+    var certStyle by remember { mutableStateOf(com.swamendu.incrm.Prefs.certStyle(ctx)) }
 
     fun buildCertificate(): android.graphics.Bitmap = com.swamendu.incrm.Certificate.render(
-        customerName, advisor, score, percent, z, result.priorities
+        customerName, advisor, score, percent, z, result.priorities, certStyle
     )
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -379,6 +380,24 @@ private fun FhcResultView(
         }
 
         Spacer(Modifier.height(10.dp))
+        Text(
+            "CERTIFICATE DESIGN",
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.9.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            for ((i, label) in listOf("Classic", "Split", "Minimal", "Banner").withIndex()) {
+                Chip(label, certStyle == i) {
+                    certStyle = i
+                    com.swamendu.incrm.Prefs.setCertStyle(ctx, i)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
         val status = Fhc.zoneLabel(z, Lang.EN)
         val message = "Financial Health Check-up\n" +
             "Score: " + String.format(java.util.Locale.ROOT, "%.1f", score) + " / 50 ($percent%)\n" +

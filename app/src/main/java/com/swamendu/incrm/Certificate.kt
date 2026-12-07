@@ -29,6 +29,21 @@ object Certificate {
         score: Double,
         percent: Int,
         zone: FhcZone,
+        priorities: List<Int>,
+        style: Int = 0
+    ): Bitmap = when (style) {
+        1 -> renderSplit(customerName, advisor, score, percent, zone, priorities)
+        2 -> renderMinimal(customerName, advisor, score, percent, zone, priorities)
+        3 -> renderBanner(customerName, advisor, score, percent, zone, priorities)
+        else -> renderClassic(customerName, advisor, score, percent, zone, priorities)
+    }
+
+    private fun renderClassic(
+        customerName: String,
+        advisor: String,
+        score: Double,
+        percent: Int,
+        zone: FhcZone,
         priorities: List<Int>
     ): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
@@ -96,8 +111,10 @@ object Certificate {
         y += 32f
         gold.textSize = 19f
         gold.letterSpacing = 0.16f
+        gold.textAlign = Paint.Align.CENTER
         c.drawText("FINANCIAL HEALTH CHECK-UP", W / 2f, y, gold)
         gold.letterSpacing = 0f
+        gold.textAlign = Paint.Align.LEFT
         white.textAlign = Paint.Align.LEFT
 
         // ---- medal avatar (no emoji, no face) ----
@@ -228,6 +245,352 @@ object Certificate {
     }
 
     /** A medal rather than a face: ribbon, disc, ring and a star for the score. */
+
+    /* ------------------------------------------------------------------
+     *  Style 2 — split: dark score panel on the left, priorities on paper
+     * ------------------------------------------------------------------ */
+    private fun renderSplit(
+        customerName: String, advisor: String, score: Double,
+        percent: Int, zone: FhcZone, priorities: List<Int>
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val (deep, accent) = palette(zone)
+        val panelW = W * 0.40f
+
+        c.drawColor(Color.parseColor("#F7F6F2"))
+        c.drawRect(
+            0f, 0f, panelW, H.toFloat(),
+            Paint().apply {
+                shader = LinearGradient(
+                    0f, 0f, panelW, H.toFloat(),
+                    intArrayOf(deep, blend(deep, accent, 0.22f), deep),
+                    floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+                )
+            }
+        )
+
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+
+        white.textSize = 26f
+        white.letterSpacing = 0.22f
+        c.drawText("INC CRM", panelW / 2f, 92f, white)
+        white.letterSpacing = 0f
+        white.textSize = 15f
+        white.alpha = 170
+        c.drawText("FINANCIAL HEALTH CHECK-UP", panelW / 2f, 122f, white)
+        white.alpha = 255
+
+        drawMedal(c, panelW / 2f, 300f, 74f, accent, deep, score)
+
+        val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+            textSize = 118f
+            textAlign = Paint.Align.CENTER
+        }
+        c.drawText(String.format(Locale.ROOT, "%.1f", score), panelW / 2f, 540f, scorePaint)
+        white.textSize = 22f
+        c.drawText("out of 50  ·  $percent%", panelW / 2f, 578f, white)
+
+        gold.textSize = 20f
+        c.drawText(zoneLine(zone), panelW / 2f, 640f, gold)
+
+        white.textSize = 34f
+        white.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val nameLines = wrap(customerName.ifBlank { "Customer" }.uppercase(), white, panelW - 60f)
+        var ny = 760f
+        for (line in nameLines.take(3)) {
+            c.drawText(line, panelW / 2f, ny, white)
+            ny += 40f
+        }
+        white.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+
+        // right side on paper
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#1B1E2B")
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textAlign = Paint.Align.LEFT
+        }
+        val paperAccent = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            textAlign = Paint.Align.LEFT
+        }
+
+        val left = panelW + 56f
+        val rightMax = W - 70f
+        var y = 150f
+        paperAccent.textSize = 18f
+        paperAccent.letterSpacing = 0.14f
+        c.drawText("TOP 3 PRIORITIES", left, y, paperAccent)
+        paperAccent.letterSpacing = 0f
+        y += 16f
+        c.drawLine(left, y, rightMax, y, Paint().apply { color = accent; alpha = 110; strokeWidth = 2f })
+
+        val body = Paint(ink).apply { textSize = 26f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        val sub = Paint(ink).apply { textSize = 21f; alpha = 190 }
+        var row = 0
+        for (n in priorities.take(3)) {
+            val q = Fhc.questions.firstOrNull { it.n == n } ?: continue
+            row++
+            y += 62f
+            paperAccent.textSize = 24f
+            c.drawText("$row.", left, y, paperAccent)
+            c.drawText(q.title[0], left + 44f, y, body)
+            y += 30f
+            for (line in wrap(q.fix[0], sub, rightMax - left - 44f).take(2)) {
+                c.drawText(line, left + 44f, y, sub)
+                y += 26f
+            }
+        }
+
+        drawSplitFooter(c, advisor, accent)
+        return bmp
+    }
+
+    /* ------------------------------------------------------------------
+     *  Style 3 — minimal: paper, thin rules, one big numeral
+     * ------------------------------------------------------------------ */
+    private fun renderMinimal(
+        customerName: String, advisor: String, score: Double,
+        percent: Int, zone: FhcZone, priorities: List<Int>
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val (deep, accent) = palette(zone)
+
+        c.drawColor(Color.parseColor("#FCFBF7"))
+        c.drawRect(0f, 0f, W.toFloat(), 10f, Paint().apply { color = accent })
+
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#14161F")
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        ink.textSize = 30f
+        ink.letterSpacing = 0.26f
+        c.drawText("INC CRM", W / 2f, 110f, ink)
+        ink.letterSpacing = 0f
+        ink.textSize = 17f
+        ink.alpha = 140
+        c.drawText("FINANCIAL HEALTH CHECK-UP", W / 2f, 142f, ink)
+        ink.alpha = 255
+
+        // thin circle around the numeral
+        c.drawCircle(
+            W / 2f, 400f, 190f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 2f
+                color = accent
+                alpha = 120
+            }
+        )
+        val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = deep
+            typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+            textSize = 150f
+            textAlign = Paint.Align.CENTER
+        }
+        c.drawText(String.format(Locale.ROOT, "%.1f", score), W / 2f, 445f, scorePaint)
+        ink.textSize = 20f
+        ink.alpha = 160
+        c.drawText("OUT OF 50", W / 2f, 500f, ink)
+        ink.alpha = 255
+
+        val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = 24f
+            textAlign = Paint.Align.CENTER
+        }
+        c.drawText(zoneLine(zone), W / 2f, 600f, accentPaint)
+
+        ink.textSize = 44f
+        ink.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        c.drawText(customerName.ifBlank { "Customer" }.uppercase(), W / 2f, 700f, ink)
+        ink.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        ink.textAlign = Paint.Align.LEFT
+
+        var y = 800f
+        accentPaint.textSize = 17f
+        accentPaint.letterSpacing = 0.16f
+        accentPaint.textAlign = Paint.Align.LEFT
+        c.drawText("TOP 3 PRIORITIES", 90f, y, accentPaint)
+        accentPaint.letterSpacing = 0f
+        y += 16f
+        c.drawLine(90f, y, W - 90f, y, Paint().apply { color = accent; alpha = 110; strokeWidth = 2f })
+
+        val body = Paint(ink).apply { textSize = 27f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        val sub = Paint(ink).apply { textSize = 22f; alpha = 180 }
+        var row = 0
+        for (n in priorities.take(3)) {
+            val q = Fhc.questions.firstOrNull { it.n == n } ?: continue
+            row++
+            y += 58f
+            accentPaint.textSize = 22f
+            c.drawText("$row.", 90f, y, accentPaint)
+            c.drawText(q.title[0], 130f, y, body)
+            y += 30f
+            for (line in wrap(q.fix[0], sub, W - 230f).take(2)) {
+                c.drawText(line, 130f, y, sub)
+                y += 26f
+            }
+        }
+
+        c.drawLine(90f, H - 120f, W - 90f, H - 120f, Paint().apply { color = accent; alpha = 110; strokeWidth = 2f })
+        sub.textSize = 20f
+        c.drawText(SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date()), 90f, H - 80f, sub)
+        if (advisor.isNotBlank()) {
+            accentPaint.textSize = 21f
+            accentPaint.textAlign = Paint.Align.CENTER
+            c.drawText(advisor, W / 2f, H - 80f, accentPaint)
+            accentPaint.textAlign = Paint.Align.LEFT
+        }
+        sub.textAlign = Paint.Align.RIGHT
+        c.drawText("INC CRM", W - 90f, H - 80f, sub)
+        return bmp
+    }
+
+    /* ------------------------------------------------------------------
+     *  Style 4 — banner: accent band across the top
+     * ------------------------------------------------------------------ */
+    private fun renderBanner(
+        customerName: String, advisor: String, score: Double,
+        percent: Int, zone: FhcZone, priorities: List<Int>
+    ): Bitmap {
+        val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val (deep, accent) = palette(zone)
+
+        c.drawColor(deep)
+        c.drawRect(
+            0f, 0f, W.toFloat(), 250f,
+            Paint().apply {
+                shader = LinearGradient(
+                    0f, 0f, W.toFloat(), 250f,
+                    intArrayOf(blend(deep, accent, 0.55f), blend(deep, accent, 0.20f)),
+                    null, Shader.TileMode.CLAMP
+                )
+            }
+        )
+
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textAlign = Paint.Align.LEFT
+        }
+        white.textSize = 30f
+        white.letterSpacing = 0.24f
+        c.drawText("INC CRM", 80f, 96f, white)
+        white.letterSpacing = 0f
+        white.textSize = 17f
+        white.alpha = 190
+        c.drawText("FINANCIAL HEALTH CHECK-UP", 80f, 128f, white)
+        white.alpha = 255
+
+        // score block on the right of the band
+        val scorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+            textSize = 110f
+            textAlign = Paint.Align.RIGHT
+        }
+        c.drawText(String.format(Locale.ROOT, "%.1f", score), W - 80f, 150f, scorePaint)
+        white.textAlign = Paint.Align.RIGHT
+        white.textSize = 20f
+        white.alpha = 200
+        c.drawText("out of 50 · $percent%", W - 80f, 186f, white)
+        white.alpha = 255
+        white.textAlign = Paint.Align.LEFT
+
+        white.textSize = 52f
+        white.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        c.drawText(customerName.ifBlank { "Customer" }.uppercase(), 80f, 340f, white)
+        white.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+
+        val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = accent
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            textSize = 26f
+        }
+        c.drawText(zoneLine(zone), 80f, 390f, gold)
+
+        c.drawLine(80f, 440f, W - 80f, 440f, Paint().apply { color = accent; alpha = 110; strokeWidth = 2f })
+
+        var y = 520f
+        gold.textSize = 18f
+        gold.letterSpacing = 0.14f
+        c.drawText("TOP 3 PRIORITIES", 80f, y, gold)
+        gold.letterSpacing = 0f
+
+        val body = Paint(white).apply { textSize = 30f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+        val sub = Paint(white).apply { textSize = 23f; alpha = 185 }
+        var row = 0
+        for (n in priorities.take(3)) {
+            val q = Fhc.questions.firstOrNull { it.n == n } ?: continue
+            row++
+            y += 76f
+            gold.textSize = 26f
+            c.drawText("$row.", 80f, y, gold)
+            c.drawText(q.title[0], 124f, y, body)
+            y += 32f
+            for (line in wrap(q.fix[0], sub, W - 210f).take(2)) {
+                c.drawText(line, 124f, y, sub)
+                y += 28f
+            }
+        }
+
+        sub.textSize = 20f
+        c.drawText(SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date()), 80f, H - 70f, sub)
+        if (advisor.isNotBlank()) {
+            gold.textSize = 21f
+            gold.textAlign = Paint.Align.CENTER
+            c.drawText(advisor, W / 2f, H - 70f, gold)
+            gold.textAlign = Paint.Align.LEFT
+        }
+        sub.textAlign = Paint.Align.RIGHT
+        c.drawText("INC CRM", W - 80f, H - 70f, sub)
+        return bmp
+    }
+
+    private fun palette(zone: FhcZone): Pair<Int, Int> = when (zone) {
+        FhcZone.GREEN -> 0xFF07281B.toInt() to 0xFF34D399.toInt()
+        FhcZone.AMBER -> 0xFF2A1D06.toInt() to 0xFFF0B429.toInt()
+        else -> 0xFF2B0B0B.toInt() to 0xFFF87171.toInt()
+    }
+
+    private fun zoneLine(zone: FhcZone): String = when (zone) {
+        FhcZone.GREEN -> "EXCELLENT FINANCIAL HEALTH"
+        FhcZone.AMBER -> "NEEDS STRUCTURED PLANNING"
+        else -> "NEEDS URGENT ATTENTION"
+    }
+
+    private fun drawSplitFooter(c: Canvas, advisor: String, accent: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#1B1E2B")
+            alpha = 150
+            textSize = 20f
+        }
+        c.drawText(SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date()), 90f, H - 50f, p)
+        if (advisor.isNotBlank()) {
+            val a = Paint(p).apply { color = accent; alpha = 255; textAlign = Paint.Align.CENTER }
+            c.drawText(advisor, W * 0.72f, H - 50f, a)
+        }
+        p.textAlign = Paint.Align.RIGHT
+        c.drawText("INC CRM", W - 60f, H - 50f, p)
+    }
+
     private fun drawMedal(c: Canvas, cx: Float, cy: Float, r: Float, accent: Int, deep: Int, score: Double) {
         val t = (score / 50.0).coerceIn(0.0, 1.0).toFloat()
 

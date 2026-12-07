@@ -145,6 +145,14 @@ object Prefs {
         sp(ctx).edit().putFloat(KEY_TEXT_SCALE, value).apply()
     }
 
+    private const val KEY_CERT_STYLE = "cert_style"
+
+    fun certStyle(ctx: Context): Int = sp(ctx).getInt(KEY_CERT_STYLE, 0)
+
+    fun setCertStyle(ctx: Context, style: Int) {
+        sp(ctx).edit().putInt(KEY_CERT_STYLE, style).apply()
+    }
+
     private const val KEY_CARD = "card_profile"
 
     fun cardProfile(ctx: Context): CardProfile {
