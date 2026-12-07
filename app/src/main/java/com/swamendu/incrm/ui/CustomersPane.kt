@@ -231,11 +231,9 @@ fun CustomersPane(
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text(
                     text = when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; else -> "GAP" } + " \u21C5",
-                    modifier = Modifier.clickable {
-                        finMetric = (finMetric + 1) % 3
-                    },
                     fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(66.dp))
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(66.dp).clickable { finMetric = (finMetric + 1) % 3 })
                 Text("FHA", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(42.dp))
                 Text("STAGE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
