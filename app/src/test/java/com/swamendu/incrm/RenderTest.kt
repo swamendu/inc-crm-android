@@ -87,6 +87,65 @@ class RenderTest {
         }
     }
 
+    /**
+     * A small mock of the customers screen drawn with each palette, so the
+     * colours can be looked at rather than only measured.
+     */
+    @Test
+    fun renderThemeScreens() {
+        for (t in com.swamendu.incrm.ui.Themes.all) {
+            for (dark in listOf(false, true)) {
+                val sc = com.swamendu.incrm.ui.Themes.scheme(t, dark, false)
+                val w = 540
+                val h = 760
+                val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                val c = android.graphics.Canvas(bmp)
+                fun col(color: androidx.compose.ui.graphics.Color) =
+                    android.graphics.Color.argb(
+                        (color.alpha * 255).toInt(), (color.red * 255).toInt(),
+                        (color.green * 255).toInt(), (color.blue * 255).toInt()
+                    )
+
+                c.drawColor(col(sc.background))
+                c.drawRect(0f, 0f, w.toFloat(), 96f, android.graphics.Paint().apply { color = col(sc.primary) })
+
+                val onBar = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = col(sc.onPrimary); textSize = 30f
+                    typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                }
+                c.drawText("Customers", 20f, 60f, onBar)
+
+                val name = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = col(sc.onSurface); textSize = 26f
+                    typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                }
+                val sub = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = col(sc.onSurfaceVariant); textSize = 20f
+                }
+                val accent = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = col(sc.primary); textSize = 24f
+                    typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+                }
+
+                var y = 140f
+                for (i in 0 until 5) {
+                    c.drawRect(0f, y - 40f, w.toFloat(), y + 46f, android.graphics.Paint().apply { color = col(sc.surface) })
+                    c.drawText("BHABESH KUMAR BAL", 20f, y, name)
+                    c.drawText("70083 21311", 20f, y + 26f, sub)
+                    c.drawText("gap ₹30.0 L", w - 150f, y, accent)
+                    val pill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = col(sc.primaryContainer)
+                    }
+                    c.drawRoundRect(
+                        android.graphics.RectF(w - 90f, y - 26f, w - 20f, y + 6f), 8f, 8f, pill
+                    )
+                    y += 96f
+                }
+                save(bmp, "theme_${t.id}_${if (dark) "dark" else "light"}")
+            }
+        }
+    }
+
     @Test
     fun contrastForEveryTheme() {
         val problems = mutableListOf<String>()
