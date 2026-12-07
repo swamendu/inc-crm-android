@@ -147,7 +147,7 @@ object Certificate {
         y += 214f
 
         // priorities
-        y += 250f
+        y += 40f
         gold.textSize = 19f
         gold.letterSpacing = 0.12f
         c.drawText("TOP 3 PRIORITIES", 90f, y, gold)
