@@ -414,7 +414,7 @@ object Certificate {
             textSize = 24f
             textAlign = Paint.Align.CENTER
         }
-        c.drawText(zoneLine(zone), W / 2f, 600f, accentPaint)
+        c.drawText(zoneLine(zone), W / 2f, 640f, accentPaint)
 
         ink.textSize = 44f
         ink.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
@@ -582,7 +582,7 @@ object Certificate {
             alpha = 150
             textSize = 20f
         }
-        c.drawText(SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date()), 90f, H - 50f, p)
+        c.drawText(SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date()), W * 0.40f + 56f, H - 50f, p)
         if (advisor.isNotBlank()) {
             val a = Paint(p).apply { color = accent; alpha = 255; textAlign = Paint.Align.CENTER }
             c.drawText(advisor, W * 0.72f, H - 50f, a)
