@@ -71,6 +71,7 @@ import com.swamendu.incrm.Phone
 import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
+import com.swamendu.incrm.Addresses
 import com.swamendu.incrm.Store
 import com.swamendu.incrm.Xlsx
 import kotlinx.coroutines.Dispatchers
@@ -156,6 +157,11 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { Store.load(ctx) }
             val index = withContext(Dispatchers.Default) { buildIndex(loaded.customers) }
+            // one-off tidy of every stored address (the sheet repeats them)
+            for (c in loaded.customers) {
+                val cleaned = Addresses.clean(c.address)
+                if (cleaned != c.address) c.address = cleaned
+            }
             customers.clear()
             customers.addAll(loaded.customers)
             searchIndex = index

@@ -78,22 +78,9 @@ fun DetailPane(
     var confirmDelete by remember { mutableStateOf(false) }
     var waOpen by remember { mutableStateOf(false) }
 
-    val timeline = remember(c.purchases.size, c.notes.size, c.activity.size, c.lastContactedAt) {
+    val timeline = remember(c.notes.size, c.activity.size, c.lastContactedAt) {
         buildList {
-            c.purchases.forEach {
-                add(
-                    TimelineItem(
-                        at = it.dateMillis ?: 0L,
-                        kind = "purchase",
-                        title = it.product.ifBlank { "Purchase" },
-                        detail = listOfNotNull(
-                            it.billNo.takeIf { b -> b.isNotBlank() }?.let { b -> "bill $b" },
-                            it.salesman.takeIf { s -> s.isNotBlank() }?.let { s -> "by $s" }
-                        ).joinToString(" · "),
-                        amount = it.amount
-                    )
-                )
-            }
+            // purchase history is no longer imported
             c.notes.forEach {
                 add(TimelineItem(it.at, "note", "Note", it.text))
             }
@@ -118,8 +105,11 @@ fun DetailPane(
                     append(c.name.ifBlank { "Customer" }).append("\n")
                     append(Phone.pretty(c.phone)).append("\n")
                     if (c.address.isNotBlank()) append(c.address).append("\n")
-                    append("Total spend: ₹").append(ValueParser.format(c.totalSpend)).append("\n")
-                    append("Purchases: ").append(c.purchaseCount).append("\n")
+                    if (c.hasFinance) {
+                        append("Annual income: ₹").append(ValueParser.format(c.incomePerYear)).append("\n")
+                        append("Cover needed: ₹").append(ValueParser.format(c.coverRequired)).append("\n")
+                        append("Gap: ₹").append(ValueParser.format(c.coverGap)).append("\n")
+                    }
                     if (c.policyNo.isNotBlank()) {
                         append("Policy: ").append(c.policyNo)
                         if (c.insurer.isNotBlank()) append(" · ").append(c.insurer)
@@ -168,14 +158,14 @@ fun DetailPane(
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
-                        "₹" + ValueParser.compact(c.totalSpend),
+                        if (c.hasFinance) "₹" + ValueParser.compact(c.incomePerYear) else "—",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = Green,
                         style = Tabular
                     )
                     Text(
-                        "${c.purchaseCount} purchases",
+                        if (c.hasFinance) "per year" else "no income yet",
                         fontSize = 9.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -457,7 +447,7 @@ fun DetailPane(
             title = { Text("Delete this customer?", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "${c.name.ifBlank { "This record" }} and their ${c.purchaseCount} purchases " +
+                    "${c.name.ifBlank { "This record" }} and their history " +
                         "will be removed."
                 )
             },

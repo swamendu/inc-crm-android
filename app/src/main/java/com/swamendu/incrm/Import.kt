@@ -369,7 +369,7 @@ object Importer {
                     name = name,
                     phone = phone,
                     altPhone = if (Phone.normalise(alt) == key) "" else alt,
-                    address = cell(ImportField.ADDRESS),
+                    address = Addresses.clean(cell(ImportField.ADDRESS)),
                     district = cell(ImportField.DISTRICT),
                     pincode = cell(ImportField.PINCODE),
                     source = "Imported",
@@ -381,7 +381,7 @@ object Importer {
             } else {
                 updated++
                 if (customer.name.isBlank() && name.isNotBlank()) customer.name = name
-                if (customer.address.isBlank()) customer.address = cell(ImportField.ADDRESS)
+                if (customer.address.isBlank()) customer.address = Addresses.clean(cell(ImportField.ADDRESS))
                 if (customer.district.isBlank()) customer.district = cell(ImportField.DISTRICT)
                 if (customer.pincode.isBlank()) customer.pincode = cell(ImportField.PINCODE)
                 if (customer.altPhone.isBlank() && alt.isNotBlank() && alt != phone) customer.altPhone = alt

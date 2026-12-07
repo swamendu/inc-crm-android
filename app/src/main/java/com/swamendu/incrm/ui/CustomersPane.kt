@@ -105,7 +105,7 @@ fun CustomersPane(
     val start = (page - 1) * state.pageSize
     val pageItems = filtered.drop(start).take(state.pageSize)
     val pageValue = remember(state.dataVersion, state.customers.size, state.filter.query, state.filter.stage, page) {
-        pageItems.sumOf { it.totalSpend }
+        pageItems.count { it.hasFinance }
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -159,7 +159,7 @@ fun CustomersPane(
                             Triple("Spend, low to high", SortKey.SPEND, true),
                             Triple("Name A–Z", SortKey.NAME, true),
                             Triple("Recently purchased", SortKey.RECENT, false),
-                            Triple("Most purchases", SortKey.PURCHASES, false),
+                            Triple("Never contacted", SortKey.NEVER_CONTACTED, false),
                             Triple("Follow-up date", SortKey.FOLLOWUP, true)
                         )
                         for ((label, key, asc) in options) {
@@ -220,7 +220,7 @@ fun CustomersPane(
             ) {
                 Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                Text("SPEND", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                Text("INCOME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(66.dp))
                 Text("FHA", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(42.dp))
@@ -338,7 +338,7 @@ fun CustomersPane(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "page value ₹" + ValueParser.compact(pageValue),
+                    "$pageValue with income",
                     fontSize = 9.5.sp,
                     color = Green,
                     style = Tabular
@@ -396,16 +396,16 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     color = if (due == FollowUp.OVERDUE) Red else Indigo
                 )
-            } else if (c.purchaseCount > 1) {
+            } else if (c.hasFinance) {
                 Text(
-                    "${c.purchaseCount} purchases",
+                    "gap " + ValueParser.compact(c.coverGap),
                     fontSize = 8.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         Text(
-            "₹" + ValueParser.compact(c.totalSpend),
+            if (c.hasFinance) "₹" + ValueParser.compact(c.incomePerYear) else "—",
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
             color = Green,
@@ -488,7 +488,7 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                "₹" + ValueParser.compact(c.totalSpend),
+                if (c.hasFinance) "₹" + ValueParser.compact(c.incomePerYear) else "—",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Green,
@@ -497,7 +497,7 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StagePill(c.stage)
                 Spacer(Modifier.width(4.dp))
-                Text("${c.purchaseCount}", fontSize = 9.sp,
+                Text(if (c.hasFinance) ValueParser.compact(c.coverGap) else "—", fontSize = 9.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, style = Tabular)
             }
         }

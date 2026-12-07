@@ -151,7 +151,7 @@ private fun TodaySection(
     val today = all.filter { it.followUp() == FollowUp.TODAY }
     val untouched = all
         .filter { it.stage == Stage.NEW && it.notes.isEmpty() && it.lastContactedAt == 0L }
-        .sortedByDescending { it.totalSpend }
+        .sortedByDescending { it.coverGap }
         .take(8)
 
     LazyColumn(
@@ -384,7 +384,7 @@ private fun QueueRow(c: Customer, onOpen: (String) -> Unit, ctx: android.content
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                "₹" + ValueParser.compact(c.totalSpend),
+                if (c.hasFinance) "₹" + ValueParser.compact(c.coverGap) else "—",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Green,
@@ -427,7 +427,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
         val labels = listOf("<10k", "10-25k", "25-50k", "50k-1L", "1-3L", "3L+")
         val counts = IntArray(6)
         for (c in all) {
-            val v = c.totalSpend
+            val v = c.incomePerYear
             var idx = edges.indexOfLast { v >= it }
             if (v >= 300_000) idx = 5
             if (idx < 0) idx = 0
@@ -438,10 +438,10 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
 
     val funnelRows = Stage.all.map { s ->
         val group = all.filter { it.stage == s }
-        Triple(s.label, group.size, group.sumOf { it.totalSpend })
+        Triple(s.label, group.size, group.sumOf { it.coverGap })
     }
 
-    val top = all.sortedByDescending { it.totalSpend }.take(5)
+    val top = all.filter { it.hasFinance }.sortedByDescending { it.coverGap }.take(5)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -449,7 +449,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
     ) {
         item {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                KpiCard("Customers", ValueParser.format(t.customers.toDouble()), "${t.purchases} bills", Indigo, Modifier.weight(1f))
+                KpiCard("Customers", ValueParser.format(t.customers.toDouble()), "${t.withIncome} with income", Indigo, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
                 KpiCard("Total spend", "₹" + ValueParser.compact(t.spend), "all time", Green, Modifier.weight(1f))
             }
@@ -466,7 +466,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
             SectionLabel("Purchase value by month")
             Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 if (months.isEmpty()) {
-                    Text("No dated purchases yet.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("No income recorded yet.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     TrendChart(months)
                 }
@@ -579,13 +579,13 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        "${c.purchaseCount} purchase" + if (c.purchaseCount == 1) "" else "s",
+                        if (c.hasFinance) "gap ₹" + ValueParser.compact(c.coverGap) else "income not set",
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Text(
-                    "₹" + ValueParser.compact(c.totalSpend),
+                    if (c.hasFinance) "₹" + ValueParser.compact(c.coverGap) else "—",
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Green,
@@ -597,25 +597,5 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
     }
 }
 
-private fun monthlyTotals(all: List<Customer>): List<TrendPoint> {
-    val cal = Calendar.getInstance()
-    val byMonth = LinkedHashMap<String, Double>()
-    for (c in all) {
-        for (p in c.purchases) {
-            val ms = p.dateMillis ?: continue
-            cal.timeInMillis = ms
-            val key = String.format(
-                Locale.ROOT, "%04d-%02d",
-                cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1
-            )
-            byMonth[key] = (byMonth[key] ?: 0.0) + p.amount
-        }
-    }
-    if (byMonth.isEmpty()) return emptyList()
-    val keys = byMonth.keys.sorted()
-    val names = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-    return keys.takeLast(8).map { k ->
-        val month = k.substring(5).toIntOrNull() ?: 1
-        TrendPoint(names[(month - 1).coerceIn(0, 11)], byMonth[k] ?: 0.0)
-    }
-}
+/** No purchase data is imported any more, so this chart has nothing to show. */
+private fun monthlyTotals(all: List<Customer>): List<TrendPoint> = emptyList()
