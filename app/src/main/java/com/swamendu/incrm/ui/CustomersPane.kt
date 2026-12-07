@@ -65,7 +65,12 @@ fun CustomersPane(
     onFhc: (String) -> Unit
 ) {
     val ctx = LocalContext.current
+    financeFor?.let { fc ->
+        FinanceSheet(fc, state) { financeFor = null }
+    }
     var menuFor by remember { mutableStateOf<String?>(null) }
+    var finMetric by remember { mutableStateOf(0) }          // 0 income · 1 cover · 2 gap
+    var financeFor by remember { mutableStateOf<Customer?>(null) }
     var sortOpen by remember { mutableStateOf(false) }
     var selectMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -223,7 +228,12 @@ fun CustomersPane(
             ) {
                 Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                Text("INCOME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
+                Text(
+                    when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; else -> "GAP" } + " \u21C5",
+                    modifier = Modifier.clickable {
+                        finMetric = (finMetric + 1) % 3
+                    },
+                    fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(66.dp))
                 Text("FHA", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(42.dp))
@@ -247,7 +257,7 @@ fun CustomersPane(
                     }
                     Box(Modifier.weight(1f)) {
                 if (state.tableView) {
-                    MatrixRow(c, onClick = {
+                    MatrixRow(c, metric = finMetric, onFinance = { financeFor = c }, onClick = {
                         if (selectMode) toggle(c.id) else onOpen(c.id)
                     }, onLongClick = { menuFor = c.id }, onCall = {
                         val d = Phone.digits(c.phone)
@@ -386,7 +396,15 @@ fun CustomersPane(
 /* ---------------- matrix row ---------------- */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MatrixRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit, onCall: () -> Unit, menu: @Composable () -> Unit) {
+private fun MatrixRow(
+    c: Customer,
+    metric: Int,
+    onFinance: () -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onCall: () -> Unit,
+    menu: @Composable () -> Unit
+) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
     val due = c.followUp()
     Row(
@@ -428,11 +446,16 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit,
             }
         }
         Text(
-            if (c.hasFinance) "₹" + ValueParser.compact(c.incomePerYear) else "—",
+            text = when {
+                !c.hasFinance -> "\uFF0B"
+                metric == 1 -> "₹" + ValueParser.compact(c.coverRequired)
+                metric == 2 -> "₹" + ValueParser.compact(c.coverGap)
+                else -> "₹" + ValueParser.compact(c.incomePerYear)
+            },
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
-            color = Green,
-            modifier = Modifier.width(66.dp),
+            color = if (!c.hasFinance) MaterialTheme.colorScheme.primary else Green,
+            modifier = Modifier.width(66.dp).clickable { onFinance() },
             maxLines = 1,
             style = Tabular
         )
@@ -516,7 +539,13 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Uni
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                if (c.hasFinance) "₹" + ValueParser.compact(c.incomePerYear) else "—",
+                modifier = Modifier.clickable { onFinance() },
+            when {
+                !c.hasFinance -> "\uFF0B"
+                metric == 1 -> "₹" + ValueParser.compact(c.coverRequired)
+                metric == 2 -> "₹" + ValueParser.compact(c.coverGap)
+                else -> "₹" + ValueParser.compact(c.incomePerYear)
+            },
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Green,
