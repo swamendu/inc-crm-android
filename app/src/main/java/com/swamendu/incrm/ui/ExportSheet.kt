@@ -51,8 +51,9 @@ class ExportRequest(
             "Name" -> 2.4f
             "Phone" -> 1.5f
             "Address" -> 3f
-            "Spend" -> 1.3f
-            "Purchases" -> 1f
+            "Income" -> 1.2f
+            "Cover needed" -> 1.4f
+            "Gap" -> 1.1f
             "Stage" -> 1.1f
             "Policy" -> 1.6f
             "FHC" -> 1.1f
@@ -63,7 +64,7 @@ class ExportRequest(
 }
 
 private val ALL_COLUMNS = listOf(
-    "Name", "Phone", "Address", "Spend", "Purchases", "Stage", "Policy", "FHC", "Notes"
+    "Name", "Phone", "Address", "Income", "Cover needed", "Gap", "Stage", "Policy", "FHC", "Notes"
 )
 
 @Composable
@@ -73,7 +74,7 @@ fun ExportDialog(
     onExport: (ExportRequest, Boolean) -> Unit
 ) {
     var stageFilter by remember { mutableStateOf<Stage?>(null) }
-    var columns by remember { mutableStateOf(setOf("Name", "Phone", "Spend", "Purchases", "Stage")) }
+    var columns by remember { mutableStateOf(setOf("Name", "Phone", "Income", "Gap", "Stage")) }
     var stageMenu by remember { mutableStateOf(false) }
 
     val matching = state.customers.filter { stageFilter == null || it.stage == stageFilter }
@@ -167,8 +168,9 @@ private fun buildRequest(stage: Stage?, picked: List<String>): ExportRequest {
                     "Phone" -> Phone.pretty(c.phone)
                     "Address" -> listOf(c.address, c.district, c.pincode)
                         .filter { it.isNotBlank() }.joinToString(", ")
-                    "Spend" -> ValueParser.format(c.totalSpend)
-                    "Purchases" -> c.purchaseCount.toString()
+                    "Income" -> if (c.hasFinance) ValueParser.format(c.incomePerYear) else ""
+                    "Cover needed" -> if (c.hasFinance) ValueParser.format(c.coverRequired) else ""
+                    "Gap" -> if (c.hasFinance) ValueParser.format(c.coverGap) else ""
                     "Stage" -> c.stage.label
                     "Policy" -> listOf(c.policyNo, c.insurer, c.policyProduct)
                         .filter { it.isNotBlank() }.joinToString(" · ")
