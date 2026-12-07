@@ -54,7 +54,7 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF9BA6FF),
+    primary = Color(0xFF2E2A6B),
     onPrimary = Color(0xFF0B1020),
     primaryContainer = Color(0xFF272A6B),
     onPrimaryContainer = Color(0xFFE0E3FF),
@@ -94,7 +94,7 @@ private val Shape = Shapes(
 
 /** True-black palette for AMOLED panels: saves power and kills the grey haze. */
 private val Amoled = darkColorScheme(
-    primary = Color(0xFF9BA6FF),
+    primary = Color(0xFF231F52),
     onPrimary = Color(0xFF000000),
     primaryContainer = Color(0xFF1B1E4A),
     onPrimaryContainer = Color(0xFFE0E3FF),
@@ -118,14 +118,22 @@ fun IncCrmTheme(
     content: @Composable () -> Unit
 ) {
     val isDark = dark ?: isSystemInDarkTheme()
+    val scheme = when {
+        isDark && amoled -> Amoled
+        isDark -> Dark
+        else -> Light
+    }
     MaterialTheme(
-        colorScheme = when {
-            isDark && amoled -> Amoled
-            isDark -> Dark
-            else -> Light
-        },
+        colorScheme = scheme,
         typography = Type,
-        shapes = Shape,
-        content = content
-    )
+        shapes = Shape
+    ) {
+        // Without this, any Text that does not set a colour falls back to black
+        // and disappears on a dark background.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides scheme.onBackground
+        ) {
+            content()
+        }
+    }
 }
