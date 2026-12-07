@@ -34,6 +34,18 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
+      - name: Render check (certificate + card layouts)
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.swamendu.incrm.RenderTest"
+
+      - name: Upload rendered images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-check
+          path: app/build/render-check/*.png
+          if-no-files-found: warn
+
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
 

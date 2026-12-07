@@ -1,0 +1,88 @@
+package com.swamendu.incrm
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders the real drawing code to PNGs so a human can look at them.
+ * Not an assertion suite — a pair of eyes, run in CI.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
+class RenderTest {
+
+    private val outDir: File by lazy { File("build/render-check").apply { mkdirs() } }
+
+    private fun save(bitmap: Bitmap, name: String) {
+        File(outDir, "$name.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        println("rendered $name  ${bitmap.width}x${bitmap.height}")
+    }
+
+    /** A stand-in portrait so photo placements are visible. */
+    private fun fakePhoto(): Bitmap {
+        val bmp = Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(Color.parseColor("#2B2F45"))
+        c.drawCircle(300f, 300f, 150f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#C9A227") })
+        c.drawRoundRect(
+            120f, 480f, 480f, 800f, 60f, 60f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#8E7CC3") }
+        )
+        return bmp
+    }
+
+    @Test
+    fun renderCertificates() {
+        val priorities = listOf(2, 3, 7)
+        for ((score, zone, name) in listOf(
+            Triple(45.0, FhcZone.GREEN, "certificate_green_45"),
+            Triple(28.0, FhcZone.AMBER, "certificate_amber_28"),
+            Triple(20.0, FhcZone.RED, "certificate_red_20")
+        )) {
+            save(
+                Certificate.render(
+                    customerName = "MD AFSAR",
+                    advisor = "Swamendu Roy",
+                    score = score,
+                    percent = (score / 50 * 100).toInt(),
+                    zone = zone,
+                    priorities = priorities
+                ),
+                name
+            )
+        }
+    }
+
+    @Test
+    fun renderEveryCardLayout() {
+        val photo = fakePhoto()
+        val profile = CardProfile(
+            name = "SWAMENDU ROY",
+            title = "LIFE ADVISOR",
+            phone = "9439911523",
+            email = "rswamendu@gmail.com",
+            address = "CUTTACK"
+        )
+        for (layout in 0..7) {
+            val template = CardTemplates.all.first { it.layout == layout }
+            save(
+                CardRenderer.render(profile, template, photo),
+                "card_layout_${layout}_${template.name.replace(' ', '_')}"
+            )
+        }
+        val diag = CardTemplates.all.first { it.layout == 3 }
+        save(CardRenderer.render(profile.copy(nameScale = 1.4f, bodyScale = 1.45f), diag, photo), "card_xl_text")
+        save(CardRenderer.render(profile.copy(photoScale = 1.55f), diag, photo), "card_xl_photo")
+    }
+}
