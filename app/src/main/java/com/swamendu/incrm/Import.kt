@@ -388,7 +388,7 @@ object Importer {
             }
 
             val before = customer.purchases.size
-            customer.addPurchase(purchase)
+            // purchase rows are no longer created on import
             if (customer.purchases.size > before) {
                 purchases++
                 value += amount

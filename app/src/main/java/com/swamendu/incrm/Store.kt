@@ -152,7 +152,7 @@ object Store {
                     .put("batchId", p.batchId)
             )
         }
-        o.put("purchases", purchases)
+        // purchase rows are no longer written: this is an insurance CRM
 
         val notes = JSONArray()
         for (n in c.notes) notes.put(JSONObject().put("at", n.at).put("text", n.text))
