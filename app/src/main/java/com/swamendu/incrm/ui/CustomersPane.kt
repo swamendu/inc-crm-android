@@ -164,10 +164,12 @@ fun CustomersPane(
                     }
                     DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
                         val options = listOf(
-                            Triple("Spend, high to low", SortKey.SPEND, false),
-                            Triple("Spend, low to high", SortKey.SPEND, true),
+                            Triple("Income, high to low", SortKey.SPEND, false),
+                            Triple("Income, low to high", SortKey.SPEND, true),
+                            Triple("Cover needed, high to low", SortKey.COVER, false),
+                            Triple("Gap, high to low", SortKey.GAP, false),
                             Triple("Name A–Z", SortKey.NAME, true),
-                            Triple("Recently purchased", SortKey.RECENT, false),
+                            Triple("Recently contacted", SortKey.RECENT, false),
                             Triple("Never contacted", SortKey.NEVER_CONTACTED, false),
                             Triple("Follow-up date", SortKey.FOLLOWUP, true)
                         )

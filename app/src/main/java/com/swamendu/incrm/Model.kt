@@ -376,7 +376,7 @@ object Dates {
 /* ------------------------------------------------------------------
  *  Filtering / sorting
  * ------------------------------------------------------------------ */
-enum class SortKey { NONE, NAME, NEVER_CONTACTED, FOLLOWUP, SPEND, RECENT, PURCHASES }
+enum class SortKey { NONE, NAME, NEVER_CONTACTED, FOLLOWUP, SPEND, COVER, GAP, RECENT, PURCHASES }
 
 enum class FollowUp(val label: String) {
     OVERDUE("Overdue"),
@@ -430,6 +430,8 @@ fun List<Customer>.applyFilter(f: FilterState, searchIndex: Map<String, String>?
         )
         SortKey.FOLLOWUP -> out.sortedBy { Dates.parseDay(it.followUpDate) ?: Long.MAX_VALUE }
         SortKey.SPEND -> out.sortedByDescending { it.incomePerYear }
+        SortKey.COVER -> out.sortedByDescending { it.coverRequired }
+        SortKey.GAP -> out.sortedByDescending { it.coverGap }
         SortKey.RECENT -> out.sortedByDescending { it.lastContactedAt }
         SortKey.PURCHASES -> out.sortedByDescending { it.createdAt }
     }
