@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -79,7 +80,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Tab { HOME, CUSTOMERS, IMPORT, MORE }
+enum class Tab { HOME, CUSTOMERS, CARD, MORE }
 
 enum class ImportStage { IDLE, PARSING, MAPPING, IMPORTING, DONE }
 
@@ -573,6 +574,7 @@ fun CrmApp(
     var fhcCustomerId by remember { mutableStateOf<String?>(null) }
     var showContacts by remember { mutableStateOf(false) }
     var showCard by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -907,7 +909,7 @@ fun CrmApp(
                         state = state,
                         onOpen = { state.detailId = it },
                         onGoCustomers = { state.tab = Tab.CUSTOMERS },
-                        onImport = { state.tab = Tab.IMPORT },
+                        onImport = { showImport = true },
                         onBackup = {
                             backupPasswordFor = "INC_CRM_backup_" +
                                 Dates.formatDay(System.currentTimeMillis()).replace('/', '-') + ".json"
@@ -930,20 +932,7 @@ fun CrmApp(
                             state.editorOpen = true
                         }
                     )
-                    Tab.IMPORT -> ImportPane(
-                        state = state,
-                        onPickContacts = { showContacts = true },
-                        onPickFile = {
-                            importLauncher.launch(
-                                arrayOf(
-                                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                    "application/vnd.ms-excel",
-                                    "*/*"
-                                )
-                            )
-                        },
-                        onOpenCustomer = { state.detailId = it }
-                    )
+                    Tab.CARD -> CardPane { state.tab = Tab.HOME }
                     Tab.MORE -> SettingsPane(
                         state = state,
                         themeMode = themeMode,
@@ -954,6 +943,7 @@ fun CrmApp(
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },
                         onOpenBackups = { showAutoBackups = true },
+                        onOpenImport = { showImport = true },
                         onOpenCard = { showCard = true },
                         onExport = { showExport = true },
                         onBackup = {
@@ -1023,6 +1013,38 @@ fun CrmApp(
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
             color = MaterialTheme.colorScheme.background) {
             FhcPane(state, fhcId) { fhcCustomerId = null }
+        }
+    }
+
+    if (showImport) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                        .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { showImport = false }) {
+                        Icon(Icons.Filled.ArrowBack, "Back", Modifier.size(20.dp))
+                    }
+                    Text("Import", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                ImportPane(
+                    state = state,
+                    onPickContacts = { showContacts = true },
+                    onPickFile = {
+                        importLauncher.launch(
+                            arrayOf(
+                                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                "application/vnd.ms-excel",
+                                "*/*"
+                            )
+                        )
+                    },
+                    onOpenCustomer = { state.detailId = it }
+                )
+            }
         }
     }
 
@@ -1114,7 +1136,7 @@ private fun AppBar(
     val title = when (tab) {
         Tab.HOME -> S.get("home.today", lang)
         Tab.CUSTOMERS -> S.get("nav.customers", lang)
-        Tab.IMPORT -> S.get("nav.import", lang)
+        Tab.CARD -> "Business card"
         Tab.MORE -> S.get("nav.settings", lang)
     }
     Surface(color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {
@@ -1188,7 +1210,7 @@ private fun BottomNav(current: Tab, lang: Lang, onSelect: (Tab) -> Unit) {
         val items = listOf(
             Item(Tab.HOME, S.get("nav.home", lang), AppIcons.Home),
             Item(Tab.CUSTOMERS, S.get("nav.customers", lang), AppIcons.People),
-            Item(Tab.IMPORT, S.get("nav.import", lang), AppIcons.Upload),
+            Item(Tab.CARD, "Business card", AppIcons.Document),
             Item(Tab.MORE, S.get("nav.settings", lang), AppIcons.Settings)
         )
         for (item in items) {

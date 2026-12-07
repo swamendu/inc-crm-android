@@ -57,6 +57,7 @@ fun SettingsPane(
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
     onOpenBackups: () -> Unit,
+    onOpenImport: () -> Unit,
     onOpenCard: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
