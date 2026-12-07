@@ -387,6 +387,7 @@ fun CustomersPane(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun MatrixRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit, onCall: () -> Unit, menu: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
     val due = c.followUp()
     Row(
         Modifier
@@ -466,12 +467,16 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit,
         }
     }
     Hairline()
+
+        menu()
+    }
 }
 
 /* ---------------- card row ---------------- */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun CustomerRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit, onCall: () -> Unit, menu: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
     val due = c.followUp()
     Row(
         Modifier
@@ -536,4 +541,7 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Uni
         }
     }
     Hairline(Modifier.padding(start = 60.dp))
+
+        menu()
+    }
 }
