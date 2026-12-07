@@ -66,7 +66,11 @@ class RenderTest {
 
     @Test
     fun renderCertificateStyles() {
-        for ((i, label) in listOf("classic", "split", "minimal", "banner").withIndex()) {
+        for ((i, label) in listOf(
+            "classic_plain", "split_plain", "minimal_plain", "banner_plain",
+            "classic_glow", "split_glow", "minimal_glow", "banner_glow",
+            "classic_lines", "split_lines", "minimal_lines", "banner_lines"
+        ).withIndex()) {
             save(
                 Certificate.render(
                     customerName = "MD AFSAR",
@@ -75,9 +79,10 @@ class RenderTest {
                     percent = 84,
                     zone = FhcZone.GREEN,
                     priorities = listOf(3, 5, 6),
-                    style = i
+                    style = i % 4,
+                    variant = i / 4
                 ),
-                "cert_style_${i}_$label"
+                "cert_variant_${i}_$label"
             )
         }
     }

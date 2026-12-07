@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +35,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -282,6 +284,34 @@ fun CardPane(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
             ) { Text("Choose company logo (gallery)", fontSize = 12.sp) }
 
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                if (profile.photoPath.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = { photo = null; persist(profile.copy(photoPath = "")) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Remove photo", fontSize = 11.sp) }
+                }
+                if (profile.logoPath.isNotBlank()) {
+                    OutlinedButton(
+                        onClick = { persist(profile.copy(logoPath = "")) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Remove logo", fontSize = 11.sp) }
+                }
+            }
+            if (profile.photoPath.isNotBlank() || profile.logoPath.isNotBlank() ||
+                profile.wallpaperPath.isNotBlank() || profile.name.isNotBlank()
+            ) {
+                TextButton(
+                    onClick = {
+                        photo = null
+                        persist(com.swamendu.incrm.CardProfile())
+                        toast(ctx, "Card reset.")
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Reset the whole card", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error) }
+            }
+
             Spacer(Modifier.height(14.dp))
             SectionLabel("Style")
             Spacer(Modifier.height(6.dp))
@@ -313,56 +343,74 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
-            Text(
-                "Font — ${com.swamendu.incrm.CardFonts.families.getOrNull(profile.fontFamily)?.label ?: "Sans"} " +
-                    if (profile.nameBold && profile.nameItalic) "Bold Italic"
-                    else if (profile.nameBold) "Bold"
-                    else if (profile.nameItalic) "Italic" else "Regular",
-                fontSize = 10.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                items(com.swamendu.incrm.CardFonts.families.size) { fi ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        for ((si, stylePair) in com.swamendu.incrm.CardFonts.styles.withIndex()) {
-                            val (styleLabel, _) = stylePair
+            var fontMenu by remember { mutableStateOf(false) }
+            val familyLabel = com.swamendu.incrm.CardFonts.families
+                .getOrNull(profile.fontFamily)?.label ?: "Sans"
+            val styleLabel = when {
+                profile.nameBold && profile.nameItalic -> "Bold Italic"
+                profile.nameBold -> "Bold"
+                profile.nameItalic -> "Italic"
+                else -> "Regular"
+            }
+            Box {
+                OutlinedButton(
+                    onClick = { fontMenu = true },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) {
+                    Text("Font: $familyLabel · $styleLabel", fontSize = 12.5.sp)
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = fontMenu,
+                    onDismissRequest = { fontMenu = false },
+                    modifier = Modifier.heightIn(max = 380.dp)
+                ) {
+                    for (fi in com.swamendu.incrm.CardFonts.families.indices) {
+                        for ((si, pair) in com.swamendu.incrm.CardFonts.styles.withIndex()) {
+                            val (sLabel, _) = pair
                             val bold = si == 1 || si == 3
                             val italic = si == 2 || si == 3
                             val active = profile.fontFamily == fi &&
                                 profile.nameBold == bold && profile.nameItalic == italic
-                            Text(
-                                "Aa",
-                                fontSize = 15.sp,
-                                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-                                fontStyle = if (italic) androidx.compose.ui.text.font.FontStyle.Italic
-                                else androidx.compose.ui.text.font.FontStyle.Normal,
-                                color = if (active) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier
-                                    .padding(bottom = 3.dp)
-                                    .background(
-                                        if (active) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                        RoundedCornerShape(6.dp)
-                                    )
-                                    .clickable {
-                                        persist(profile.copy(fontFamily = fi, nameBold = bold, nameItalic = italic))
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            "Aa",
+                                            fontSize = 15.sp,
+                                            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                                            fontStyle = if (italic)
+                                                androidx.compose.ui.text.font.FontStyle.Italic
+                                            else androidx.compose.ui.text.font.FontStyle.Normal,
+                                            fontFamily = androidx.compose.ui.text.font.FontFamily(
+                                                android.graphics.Typeface.create(
+                                                    com.swamendu.incrm.CardFonts
+                                                        .families[fi].name,
+                                                    if (bold && italic) android.graphics.Typeface.BOLD_ITALIC
+                                                    else if (bold) android.graphics.Typeface.BOLD
+                                                    else if (italic) android.graphics.Typeface.ITALIC
+                                                    else android.graphics.Typeface.NORMAL
+                                                )
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.width(38.dp)
+                                        )
+                                        Text(
+                                            "${com.swamendu.incrm.CardFonts.families[fi].label} · $sLabel",
+                                            fontSize = 12.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (active) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurface
+                                        )
                                     }
-                                    .padding(horizontal = 9.dp, vertical = 5.dp)
+                                },
+                                onClick = {
+                                    persist(profile.copy(fontFamily = fi, nameBold = bold, nameItalic = italic))
+                                    fontMenu = false
+                                }
                             )
                         }
-                        Text(
-                            com.swamendu.incrm.CardFonts.families[fi].label,
-                            fontSize = 7.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                Chip("Bold", profile.nameBold) { persist(profile.copy(nameBold = !profile.nameBold)) }
-                Chip("Italic", profile.nameItalic) { persist(profile.copy(nameItalic = !profile.nameItalic)) }
             }
 
             Spacer(Modifier.height(8.dp))

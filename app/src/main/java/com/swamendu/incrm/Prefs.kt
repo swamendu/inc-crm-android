@@ -145,9 +145,27 @@ object Prefs {
         sp(ctx).edit().putFloat(KEY_TEXT_SCALE, value).apply()
     }
 
+    fun splashQuote(ctx: Context): Boolean = sp(ctx).getBoolean("splash_quote", true)
+
+    fun setSplashQuote(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean("splash_quote", on).apply()
+    }
+
+    fun splashTagline(ctx: Context): Boolean = sp(ctx).getBoolean("splash_tagline", true)
+
+    fun setSplashTagline(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean("splash_tagline", on).apply()
+    }
+
     private const val KEY_CERT_STYLE = "cert_style"
 
     fun certStyle(ctx: Context): Int = sp(ctx).getInt(KEY_CERT_STYLE, 0)
+
+    fun certVariant(ctx: Context): Int = sp(ctx).getInt("cert_variant", 0)
+
+    fun setCertVariant(ctx: Context, variant: Int) {
+        sp(ctx).edit().putInt("cert_variant", variant).apply()
+    }
 
     fun setCertStyle(ctx: Context, style: Int) {
         sp(ctx).edit().putInt(KEY_CERT_STYLE, style).apply()

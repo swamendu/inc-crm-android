@@ -30,12 +30,13 @@ object Certificate {
         percent: Int,
         zone: FhcZone,
         priorities: List<Int>,
-        style: Int = 0
+        style: Int = 0,
+        variant: Int = 0
     ): Bitmap = when (style) {
-        1 -> renderSplit(customerName, advisor, score, percent, zone, priorities)
-        2 -> renderMinimal(customerName, advisor, score, percent, zone, priorities)
-        3 -> renderBanner(customerName, advisor, score, percent, zone, priorities)
-        else -> renderClassic(customerName, advisor, score, percent, zone, priorities)
+        1 -> renderSplit(customerName, advisor, score, percent, zone, priorities, variant)
+        2 -> renderMinimal(customerName, advisor, score, percent, zone, priorities, variant)
+        3 -> renderBanner(customerName, advisor, score, percent, zone, priorities, variant)
+        else -> renderClassic(customerName, advisor, score, percent, zone, priorities, variant)
     }
 
     private fun renderClassic(
@@ -44,7 +45,8 @@ object Certificate {
         score: Double,
         percent: Int,
         zone: FhcZone,
-        priorities: List<Int>
+        priorities: List<Int>,
+        variant: Int
     ): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -76,6 +78,8 @@ object Certificate {
                 )
             }
         )
+
+        decorate(c, deep, accent, variant, light = false)
 
         // frame
         c.drawRoundRect(
@@ -251,7 +255,7 @@ object Certificate {
      * ------------------------------------------------------------------ */
     private fun renderSplit(
         customerName: String, advisor: String, score: Double,
-        percent: Int, zone: FhcZone, priorities: List<Int>
+        percent: Int, zone: FhcZone, priorities: List<Int>, variant: Int
     ): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -269,6 +273,11 @@ object Certificate {
                 )
             }
         )
+
+        c.save()
+        c.clipRect(0f, 0f, panelW, H.toFloat())
+        decorate(c, deep, accent, variant, light = false)
+        c.restore()
 
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
@@ -363,7 +372,7 @@ object Certificate {
      * ------------------------------------------------------------------ */
     private fun renderMinimal(
         customerName: String, advisor: String, score: Double,
-        percent: Int, zone: FhcZone, priorities: List<Int>
+        percent: Int, zone: FhcZone, priorities: List<Int>, variant: Int
     ): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -371,6 +380,7 @@ object Certificate {
 
         c.drawColor(Color.parseColor("#FCFBF7"))
         c.drawRect(0f, 0f, W.toFloat(), 10f, Paint().apply { color = accent })
+        decorate(c, deep, accent, variant, light = true)
 
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#14161F")
@@ -467,7 +477,7 @@ object Certificate {
      * ------------------------------------------------------------------ */
     private fun renderBanner(
         customerName: String, advisor: String, score: Double,
-        percent: Int, zone: FhcZone, priorities: List<Int>
+        percent: Int, zone: FhcZone, priorities: List<Int>, variant: Int
     ): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -484,6 +494,11 @@ object Certificate {
                 )
             }
         )
+
+        c.save()
+        c.clipRect(0f, 0f, W.toFloat(), 250f)
+        decorate(c, deep, accent, variant, light = false)
+        c.restore()
 
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
@@ -562,6 +577,32 @@ object Certificate {
         sub.textAlign = Paint.Align.RIGHT
         c.drawText("INC CRM", W - 80f, H - 70f, sub)
         return bmp
+    }
+
+    /** variant 0 plain · 1 glow · 2 texture */
+    private fun decorate(c: Canvas, deep: Int, accent: Int, variant: Int, light: Boolean) {
+        when (variant) {
+            1 -> {
+                val glow = RadialGradient(
+                    W * 0.5f, H * 0.18f, W * 0.85f,
+                    blend(if (light) 0xFFFFFFFF.toInt() else deep, accent, if (light) 0.10f else 0.30f),
+                    Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+                c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { shader = glow })
+            }
+            2 -> {
+                val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = accent
+                    alpha = if (light) 26 else 34
+                    strokeWidth = 1.6f
+                }
+                var x = -H.toFloat()
+                while (x < W) {
+                    c.drawLine(x, 0f, x + H, H.toFloat(), p)
+                    x += 46f
+                }
+            }
+        }
     }
 
     private fun palette(zone: FhcZone): Pair<Int, Int> = when (zone) {

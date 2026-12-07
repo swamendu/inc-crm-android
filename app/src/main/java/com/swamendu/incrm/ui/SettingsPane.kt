@@ -214,6 +214,41 @@ fun SettingsPane(
             }
         }
 
+        SectionLabel("Splash screen")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            var quoteOn by remember { mutableStateOf(Prefs.splashQuote(ctx)) }
+            var taglineOn by remember { mutableStateOf(Prefs.splashTagline(ctx)) }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Daily quote", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("A different line on every launch", fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = quoteOn, onCheckedChange = {
+                    quoteOn = it
+                    Prefs.setSplashQuote(ctx, it)
+                })
+            }
+            Hairline(Modifier.padding(start = 16.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Subtitle under the name", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    Text("\"Insurance calling desk\"", fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = taglineOn, onCheckedChange = {
+                    taglineOn = it
+                    Prefs.setSplashTagline(ctx, it)
+                })
+            }
+        }
+
         SectionLabel(S.get("s.security", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             var lockOn by remember { mutableStateOf(Prefs.lockEnabled(ctx)) }

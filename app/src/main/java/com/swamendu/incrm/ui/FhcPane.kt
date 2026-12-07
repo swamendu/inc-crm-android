@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -250,6 +251,7 @@ fun FhcPane(
                 onClick = {
                     customer.applyFhc(answers)
                     state.persist()
+                    state.bump()
                     toast(ctx, "Check-up saved: " + String.format(java.util.Locale.ROOT, "%.1f", live.scaled) + "/50")
                     showingResult = true
                 },
@@ -296,10 +298,19 @@ private fun FhcResultView(
     val z = zone ?: result.zone
     val color = zoneColor(z)
     var certStyle by remember { mutableStateOf(com.swamendu.incrm.Prefs.certStyle(ctx)) }
+    var certVariant by remember { mutableStateOf(com.swamendu.incrm.Prefs.certVariant(ctx)) }
 
     fun buildCertificate(): android.graphics.Bitmap = com.swamendu.incrm.Certificate.render(
-        customerName, advisor, score, percent, z, result.priorities, certStyle
+        customerName, advisor, score, percent, z, result.priorities, certStyle, certVariant
     )
+
+    // the actual design, shown small so you can see what you are about to share
+    val preview = remember(certStyle, certVariant, score, z) {
+        val full = com.swamendu.incrm.Certificate.render(
+            customerName, advisor, score, percent, z, result.priorities, certStyle, certVariant
+        )
+        android.graphics.Bitmap.createScaledBitmap(full, 405, 506, true)
+    }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Column(
@@ -395,6 +406,29 @@ private fun FhcResultView(
                     com.swamendu.incrm.Prefs.setCertStyle(ctx, i)
                 }
             }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            for ((i, label) in listOf("Plain", "Glow", "Lines").withIndex()) {
+                Chip(label, certVariant == i) {
+                    certVariant = i
+                    com.swamendu.incrm.Prefs.setCertVariant(ctx, i)
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            androidx.compose.foundation.Image(
+                bitmap = preview.asImageBitmap(),
+                contentDescription = "Certificate preview",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth().padding(6.dp)
+            )
         }
         Spacer(Modifier.height(12.dp))
 

@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -51,6 +52,8 @@ import kotlinx.coroutines.delay
 fun SplashScreen(onFinished: () -> Unit) {
     val ctx = LocalContext.current
     val quote: Quote = remember { Quotes.next(ctx) }
+    val showQuote = remember { com.swamendu.incrm.Prefs.splashQuote(ctx) }
+    val showTagline = remember { com.swamendu.incrm.Prefs.splashTagline(ctx) }
 
     var logoIn by remember { mutableStateOf(false) }
     var nameIn by remember { mutableStateOf(false) }
@@ -114,9 +117,10 @@ fun SplashScreen(onFinished: () -> Unit) {
             Image(
                 painter = painterResource(R.drawable.logo),
                 contentDescription = null,
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(96.dp)
+                    .clip(RoundedCornerShape(22.dp))
                     .scale(logoScale)
                     .alpha(logoAlpha)
             )
@@ -130,17 +134,19 @@ fun SplashScreen(onFinished: () -> Unit) {
                 letterSpacing = 3.sp,
                 modifier = Modifier.alpha(nameAlpha)
             )
-            Text(
-                "Insurance calling desk",
-                color = Color.White.copy(alpha = 0.55f),
-                fontSize = 11.5.sp,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.alpha(nameAlpha)
-            )
+            if (showTagline) {
+                Text(
+                    "Insurance calling desk",
+                    color = Color.White.copy(alpha = 0.55f),
+                    fontSize = 11.5.sp,
+                    letterSpacing = 1.4.sp,
+                    modifier = Modifier.alpha(nameAlpha)
+                )
+            }
 
             Spacer(Modifier.height(42.dp))
 
-            Surface(
+            if (showQuote) Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = Color.White.copy(alpha = 0.07f),
                 modifier = Modifier.fillMaxWidth().alpha(quoteAlpha)

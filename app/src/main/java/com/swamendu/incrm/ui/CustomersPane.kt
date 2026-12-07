@@ -84,11 +84,12 @@ fun CustomersPane(
     }
 
     // counts are computed once per data change, not per frame
-    val stageCounts = remember(state.customers.size) {
+    val stageCounts = remember(state.dataVersion, state.customers.size) {
         Stage.all.associateWith { s -> state.customers.count { it.stage == s } }
     }
 
     val filtered = remember(
+        state.dataVersion,
         state.customers.size,
         state.filter.query,
         state.filter.stage,
@@ -103,7 +104,7 @@ fun CustomersPane(
     val page = state.page.coerceIn(1, totalPages)
     val start = (page - 1) * state.pageSize
     val pageItems = filtered.drop(start).take(state.pageSize)
-    val pageValue = remember(state.customers.size, state.filter.query, state.filter.stage, page) {
+    val pageValue = remember(state.dataVersion, state.customers.size, state.filter.query, state.filter.stage, page) {
         pageItems.sumOf { it.totalSpend }
     }
 

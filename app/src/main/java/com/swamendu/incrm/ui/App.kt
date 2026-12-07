@@ -101,6 +101,12 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     var reminderHour by mutableStateOf(9)
     var reminderMinute by mutableStateOf(30)
     var lastBackupAt by mutableStateOf(0L)
+    /**
+     * Bumped whenever a customer's fields change. Customer is a mutable data
+     * class, so editing it does not invalidate Compose by itself — this counter
+     * is what makes the list repaint (the FHC column was staying blank).
+     */
+    var dataVersion by mutableStateOf(0)
     var tab by mutableStateOf(Tab.HOME)
 
     var detailId by mutableStateOf<String?>(null)
@@ -209,6 +215,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
      * coalesces rapid edits. The snapshot is taken on the calling thread.
      */
     fun persist() {
+        dataVersion++
         val snapshot = customers.toList()
         Prefs.setDueCount(ctx, snapshot.count { it.isDueToday() })
         saveJob?.cancel()
@@ -279,6 +286,8 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     }
 
     /** Moves everything from [dropIds] into [keepId], then deletes the rest. */
+    fun bump() { dataVersion++ }
+
     fun mergeCustomers(keepId: String, dropIds: List<String>): Int {
         val keep = byId(keepId) ?: return 0
         var merged = 0
