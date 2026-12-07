@@ -174,26 +174,23 @@ fun DetailPane(
             }
 
             Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                StageSelector(c.stage, onSelect = { state.setStage(id, it) })
-                Spacer(Modifier.weight(1f))
-                ActionIcon(AppIcons.Table, Indigo, "Finance") { finOpen = true }
-                ActionIcon(AppIcons.WhatsApp, Green, "WhatsApp") {
+            StageSelector(c.stage, onSelect = { state.setStage(id, it) })
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                ActionIcon(AppIcons.Table, Indigo, "Finance", modifier = Modifier.weight(1f)) { finOpen = true }
+                ActionIcon(AppIcons.WhatsApp, Green, "WhatsApp", modifier = Modifier.weight(1f)) {
                     if (Phone.withCountryCode(c.phone).length >= 10) waOpen = true
                     else toast(ctx, "No phone number.")
                 }
-                Spacer(Modifier.width(6.dp))
-                ActionIcon(Icons.Filled.Call, Indigo, "Call") {
+                ActionIcon(Icons.Filled.Call, Indigo, "Call", modifier = Modifier.weight(1f)) {
                     val d = Phone.digits(c.phone)
                     if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
                 }
-                Spacer(Modifier.width(6.dp))
-                ActionIcon(AppIcons.Message, Amber, "SMS") {
+                ActionIcon(AppIcons.Message, Amber, "SMS", modifier = Modifier.weight(1f)) {
                     val d = Phone.digits(c.phone)
                     if (d.isNotEmpty()) openUrl(ctx, "sms:$d") else toast(ctx, "No phone number.")
                 }
-                Spacer(Modifier.width(6.dp))
-                ActionIcon(Icons.Filled.Place, Color(0xFF7E22CE), "Directions") {
+                ActionIcon(Icons.Filled.Place, Color(0xFF7E22CE), "Directions", modifier = Modifier.weight(1f)) {
                     val q = listOf(c.address, c.district, c.pincode).filter { it.isNotBlank() }.joinToString(", ")
                     if (q.isNotBlank()) {
                         openUrl(ctx, com.swamendu.incrm.Wa.directionsUrl(q))

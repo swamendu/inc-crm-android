@@ -254,23 +254,31 @@ fun ActionIcon(
     tint: Color,
     description: String,
     enabled: Boolean = true,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .background(
-                if (enabled) tint.copy(alpha = 0.07f) else Color.Transparent,
-                RoundedCornerShape(8.dp)
-            )
-            .clickable(enabled = enabled) { onClick() },
-        contentAlignment = Alignment.Center
+    Column(
+        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        modifier = modifier
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = description,
-            tint = if (enabled) tint else tint.copy(alpha = 0.3f),
-            modifier = Modifier.size(17.dp)
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .background(
+                    if (enabled) tint.copy(alpha = 0.07f) else Color.Transparent,
+                    RoundedCornerShape(8.dp)
+                )
+                .clickable(enabled = enabled) { onClick() },
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            Icon(icon, description, Modifier.size(17.dp), tint = tint)
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            description,
+            fontSize = 8.5.sp,
+            maxLines = 1,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
