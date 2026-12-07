@@ -925,6 +925,7 @@ fun CrmApp(
                         }
                     )
                     Tab.CUSTOMERS -> CustomersPane(
+                        onFhc = { fhcCustomerId = it },
                         state = state,
                         onOpen = { state.detailId = it },
                         onAdd = {

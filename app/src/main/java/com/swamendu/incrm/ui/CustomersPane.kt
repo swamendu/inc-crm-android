@@ -2,6 +2,7 @@ package com.swamendu.incrm.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,9 +61,11 @@ import kotlinx.coroutines.delay
 fun CustomersPane(
     state: CrmState,
     onOpen: (String) -> Unit,
-    onAdd: () -> Unit
+    onAdd: () -> Unit,
+    onFhc: (String) -> Unit
 ) {
     val ctx = LocalContext.current
+    var menuFor by remember { mutableStateOf<String?>(null) }
     var sortOpen by remember { mutableStateOf(false) }
     var selectMode by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -246,16 +249,34 @@ fun CustomersPane(
                 if (state.tableView) {
                     MatrixRow(c, onClick = {
                         if (selectMode) toggle(c.id) else onOpen(c.id)
-                    }, onCall = {
+                    }, onLongClick = { menuFor = c.id }, onCall = {
                         val d = Phone.digits(c.phone)
                         if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
+                    }, menu = {
+                        CustomerMenu(
+                            c = c, state = state,
+                            expanded = menuFor == c.id,
+                            onDismiss = { menuFor = null },
+                            onEdit = { state.editorId = c.id; state.editorOpen = true },
+                            onFhc = { onFhc(c.id) },
+                            onOpen = { onOpen(c.id) }
+                        )
                     })
                 } else {
                     CustomerRow(c, onClick = {
                         if (selectMode) toggle(c.id) else onOpen(c.id)
-                    }, onCall = {
+                    }, onLongClick = { menuFor = c.id }, onCall = {
                         val d = Phone.digits(c.phone)
                         if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
+                    }, menu = {
+                        CustomerMenu(
+                            c = c, state = state,
+                            expanded = menuFor == c.id,
+                            onDismiss = { menuFor = null },
+                            onEdit = { state.editorId = c.id; state.editorOpen = true },
+                            onFhc = { onFhc(c.id) },
+                            onOpen = { onOpen(c.id) }
+                        )
                     })
                 }
                     }
@@ -363,14 +384,15 @@ fun CustomersPane(
 }
 
 /* ---------------- matrix row ---------------- */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
+private fun MatrixRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit, onCall: () -> Unit, menu: @Composable () -> Unit) {
     val due = c.followUp()
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -447,14 +469,15 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
 }
 
 /* ---------------- card row ---------------- */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun CustomerRow(c: Customer, onClick: () -> Unit, onCall: () -> Unit) {
+private fun CustomerRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit, onCall: () -> Unit, menu: @Composable () -> Unit) {
     val due = c.followUp()
     Row(
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable { onClick() }
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
