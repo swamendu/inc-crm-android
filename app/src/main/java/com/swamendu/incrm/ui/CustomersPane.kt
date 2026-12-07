@@ -399,7 +399,7 @@ private fun MatrixRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Unit,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                c.name.ifBlank { "Unknown" },
+                c.name.ifBlank { com.swamendu.incrm.Phone.pretty(c.phone) },
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -486,11 +486,11 @@ private fun CustomerRow(c: Customer, onClick: () -> Unit, onLongClick: () -> Uni
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(c.name.ifBlank { "?" }, c.id.hashCode(), 34)
+        Avatar(c.name.ifBlank { "#" }, c.id.hashCode(), 34)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                c.name.ifBlank { "Unknown name" },
+                c.name.ifBlank { com.swamendu.incrm.Phone.pretty(c.phone) },
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
