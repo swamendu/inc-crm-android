@@ -236,7 +236,7 @@ fun CustomersPane(
 
         /* ---- rows ---- */
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            items(pageItems, key = { it.id }) { c ->
+            items(pageItems, key = { it.id + "#" + state.dataVersion }) { c ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (selectMode) {
                         Checkbox(
