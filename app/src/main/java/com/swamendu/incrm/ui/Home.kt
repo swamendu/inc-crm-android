@@ -422,7 +422,7 @@ private fun QueueRow(
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                if (c.hasFinance) "₹" + ValueParser.compact(c.coverGap) else "—",
+                if (c.hasFinance) "gap ₹" + ValueParser.compact(c.coverGap) else "—",
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Green,
@@ -623,7 +623,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                     )
                 }
                 Text(
-                    if (c.hasFinance) "₹" + ValueParser.compact(c.coverGap) else "—",
+                    if (c.hasFinance) "gap ₹" + ValueParser.compact(c.coverGap) else "—",
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Green,

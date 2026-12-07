@@ -575,6 +575,8 @@ fun CrmApp(
     var showContacts by remember { mutableStateOf(false) }
     var showCard by remember { mutableStateOf(false) }
     var showImport by remember { mutableStateOf(false) }
+    var showFaq by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -826,6 +828,48 @@ fun CrmApp(
         )
     }
 
+    if (showFaq) {
+        AlertDialog(
+            onDismissRequest = { showFaq = false },
+            title = { Text("FAQs", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    Faq("How do I import my billing sheet?",
+                        "Settings -> Import customers -> Choose Excel file. Only name, phone, address, district and pincode are kept; bills and product rows are ignored.")
+                    Faq("What is the gap?",
+                        "Cover needed minus the cover he already has. Cover needed follows the HDFC Life age multiple: 25x income up to 35, 20x to 45, 15x to 50, 10x to 60.")
+                    Faq("Why does a customer show a plus sign?",
+                        "No age or income entered yet. Tap the plus, fill both, save.")
+                    Faq("Where is my data?",
+                        "Only on this phone, encrypted. A copy is written automatically once a day; Settings -> Automatic backups restores any of the last five.")
+                    Faq("How do I move to a new phone?",
+                        "Settings -> Back up to a file, optionally with a password, then Restore from backup on the new phone.")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showFaq = false }) { Text("Close") } }
+        )
+    }
+
+    if (showAbout) {
+        AlertDialog(
+            onDismissRequest = { showAbout = false },
+            title = { Text("About this app", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    AboutLine("App", "INC CRM")
+                    AboutLine("Version", runCatching {
+                        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+                    }.getOrNull() ?: "7.2")
+                    AboutLine("Android API", android.os.Build.VERSION.SDK_INT.toString())
+                    AboutLine("Device", android.os.Build.MODEL)
+                    AboutLine("Storage", "This device only, encrypted")
+                    AboutLine("Internet", "Not required")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showAbout = false }) { Text("Close") } }
+        )
+    }
+
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
@@ -885,22 +929,9 @@ fun CrmApp(
                 menuOpen = menuOpen,
                 onMenuOpen = { menuOpen = true },
                 onMenuDismiss = { menuOpen = false },
-                onExport = {
-                    menuOpen = false
-                    showExport = true
-                },
-                onBackup = {
-                    menuOpen = false
-                    backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
-                },
-                onRestore = {
-                    menuOpen = false
-                    restoreLauncher.launch(arrayOf("application/json", "*/*"))
-                },
-                onReset = {
-                    menuOpen = false
-                    confirmReset = true
-                }
+                onFaq = { showFaq = true },
+                onAbout = { showAbout = true },
+                onExit = { confirmExit = true }
             )
 
             Box(Modifier.weight(1f)) {
@@ -1129,10 +1160,9 @@ private fun AppBar(
     menuOpen: Boolean,
     onMenuOpen: () -> Unit,
     onMenuDismiss: () -> Unit,
-    onExport: () -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
-    onReset: () -> Unit
+    onFaq: () -> Unit,
+    onAbout: () -> Unit,
+    onExit: () -> Unit
 ) {
     val title = when (tab) {
         Tab.HOME -> S.get("home.today", lang)
@@ -1169,30 +1199,20 @@ private fun AppBar(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = onMenuDismiss) {
                     DropdownMenuItem(
-                        text = { Text("Export / PDF", fontSize = 13.sp) },
-                        leadingIcon = { Icon(AppIcons.Document, null, Modifier.size(18.dp)) },
-                        onClick = onExport
+                        text = { Text("FAQs", fontSize = 13.sp) },
+                        leadingIcon = { Icon(AppIcons.Message, null, Modifier.size(18.dp)) },
+                        onClick = { onMenuDismiss(); onFaq() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("About this app", fontSize = 13.sp) },
+                        leadingIcon = { Icon(AppIcons.Shield, null, Modifier.size(18.dp)) },
+                        onClick = { onMenuDismiss(); onAbout() }
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Backup to file", fontSize = 13.sp) },
-                        leadingIcon = { Icon(AppIcons.Download, null, Modifier.size(18.dp)) },
-                        onClick = onBackup
-                    )
-                    DropdownMenuItem(
-                        text = { Text(S.get("u.restoreBackup"), fontSize = 13.sp) },
-                        leadingIcon = { Icon(AppIcons.Upload, null, Modifier.size(18.dp)) },
-                        onClick = onRestore
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = {
-                            Text("Delete all data", fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
-                        },
-                        leadingIcon = {
-                            Icon(AppIcons.Shield, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
-                        },
-                        onClick = onReset
+                        text = { Text("Exit", fontSize = 13.sp) },
+                        leadingIcon = { Icon(AppIcons.Home, null, Modifier.size(18.dp)) },
+                        onClick = { onMenuDismiss(); onExit() }
                     )
                 }
             }
@@ -1229,5 +1249,25 @@ private fun BottomNav(current: Tab, lang: Lang, onSelect: (Tab) -> Unit) {
                 )
             )
         }
+    }
+}
+
+@Composable
+private fun Faq(q: String, a: String) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(q, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+        Text(a, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun AboutLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(
+            label, fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(96.dp)
+        )
+        Text(value, fontSize = 11.sp, modifier = Modifier.weight(1f))
     }
 }
