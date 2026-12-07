@@ -79,7 +79,13 @@ fun StagePill(stage: Stage, modifier: Modifier = Modifier) {
             .background(bg, RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     ) {
-        Text(stage.label, color = fg, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        val short = when (stage) {
+            Stage.LOST -> "Not int."
+            Stage.INTERESTED -> "Interest"
+            Stage.FOLLOW_UP -> "Follow-up"
+            else -> stage.label
+        }
+        Text(short, color = fg, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
