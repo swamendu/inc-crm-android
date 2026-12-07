@@ -376,7 +376,6 @@ private fun TodaySection(
     }
 }
 
-@Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun QueueRow(
@@ -603,7 +602,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .combinedClickable(onClick = { onOpen(c.id) }, onLongClick = onLongClick)
+                    .clickable { onOpen(c.id) }
                     .padding(horizontal = 16.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
