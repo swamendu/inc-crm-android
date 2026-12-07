@@ -201,7 +201,8 @@ object CardRenderer {
             alpha = 140
             textSize = 18f
         }
-        c.drawText("INC CRM", 64f, H - 26f, foot)
+        val footX = if (template.layout == 4) W * 0.42f + 46f else 64f
+        c.drawText("INC CRM", footX, H - 26f, foot)
         return bmp
     }
 

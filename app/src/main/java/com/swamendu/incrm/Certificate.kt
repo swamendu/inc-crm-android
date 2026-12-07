@@ -101,7 +101,7 @@ object Certificate {
         white.textAlign = Paint.Align.LEFT
 
         // ---- medal avatar (no emoji, no face) ----
-        drawMedal(c, W / 2f, 300f, 78f, accent, deep, score)
+        drawMedal(c, W / 2f, 285f, 72f, accent, deep, score)
 
         // ---- score, clear of the medal ----
         y = 520f
@@ -135,15 +135,16 @@ object Certificate {
         gold.textAlign = Paint.Align.CENTER
         c.drawText(ribbonText, W / 2f, y + 104f, gold)
         gold.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        gold.textAlign = Paint.Align.LEFT
 
         // ---- who ----
         white.textSize = 46f
         white.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        c.drawText(customerName.ifBlank { "Customer" }.uppercase(), W / 2f, y + 190f, white)
+        c.drawText(customerName.ifBlank { "Customer" }.uppercase(), W / 2f, y + 172f, white)
         white.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         white.textAlign = Paint.Align.LEFT
 
-        y += 232f
+        y += 214f
 
         // priorities
         y += 250f
@@ -187,8 +188,11 @@ object Certificate {
             body.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
 
             y += 30f
-            for (line in wrap(q.fix[0], sub, W - 230f)) {
-                c.drawText(line, 130f, y, sub)
+            val lines = wrap(q.fix[0], sub, W - 230f).take(2)
+            for ((i, line) in lines.withIndex()) {
+                val text = if (i == 1 && wrap(q.fix[0], sub, W - 230f).size > 2)
+                    line.dropLast(1) + "…" else line
+                c.drawText(text, 130f, y, sub)
                 y += 27f
             }
         }
