@@ -56,6 +56,7 @@ fun SettingsPane(
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    onOpenBackups: () -> Unit,
     onOpenCard: () -> Unit,
     onExport: () -> Unit,
     onBackup: () -> Unit,
@@ -338,6 +339,11 @@ fun SettingsPane(
             SettingRow(
                 AppIcons.People, "Possible duplicates",
                 "Same name, different mobile numbers", onOpenDuplicates
+            )
+            Hairline(Modifier.padding(start = 52.dp))
+            SettingRow(
+                AppIcons.Document, "Automatic backups",
+                "One saved every day, restore any of the last five", onOpenBackups
             )
             Hairline(Modifier.padding(start = 52.dp))
             SettingRow(

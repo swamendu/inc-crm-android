@@ -294,13 +294,28 @@ object Store {
         return c
     }
 
-    fun writeTo(out: OutputStream, customers: List<Customer>) {
-        out.write(toJson(customers).toByteArray(Charsets.UTF_8))
+    /** With a password the file is protected; without one it stays readable JSON. */
+    fun writeTo(out: OutputStream, customers: List<Customer>, password: String = "") {
+        val json = toJson(customers)
+        val payload = if (password.isBlank()) json else PasswordCrypto.encrypt(json, password)
+        out.write(payload.toByteArray(Charsets.UTF_8))
         out.flush()
     }
 
-    fun readFrom(input: InputStream): List<Customer> =
-        parse(input.readBytes().toString(Charsets.UTF_8))
+    /** Returns null when a password-protected file needs a password. */
+    fun readFrom(input: InputStream, password: String = ""): List<Customer>? {
+        val raw = input.readBytes().toString(Charsets.UTF_8)
+        val text = when {
+            PasswordCrypto.isProtected(raw) ->
+                if (password.isBlank()) return null else PasswordCrypto.decrypt(raw, password) ?: return null
+            Crypto.isEncrypted(raw) -> Crypto.decrypt(raw)
+            else -> raw
+        }
+        return parse(text)
+    }
+
+    fun needsPassword(input: InputStream): Boolean =
+        input.readBytes().toString(Charsets.UTF_8).let { PasswordCrypto.isProtected(it) }
 
     /** Snapshot taken before an import so it can be undone. */
     fun snapshot(ctx: Context, customers: List<Customer>): Boolean = runCatching {
@@ -331,6 +346,27 @@ object Store {
         dir.listFiles()?.sortedByDescending { it.name }?.drop(5)?.forEach { it.delete() }
         true
     }.getOrDefault(false)
+
+    data class AutoBackup(val file: File, val label: String, val customers: Int, val bytes: Long)
+
+    fun listAutoBackups(ctx: Context): List<AutoBackup> {
+        val dir = File(ctx.filesDir, "backup")
+        val files = dir.listFiles()?.filter { it.name.endsWith(".json") } ?: return emptyList()
+        return files.sortedByDescending { it.name }.map { f ->
+            val count = runCatching {
+                val raw = f.readText()
+                val text = if (Crypto.isEncrypted(raw)) Crypto.decrypt(raw) else raw
+                parse(text).size
+            }.getOrDefault(0)
+            AutoBackup(f, f.name.removePrefix("auto_").removeSuffix(".json"), count, f.length())
+        }
+    }
+
+    fun restoreAutoBackup(backup: AutoBackup): List<Customer>? = runCatching {
+        val raw = backup.file.readText()
+        val text = if (Crypto.isEncrypted(raw)) Crypto.decrypt(raw) else raw
+        parse(text)
+    }.getOrNull()
 
     fun autoBackupCount(ctx: Context): Int =
         File(ctx.filesDir, "backup").listFiles()?.size ?: 0

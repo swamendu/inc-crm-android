@@ -32,6 +32,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -544,11 +545,16 @@ fun CrmApp(
     var showExport by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var pendingExport by remember { mutableStateOf<ExportRequest?>(null) }
+    var backupPassword by remember { mutableStateOf("") }
     var showWalkthrough by remember { mutableStateOf(!Prefs.walkthroughDone(ctx)) }
     var showDictionary by remember { mutableStateOf(false) }
     var showCallNext by remember { mutableStateOf(false) }
     var showDuplicates by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
+    var backupPasswordFor by remember { mutableStateOf<String?>(null) }   // filename awaiting a password
+    var restoreUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var showRestorePassword by remember { mutableStateOf(false) }
+    var showAutoBackups by remember { mutableStateOf(false) }
     var fhcCustomerId by remember { mutableStateOf<String?>(null) }
     var showContacts by remember { mutableStateOf(false) }
     var showCard by remember { mutableStateOf(false) }
@@ -576,14 +582,28 @@ fun CrmApp(
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             scope.launch {
-                val loaded = withContext(Dispatchers.IO) {
-                    runCatching { ctx.contentResolver.openInputStream(uri)?.use { Store.readFrom(it) } }.getOrNull()
+                val protected = withContext(Dispatchers.IO) {
+                    runCatching {
+                        ctx.contentResolver.openInputStream(uri)?.use {
+                            val raw = it.readBytes().toString(Charsets.UTF_8)
+                            com.swamendu.incrm.PasswordCrypto.isProtected(raw)
+                        } ?: false
+                    }.getOrDefault(false)
                 }
-                if (loaded.isNullOrEmpty()) {
-                    toast(ctx, "That file could not be read as a CRM backup.")
+                if (protected) {
+                    restoreUri = uri
+                    showRestorePassword = true
                 } else {
-                    state.replaceAll(loaded)
-                    toast(ctx, "Restored ${loaded.size} customers.")
+                    val loaded = withContext(Dispatchers.IO) {
+                        runCatching {
+                            ctx.contentResolver.openInputStream(uri)?.use { Store.readFrom(it) }
+                        }.getOrNull()
+                    }
+                    if (loaded.isNullOrEmpty()) toast(ctx, "That file could not be read as a CRM backup.")
+                    else {
+                        state.replaceAll(loaded)
+                        toast(ctx, "Restored ${loaded.size} customers.")
+                    }
                 }
             }
         }
@@ -596,7 +616,9 @@ fun CrmApp(
             scope.launch {
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
-                        ctx.contentResolver.openOutputStream(uri)?.use { Store.writeTo(it, state.customers) }
+                        ctx.contentResolver.openOutputStream(uri)?.use {
+                            Store.writeTo(it, state.customers, backupPassword)
+                        }
                         true
                     }.getOrDefault(false)
                 }
@@ -687,6 +709,102 @@ fun CrmApp(
         }
     }
 
+    val backupTarget = backupPasswordFor
+    if (backupTarget != null) {
+        var pw by remember(backupTarget) { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { backupPasswordFor = null },
+            title = { Text("Protect this backup?", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text(
+                        "A password encrypts the file, so it is safe to keep in Drive or send " +
+                            "on WhatsApp. Leave it empty for a plain, readable file.",
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = pw,
+                        onValueChange = { pw = it },
+                        singleLine = true,
+                        label = { Text("Password (optional)", fontSize = 11.sp) },
+                        visualTransformation =
+                            androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (pw.isNotEmpty() && pw.length < 6) {
+                        Spacer(Modifier.height(4.dp))
+                        Text("At least 6 characters", fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = pw.isEmpty() || pw.length >= 6,
+                    onClick = {
+                        backupPassword = pw
+                        backupPasswordFor = null
+                        backupLauncher.launch(backupTarget)
+                    }
+                ) { Text("Continue") }
+            },
+            dismissButton = { TextButton(onClick = { backupPasswordFor = null }) { Text("Cancel") } }
+        )
+    }
+
+    if (showRestorePassword) {
+        var pw by remember { mutableStateOf("") }
+        var wrong by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showRestorePassword = false },
+            title = { Text("Password needed", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text("This backup is encrypted.", fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = pw,
+                        onValueChange = { pw = it; wrong = false },
+                        singleLine = true,
+                        label = { Text("Password", fontSize = 11.sp) },
+                        isError = wrong,
+                        visualTransformation =
+                            androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (wrong) {
+                        Spacer(Modifier.height(4.dp))
+                        Text("Wrong password", fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = pw.isNotEmpty(), onClick = {
+                    val uri = restoreUri
+                    scope.launch {
+                        val loaded = withContext(Dispatchers.IO) {
+                            runCatching {
+                                ctx.contentResolver.openInputStream(uri!!)?.use { Store.readFrom(it, pw) }
+                            }.getOrNull()
+                        }
+                        if (loaded.isNullOrEmpty()) {
+                            wrong = true
+                        } else {
+                            state.replaceAll(loaded)
+                            showRestorePassword = false
+                            toast(ctx, "Restored ${loaded.size} customers.")
+                        }
+                    }
+                }) { Text("Restore") }
+            },
+            dismissButton = { TextButton(onClick = { showRestorePassword = false }) { Text("Cancel") } }
+        )
+    }
+
     if (confirmExit) {
         AlertDialog(
             onDismissRequest = { confirmExit = false },
@@ -772,10 +890,8 @@ fun CrmApp(
                         onGoCustomers = { state.tab = Tab.CUSTOMERS },
                         onImport = { state.tab = Tab.IMPORT },
                         onBackup = {
-                            backupLauncher.launch(
-                                "INC_CRM_backup_" +
-                                    Dates.formatDay(System.currentTimeMillis()).replace('/', '-') + ".json"
-                            )
+                            backupPasswordFor = "INC_CRM_backup_" +
+                                Dates.formatDay(System.currentTimeMillis()).replace('/', '-') + ".json"
                         },
                         onCallNext = {
                             state.startCallQueue()
@@ -818,6 +934,7 @@ fun CrmApp(
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },
+                        onOpenBackups = { showAutoBackups = true },
                         onOpenCard = { showCard = true },
                         onExport = { showExport = true },
                         onBackup = {
@@ -894,6 +1011,13 @@ fun CrmApp(
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
             color = MaterialTheme.colorScheme.background) {
             CardPane { showCard = false }
+        }
+    }
+
+    if (showAutoBackups) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+            color = MaterialTheme.colorScheme.background) {
+            BackupsPane(state) { showAutoBackups = false }
         }
     }
 
