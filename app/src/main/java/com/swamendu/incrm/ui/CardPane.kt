@@ -74,6 +74,7 @@ import java.io.File
 fun CardPane(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
@@ -483,6 +484,15 @@ fun CardPane(onBack: () -> Unit) {
             Field("Phone", profile.phone) { persist(profile.copy(phone = it)) }
             Field("Email", profile.email) { persist(profile.copy(email = it)) }
             Field("Address", profile.address) { persist(profile.copy(address = it)) }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    persist(profile)
+                    focusManager.clearFocus()
+                    toast(ctx, "Card saved.")
+                },
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) { Text("Save card", fontSize = 13.5.sp) }
             Spacer(Modifier.height(24.dp))
         }
     }

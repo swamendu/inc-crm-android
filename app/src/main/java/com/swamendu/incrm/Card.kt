@@ -281,7 +281,14 @@ object CardRenderer {
 
         // small company logo, bottom-right, always clear of the text block
         if (logo != null) {
-            val box = RectF(W - 108f, H - 108f, W - 40f, H - 40f)
+            // keep the logo clear of the portrait and inside a band when there is one
+            val box = when (template.layout) {
+                1 -> RectF(60f, H - 108f, 128f, H - 40f)      // side panel: photo is right
+                5 -> RectF(W - 128f, H - 116f, W - 60f, H - 48f) // bottom band: inside the band
+                8 -> RectF(60f, H - 108f, 128f, H - 40f)      // duotone: photo is left, text right
+                9 -> RectF(60f, H - 108f, 128f, H - 40f)      // strip: photo is right
+                else -> RectF(W - 108f, H - 108f, W - 40f, H - 40f)
+            }
             c.save()
             val clip = Path().apply { addRoundRect(box, 10f, 10f, Path.Direction.CW) }
             c.clipPath(clip)
