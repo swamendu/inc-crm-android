@@ -154,7 +154,7 @@ class BootReceiver : BroadcastReceiver() {
 }
 
 /** Shows today's reminder if its time has passed and it has not been shown yet. */
-fun catchUp(ctx: Context) {
+fun catchUpReminder(ctx: Context) {
     if (!Prefs.reminderEnabled(ctx)) return
     val cal = java.util.Calendar.getInstance()
     val nowMin = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
@@ -163,7 +163,7 @@ fun catchUp(ctx: Context) {
     val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
     if (Prefs.lastReminderDay(ctx) == today) return
     runCatching {
-        showNow(ctx)
+        Notify.showNow(ctx)
         Prefs.setLastReminderDay(ctx, today)
     }
 }
