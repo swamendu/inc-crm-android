@@ -429,6 +429,18 @@ fun SettingsPane(
                         Chip(label, active) { state.setReminder(true, h, m) }
                     }
                 }
+                Spacer(Modifier.height(6.dp))
+                TextButton(
+                    onClick = {
+                        if (!Notify.canPost(ctx)) {
+                            toast(ctx, "Notifications are blocked for this app. Allow them in Android settings.")
+                        } else {
+                            Notify.showNow(ctx)
+                            toast(ctx, "Sent. Check your notification shade.")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Send a test notification now", fontSize = 11.5.sp) }
                 if (state.reminderOn && !Notify.canPost(ctx)) {
                     Spacer(Modifier.height(6.dp))
                     Text(

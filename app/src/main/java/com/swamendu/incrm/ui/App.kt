@@ -614,9 +614,8 @@ fun CrmApp(
         state.loadAsync()
         Notify.ensureChannel(ctx)
         Notify.schedule(ctx)
-        if (Prefs.reminderEnabled(ctx) && !Notify.canPost(ctx)) {
-            notifPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
+        // the onboarding dialog owns the permission request; asking here as well
+        // produced two prompts on top of each other
     }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
