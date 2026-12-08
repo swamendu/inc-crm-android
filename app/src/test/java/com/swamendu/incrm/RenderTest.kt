@@ -92,6 +92,25 @@ class RenderTest {
      * colours can be looked at rather than only measured.
      */
     @Test
+    fun contrastForEveryCardPalette() {
+        val bad = mutableListOf<String>()
+        for (t in CardTemplates.all) {
+            val bg = androidx.compose.ui.graphics.Color(t.background)
+            val ink = androidx.compose.ui.graphics.Color(t.ink)
+            val accent = androidx.compose.ui.graphics.Color(t.accent)
+            val nameRatio = com.swamendu.incrm.ui.Themes.contrast(ink, bg)
+            val accentRatio = com.swamendu.incrm.ui.Themes.contrast(accent, bg)
+            if (nameRatio < 4.5) bad += "${t.name} name ${"%.2f".format(nameRatio)}"
+            if (accentRatio < 3.0) bad += "${t.name} accent ${"%.2f".format(accentRatio)}"
+        }
+        println("card palettes checked: ${CardTemplates.all.size}")
+        if (bad.isEmpty()) println("ALL CARD PALETTES PASS") else {
+            println("FAILING PALETTES (${bad.size}):")
+            bad.distinct().forEach { println("  $it") }
+        }
+    }
+
+    @Test
     fun renderThemeScreens() {
         for (t in com.swamendu.incrm.ui.Themes.all) {
             for (dark in listOf(false, true)) {
