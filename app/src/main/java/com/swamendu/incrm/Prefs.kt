@@ -149,6 +149,12 @@ object Prefs {
         sp(ctx).edit().putBoolean("perm_asked", true).apply()
     }
 
+    fun lastReminderDay(ctx: Context): String = sp(ctx).getString("reminder_day", "") ?: ""
+
+    fun setLastReminderDay(ctx: Context, day: String) {
+        sp(ctx).edit().putString("reminder_day", day).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

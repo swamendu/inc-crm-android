@@ -614,6 +614,7 @@ fun CrmApp(
         state.loadAsync()
         Notify.ensureChannel(ctx)
         Notify.schedule(ctx)
+        Notify.catchUp(ctx)
         // the onboarding dialog owns the permission request; asking here as well
         // produced two prompts on top of each other
     }

@@ -133,7 +133,13 @@ object Notify {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        runCatching { Notify.showNow(context) }
+        runCatching {
+            Notify.showNow(context)
+            Prefs.setLastReminderDay(
+                context,
+                java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
+            )
+        }
         // chain the next day, since setAndAllowWhileIdle is one-shot
         runCatching { Notify.schedule(context) }
     }
@@ -144,5 +150,20 @@ class BootReceiver : BroadcastReceiver() {
         if (intent?.action == Intent.ACTION_BOOT_COMPLETED) {
             runCatching { Notify.schedule(context) }
         }
+    }
+}
+
+/** Shows today's reminder if its time has passed and it has not been shown yet. */
+fun catchUp(ctx: Context) {
+    if (!Prefs.reminderEnabled(ctx)) return
+    val cal = java.util.Calendar.getInstance()
+    val nowMin = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+    val dueMin = Prefs.reminderHour(ctx) * 60 + Prefs.reminderMinute(ctx)
+    if (nowMin < dueMin) return
+    val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
+    if (Prefs.lastReminderDay(ctx) == today) return
+    runCatching {
+        showNow(ctx)
+        Prefs.setLastReminderDay(ctx, today)
     }
 }
