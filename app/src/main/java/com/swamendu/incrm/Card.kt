@@ -48,7 +48,41 @@ object CardTemplates {
         Triple("Forest", 0xFF14342B.toInt(), 0xFF6EE7B7.toInt()),
         Triple("Maroon", 0xFF3B1219.toInt(), 0xFFFCA5A5.toInt()),
         Triple("Gold", 0xFF2B2113.toInt(), 0xFFE9C46A.toInt()),
-        Triple("Charcoal", 0xFF111111.toInt(), 0xFFD4D4D8.toInt())
+        Triple("Charcoal", 0xFF111111.toInt(), 0xFFD4D4D8.toInt()),
+        Triple("Midnight", 0xFF0B1020.toInt(), 0xFF8FA2FF.toInt()),
+        Triple("Emerald", 0xFF06301F.toInt(), 0xFF4ADE80.toInt()),
+        Triple("Burgundy", 0xFF2A0A14.toInt(), 0xFFFB7185.toInt()),
+        Triple("Copper", 0xFF2A1608.toInt(), 0xFFF0A868.toInt()),
+        Triple("Slate", 0xFF1F2937.toInt(), 0xFFCBD5E1.toInt()),
+        Triple("Ivory", 0xFFF5F1E8.toInt(), 0xFF8A6D3B.toInt()),
+        Triple("Sandstone", 0xFF3A2A1A.toInt(), 0xFFE8C39E.toInt()),
+        Triple("Teal", 0xFF0B3B3C.toInt(), 0xFF5EEAD4.toInt()),
+        Triple("Plum", 0xFF2E1065.toInt(), 0xFFC4B5FD.toInt()),
+        Triple("Graphite", 0xFF1A1A1C.toInt(), 0xFFBFC3CC.toInt()),
+        Triple("Rust", 0xFF3A1608.toInt(), 0xFFFF9E6D.toInt()),
+        Triple("Olive", 0xFF232B10.toInt(), 0xFFC4D97F.toInt()),
+        Triple("Sapphire", 0xFF0B1F4B.toInt(), 0xFF7FA8FF.toInt()),
+        Triple("Rosewood", 0xFF3B0F14.toInt(), 0xFFFFA3B1.toInt()),
+        Triple("Moss", 0xFF1C2A16.toInt(), 0xFFA3D977.toInt()),
+        Triple("Steel", 0xFF243040.toInt(), 0xFFA9BBD1.toInt()),
+        Triple("Amber", 0xFF3A2606.toInt(), 0xFFFFC861.toInt()),
+        Triple("Cobalt", 0xFF0A2472.toInt(), 0xFF7FA9FF.toInt()),
+        Triple("Terracotta", 0xFF3A1B12.toInt(), 0xFFF49A7B.toInt()),
+        Triple("Jade", 0xFF0B3327.toInt(), 0xFF7FE3C0.toInt()),
+        Triple("Wine", 0xFF2E0A1A.toInt(), 0xFFE58AA6.toInt()),
+        Triple("Cocoa", 0xFF2B1B12.toInt(), 0xFFD9B08C.toInt()),
+        Triple("Arctic", 0xFFE8F1F5.toInt(), 0xFF2C6E8F.toInt()),
+        Triple("Dusk", 0xFF1B1638.toInt(), 0xFFA99BFF.toInt()),
+        Triple("Sunrise", 0xFF3A1E08.toInt(), 0xFFFFB86B.toInt()),
+        Triple("Sea", 0xFF0A2F35.toInt(), 0xFF6FD9E8.toInt()),
+        Triple("Clay", 0xFF33231B.toInt(), 0xFFE0B49A.toInt()),
+        Triple("Velvet", 0xFF241033.toInt(), 0xFFC9A0FF.toInt()),
+        Triple("Pine", 0xFF0E2A1B.toInt(), 0xFF7ADFA0.toInt()),
+        Triple("Bronze", 0xFF2E2011.toInt(), 0xFFD9A85C.toInt()),
+        Triple("Storm", 0xFF1B2028.toInt(), 0xFF9FB0C4.toInt()),
+        Triple("Blush", 0xFFF7E9E9.toInt(), 0xFFA34A5B.toInt()),
+        Triple("Mint", 0xFFEAF7F0.toInt(), 0xFF2E7D5B.toInt()),
+        Triple("Ink", 0xFF0A0A0F.toInt(), 0xFFC9CEDA.toInt())
     )
 
     /** Eight genuinely different arrangements, not just colours. */
@@ -160,15 +194,24 @@ object CardRenderer {
                 c.drawRect(W * 0.42f, 0f, W * 0.42f + 6f, H.toFloat(), accent)
                 drawText(c, ink, profile, W * 0.42f + 46f, 140f, W * 0.53f, accent, cardTypeface = cardTypeface)
             }
-            5 -> { // full-bleed photo with a scrim, text over it
+            5 -> { // full bleed: the photo on the right, a gradient behind the text
                 if (photo != null) {
-                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
+                    // crop toward the top-right so the face is not behind the name
+                    val srcW = (photo.width * 0.78f).toInt().coerceAtLeast(1)
+                    val srcH = (photo.height * 0.90f).toInt().coerceAtLeast(1)
+                    val src = android.graphics.Rect(
+                        photo.width - srcW, 0, photo.width, srcH
+                    )
                     c.drawBitmap(photo, src, RectF(0f, 0f, W.toFloat(), H.toFloat()),
                         Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
                 }
-                val scrim = Paint().apply { color = android.graphics.Color.BLACK }
-                scrim.alpha = 150
-                c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), scrim)
+                // dark on the left where the words sit, clear on the right where the face is
+                val scrim = android.graphics.LinearGradient(
+                    0f, 0f, W.toFloat(), 0f,
+                    intArrayOf(0xE6000000.toInt(), 0xC0000000.toInt(), 0x22000000),
+                    floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP
+                )
+                c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { shader = scrim })
                 c.drawRect(0f, 0f, 12f, H.toFloat(), accent)
                 drawText(c, ink, profile, 64f, 150f, W * 0.62f, accent, cardTypeface = cardTypeface)
             }

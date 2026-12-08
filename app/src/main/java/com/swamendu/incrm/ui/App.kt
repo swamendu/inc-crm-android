@@ -83,7 +83,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Tab { HOME, CUSTOMERS, CARD, MORE }
+enum class Tab { HOME, CUSTOMERS, CARD, DICT, MORE }
 
 enum class ImportStage { IDLE, PARSING, MAPPING, IMPORTING, DONE }
 
@@ -1037,6 +1037,7 @@ fun CrmApp(
                         }
                     )
                     Tab.CARD -> CardPane { state.tab = Tab.HOME }
+                    Tab.DICT -> DictionaryPane(state.lang) { state.tab = Tab.HOME }
                     Tab.MORE -> SettingsPane(
                         state = state,
                         themeMode = themeMode,
@@ -1242,6 +1243,7 @@ private fun AppBar(
         Tab.HOME -> S.get("home.today", lang)
         Tab.CUSTOMERS -> S.get("nav.customers", lang)
         Tab.CARD -> "Business card"
+        Tab.DICT -> "Dictionary"
         Tab.MORE -> S.get("nav.settings", lang)
     }
     Surface(color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {
@@ -1305,7 +1307,8 @@ private fun BottomNav(current: Tab, lang: Lang, onSelect: (Tab) -> Unit) {
         val items = listOf(
             Item(Tab.HOME, S.get("nav.home", lang), AppIcons.Home),
             Item(Tab.CUSTOMERS, S.get("nav.customers", lang), AppIcons.People),
-            Item(Tab.CARD, "Business card", AppIcons.Document),
+            Item(Tab.CARD, "Card", AppIcons.Document),
+            Item(Tab.DICT, "Dictionary", AppIcons.Message),
             Item(Tab.MORE, S.get("nav.settings", lang), AppIcons.Settings)
         )
         for (item in items) {
