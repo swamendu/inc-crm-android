@@ -105,8 +105,10 @@ fun CustomerMenu(
         DropdownMenuItem(
             text = { Text("Log a call", fontSize = 13.sp) },
             onClick = {
+                // it says log a call, so it records one as well as dialling
+                state.logCall(c.id)
                 val d = Phone.digits(c.phone)
-                if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "No phone number.")
+                if (d.isNotEmpty()) openUrl(ctx, "tel:$d") else toast(ctx, "Call logged. No number to dial.")
                 onDismiss()
             }
         )
