@@ -209,11 +209,7 @@ object CardRenderer {
             }
             5 -> { // bottom band: portrait above, a solid band of colour below
                 val bandTop = H * 0.58f
-                if (photo != null) {
-                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
-                    c.drawBitmap(photo, src, RectF(0f, 0f, W.toFloat(), bandTop),
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-                }
+                fillPhoto(c, photo, RectF(0f, 0f, W.toFloat(), bandTop))
                 c.drawRect(0f, bandTop, W.toFloat(), H.toFloat(), accent)
                 // text on the band, in ink that contrasts with it
                 val bandInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -245,9 +241,7 @@ object CardRenderer {
                 if (photo != null) {
                     c.save()
                     c.clipRect(0f, 0f, half, H.toFloat())
-                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
-                    c.drawBitmap(photo, src, RectF(0f, 0f, half, H.toFloat()),
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                    fillPhoto(c, photo, RectF(0f, 0f, half, H.toFloat()))
                     c.drawRect(0f, 0f, half, H.toFloat(),
                         Paint().apply { color = template.accent; alpha = 110 })
                     c.restore()
@@ -257,9 +251,7 @@ object CardRenderer {
             9 -> { // strip: a narrow portrait down the right edge
                 val stripW = W * 0.26f
                 if (photo != null) {
-                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
-                    c.drawBitmap(photo, src, RectF(W - stripW, 0f, W.toFloat(), H.toFloat()),
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                    fillPhoto(c, photo, RectF(W - stripW, 0f, W.toFloat(), H.toFloat()))
                 }
                 c.drawRect(W - stripW - 8f, 0f, W - stripW, H.toFloat(), accent)
                 drawText(c, ink, profile, 64f, 140f, W - stripW - 130f, accent, cardTypeface = cardTypeface)
@@ -347,6 +339,26 @@ object CardRenderer {
             return (b + (a - b) * amount).toInt().coerceIn(0, 255)
         }
         return android.graphics.Color.argb(255, ch(16), ch(8), ch(0))
+    }
+
+    /** Fills [dst] with the photo, centre-cropped so it is never stretched. */
+    private fun fillPhoto(c: Canvas, photo: Bitmap?, dst: RectF, panX: Float = 0f, panY: Float = 0f, zoom: Float = 1f) {
+        if (photo == null) return
+        val srcW = photo.width.toFloat()
+        val srcH = photo.height.toFloat()
+        val scale = maxOf(dst.width() / srcW, dst.height() / srcH) * zoom
+        val cropW = (dst.width() / scale).coerceAtMost(srcW)
+        val cropH = (dst.height() / scale).coerceAtMost(srcH)
+        val maxDx = (srcW - cropW) / 2f
+        val maxDy = (srcH - cropH) / 2f
+        val cx = srcW / 2f + (panX.coerceIn(-1f, 1f) * maxDx)
+        val cy = srcH / 2f + (panY.coerceIn(-1f, 1f) * maxDy)
+        val left = (cx - cropW / 2f).coerceIn(0f, srcW - cropW)
+        val top = (cy - cropH / 2f).coerceIn(0f, srcH - cropH)
+        val src = android.graphics.Rect(
+            left.toInt(), top.toInt(), (left + cropW).toInt(), (top + cropH).toInt()
+        )
+        c.drawBitmap(photo, src, dst, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     }
 
     private fun drawPhoto(
