@@ -401,6 +401,7 @@ private fun MatrixRow(
     c: Customer,
     metric: Int,
     onFinance: () -> Unit,
+    onFhc: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onCall: () -> Unit,
