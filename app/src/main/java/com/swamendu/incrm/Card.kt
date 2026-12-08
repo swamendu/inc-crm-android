@@ -88,7 +88,8 @@ object CardTemplates {
     /** Eight genuinely different arrangements, not just colours. */
     private val layouts = listOf(
         "Band", "Side", "Minimal", "Diagonal",
-        "Photo left", "Bottom band", "Frame", "Footer bar"
+        "Photo left", "Bottom band", "Frame", "Footer bar",
+        "Duotone", "Strip", "Corner"
     )
 
     /** 8 layouts x 6 palettes = 48 templates, each a different arrangement. */
@@ -238,6 +239,38 @@ object CardRenderer {
                 c.drawRoundRect(RectF(28f, 28f, W - 28f, H - 28f), 14f, 14f, frame)
                 drawText(c, ink, profile, 92f, 150f, W - 300f, accent, cardTypeface = cardTypeface)
                 drawPhoto(c, photo, RectF(W - 240f, 96f, W - 96f, 240f), 18f, scale = profile.photoScale)
+            }
+            8 -> { // duotone: tinted portrait on the left half, words on the right
+                val half = W * 0.46f
+                if (photo != null) {
+                    c.save()
+                    c.clipRect(0f, 0f, half, H.toFloat())
+                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
+                    c.drawBitmap(photo, src, RectF(0f, 0f, half, H.toFloat()),
+                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                    c.drawRect(0f, 0f, half, H.toFloat(),
+                        Paint().apply { color = template.accent; alpha = 110 })
+                    c.restore()
+                }
+                drawText(c, ink, profile, half + 44f, 150f, W - half - 90f, accent, cardTypeface = cardTypeface)
+            }
+            9 -> { // strip: a narrow portrait down the right edge
+                val stripW = W * 0.26f
+                if (photo != null) {
+                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
+                    c.drawBitmap(photo, src, RectF(W - stripW, 0f, W.toFloat(), H.toFloat()),
+                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+                }
+                c.drawRect(W - stripW - 8f, 0f, W - stripW, H.toFloat(), accent)
+                drawText(c, ink, profile, 64f, 140f, W - stripW - 130f, accent, cardTypeface = cardTypeface)
+            }
+            10 -> { // corner: a rounded portrait in the top right
+                drawPhoto(
+                    c, photo,
+                    RectF(W - 300f, 70f, W - 70f, 300f), 22f,
+                    scale = profile.photoScale
+                )
+                drawText(c, ink, profile, 64f, 150f, W - 380f, accent, cardTypeface = cardTypeface)
             }
             else -> { // accent bar along the bottom
                 c.drawRect(0f, H - 18f, W.toFloat(), H.toFloat(), accent)
