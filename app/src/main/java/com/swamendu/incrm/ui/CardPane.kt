@@ -45,7 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -177,12 +177,13 @@ fun CardPane(onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxSize()
                         .pointerInput(profile.templateId) {
-                            detectDragGestures { change, drag ->
-                                change.consume()
+                            // one finger drags, two fingers pinch to resize
+                            detectTransformGestures { _, pan, gestureZoom, _ ->
                                 persist(
                                     profile.copy(
-                                        photoPanX = (profile.photoPanX - drag.x / 300f).coerceIn(-1f, 1f),
-                                        photoPanY = (profile.photoPanY - drag.y / 200f).coerceIn(-1f, 1f)
+                                        photoPanX = (profile.photoPanX - pan.x / 300f).coerceIn(-1f, 1f),
+                                        photoPanY = (profile.photoPanY - pan.y / 200f).coerceIn(-1f, 1f),
+                                        photoZoom = (profile.photoZoom * gestureZoom).coerceIn(1f, 3f)
                                     )
                                 )
                             }

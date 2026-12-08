@@ -221,7 +221,7 @@ class RenderTest {
             email = "rswamendu@gmail.com",
             address = "CUTTACK"
         )
-        for (layout in 0..7) {
+        for (layout in 0..10) {
             val template = CardTemplates.all.first { it.layout == layout }
             save(
                 CardRenderer.render(profile, template, photo),
