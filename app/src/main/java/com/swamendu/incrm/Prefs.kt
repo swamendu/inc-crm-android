@@ -143,6 +143,12 @@ object Prefs {
         sp(ctx).edit().putString("theme_palette", id).apply()
     }
 
+    fun permAsked(ctx: Context): Boolean = sp(ctx).getBoolean("perm_asked", false)
+
+    fun setPermAsked(ctx: Context) {
+        sp(ctx).edit().putBoolean("perm_asked", true).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

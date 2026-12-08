@@ -581,6 +581,25 @@ fun CrmApp(
     var showCard by remember { mutableStateOf(false) }
     var showImport by remember { mutableStateOf(false) }
     var showFaq by remember { mutableStateOf(false) }
+    var showPerms by remember { mutableStateOf(!Prefs.permAsked(ctx)) }
+
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        Prefs.setPermAsked(ctx)
+        showPerms = false
+        val contacts = grants[android.Manifest.permission.READ_CONTACTS] == true
+        val notify = grants[android.Manifest.permission.POST_NOTIFICATIONS] == true
+        toast(
+            ctx,
+            when {
+                contacts && notify -> "Contacts and reminders allowed."
+                contacts -> "Contacts allowed. Reminders stay off."
+                notify -> "Reminders allowed. Contacts stay private."
+                else -> "Skipped. You can allow them later in Settings."
+            }
+        )
+    }
     var showAbout by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
@@ -830,6 +849,51 @@ fun CrmApp(
                 }) { Text(S.get("u.restore")) }
             },
             dismissButton = { TextButton(onClick = { showRestorePassword = false }) { Text(S.get("u.cancel")) } }
+        )
+    }
+
+    if (showPerms) {
+        AlertDialog(
+            onDismissRequest = { Prefs.setPermAsked(ctx); showPerms = false },
+            title = { Text("Two permissions", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text(
+                        "Contacts — to build your customer list from your phone book. " +
+                            "Names and numbers only, read once, never uploaded.",
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Notifications — for the daily call reminder you set in Settings.",
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Both are optional. The app works without either.",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    permLauncher.launch(
+                        arrayOf(
+                            android.Manifest.permission.READ_CONTACTS,
+                            if (android.os.Build.VERSION.SDK_INT >= 33)
+                                android.Manifest.permission.POST_NOTIFICATIONS
+                            else android.Manifest.permission.READ_CONTACTS
+                        )
+                    )
+                }) { Text("Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    Prefs.setPermAsked(ctx)
+                    showPerms = false
+                }) { Text("Not now") }
+            }
         )
     }
 
