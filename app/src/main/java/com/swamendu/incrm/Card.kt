@@ -88,7 +88,7 @@ object CardTemplates {
     /** Eight genuinely different arrangements, not just colours. */
     private val layouts = listOf(
         "Band", "Side", "Minimal", "Diagonal",
-        "Photo left", "Full bleed", "Frame", "Footer bar"
+        "Photo left", "Bottom band", "Frame", "Footer bar"
     )
 
     /** 8 layouts x 6 palettes = 48 templates, each a different arrangement. */
@@ -206,26 +206,28 @@ object CardRenderer {
                 c.drawRect(W * 0.42f, 0f, W * 0.42f + 6f, H.toFloat(), accent)
                 drawText(c, ink, profile, W * 0.42f + 46f, 140f, W * 0.53f, accent, cardTypeface = cardTypeface)
             }
-            5 -> { // full bleed: the photo on the right, a gradient behind the text
+            5 -> { // bottom band: portrait above, a solid band of colour below
+                val bandTop = H * 0.58f
                 if (photo != null) {
-                    // crop toward the top-right so the face is not behind the name
-                    val srcW = (photo.width * 0.78f).toInt().coerceAtLeast(1)
-                    val srcH = (photo.height * 0.90f).toInt().coerceAtLeast(1)
-                    val src = android.graphics.Rect(
-                        photo.width - srcW, 0, photo.width, srcH
-                    )
-                    c.drawBitmap(photo, src, RectF(0f, 0f, W.toFloat(), H.toFloat()),
+                    val src = android.graphics.Rect(0, 0, photo.width, photo.height)
+                    c.drawBitmap(photo, src, RectF(0f, 0f, W.toFloat(), bandTop),
                         Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
                 }
-                // dark on the left where the words sit, clear on the right where the face is
-                val scrim = android.graphics.LinearGradient(
-                    0f, 0f, W.toFloat(), 0f,
-                    intArrayOf(0xE6000000.toInt(), 0xC0000000.toInt(), 0x22000000),
-                    floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP
+                c.drawRect(0f, bandTop, W.toFloat(), H.toFloat(), accent)
+                // text on the band, in ink that contrasts with it
+                val bandInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (isLight(template.accent)) 0xFF14161F.toInt()
+                    else 0xFFFFFFFF.toInt()
+                    typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                }
+                val bandAccent = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (isLight(template.accent)) 0xFF3A3F52.toInt()
+                    else 0xFFDDE3FF.toInt()
+                }
+                drawText(
+                    c, bandInk, profile, 64f, bandTop + 76f, W - 128f,
+                    bandAccent, typeface = cardTypeface
                 )
-                c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), Paint().apply { shader = scrim })
-                c.drawRect(0f, 0f, 12f, H.toFloat(), accent)
-                drawText(c, ink, profile, 64f, 150f, W * 0.62f, accent, cardTypeface = cardTypeface)
             }
             6 -> { // inset frame, centred
                 val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {

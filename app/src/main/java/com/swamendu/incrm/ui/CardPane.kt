@@ -176,6 +176,68 @@ fun CardPane(onBack: () -> Unit) {
                 )
             }
 
+            var fontMenu by remember { mutableStateOf(false) }
+            val familyLabel = com.swamendu.incrm.CardFonts.labelFor(profile.fontFamily)
+            val styleLabel = when {
+                profile.nameBold && profile.nameItalic -> "Bold Italic"
+                profile.nameBold -> "Bold"
+                profile.nameItalic -> "Italic"
+                else -> "Regular"
+            }
+            Box {
+                OutlinedButton(
+                    onClick = { fontMenu = true },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) {
+                    Text("Font: $familyLabel · $styleLabel", fontSize = 12.5.sp)
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = fontMenu,
+                    onDismissRequest = { fontMenu = false },
+                    modifier = Modifier.heightIn(max = 380.dp)
+                ) {
+                    for (fi in 0 until com.swamendu.incrm.CardFonts.totalCount) {
+                        for ((si, pair) in com.swamendu.incrm.CardFonts.styles.withIndex()) {
+                            val (sLabel, _) = pair
+                            val bold = si == 1 || si == 3
+                            val italic = si == 2 || si == 3
+                            val active = profile.fontFamily == fi &&
+                                profile.nameBold == bold && profile.nameItalic == italic
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            "Aa",
+                                            fontSize = 15.sp,
+                                            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                                            fontStyle = if (italic)
+                                                androidx.compose.ui.text.font.FontStyle.Italic
+                                            else androidx.compose.ui.text.font.FontStyle.Normal,
+                                            fontFamily = androidx.compose.ui.text.font.FontFamily(
+                                                com.swamendu.incrm.CardFonts.typefaceFor(ctx, fi, bold, italic)
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.width(38.dp)
+                                        )
+                                        Text(
+                                            "${com.swamendu.incrm.CardFonts.labelFor(fi)} · $sLabel",
+                                            fontSize = 12.sp,
+                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                                            color = if (active) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                },
+                                onClick = {
+                                    persist(profile.copy(fontFamily = fi, nameBold = bold, nameItalic = italic))
+                                    fontMenu = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -346,68 +408,6 @@ fun CardPane(onBack: () -> Unit) {
                 for ((label, v) in listOf("S" to 0.85f, "M" to 1.0f, "L" to 1.2f, "XL" to 1.45f)) {
                     Chip(label, kotlin.math.abs(profile.bodyScale - v) < 0.01f) {
                         persist(profile.copy(bodyScale = v))
-                    }
-                }
-            }
-
-            var fontMenu by remember { mutableStateOf(false) }
-            val familyLabel = com.swamendu.incrm.CardFonts.labelFor(profile.fontFamily)
-            val styleLabel = when {
-                profile.nameBold && profile.nameItalic -> "Bold Italic"
-                profile.nameBold -> "Bold"
-                profile.nameItalic -> "Italic"
-                else -> "Regular"
-            }
-            Box {
-                OutlinedButton(
-                    onClick = { fontMenu = true },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                ) {
-                    Text("Font: $familyLabel · $styleLabel", fontSize = 12.5.sp)
-                }
-                androidx.compose.material3.DropdownMenu(
-                    expanded = fontMenu,
-                    onDismissRequest = { fontMenu = false },
-                    modifier = Modifier.heightIn(max = 380.dp)
-                ) {
-                    for (fi in 0 until com.swamendu.incrm.CardFonts.totalCount) {
-                        for ((si, pair) in com.swamendu.incrm.CardFonts.styles.withIndex()) {
-                            val (sLabel, _) = pair
-                            val bold = si == 1 || si == 3
-                            val italic = si == 2 || si == 3
-                            val active = profile.fontFamily == fi &&
-                                profile.nameBold == bold && profile.nameItalic == italic
-                            androidx.compose.material3.DropdownMenuItem(
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            "Aa",
-                                            fontSize = 15.sp,
-                                            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
-                                            fontStyle = if (italic)
-                                                androidx.compose.ui.text.font.FontStyle.Italic
-                                            else androidx.compose.ui.text.font.FontStyle.Normal,
-                                            fontFamily = androidx.compose.ui.text.font.FontFamily(
-                                                com.swamendu.incrm.CardFonts.typefaceFor(ctx, fi, bold, italic)
-                                            ),
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.width(38.dp)
-                                        )
-                                        Text(
-                                            "${com.swamendu.incrm.CardFonts.labelFor(fi)} · $sLabel",
-                                            fontSize = 12.sp,
-                                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (active) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                },
-                                onClick = {
-                                    persist(profile.copy(fontFamily = fi, nameBold = bold, nameItalic = italic))
-                                    fontMenu = false
-                                }
-                            )
-                        }
                     }
                 }
             }
