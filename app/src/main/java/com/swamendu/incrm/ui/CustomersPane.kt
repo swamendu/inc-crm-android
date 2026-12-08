@@ -460,8 +460,8 @@ private fun MatrixRow(
             maxLines = 1,
             style = Tabular
         )
-        // financial health score, or a dash when not screened
-        Box(Modifier.width(42.dp)) {
+        // financial health score, or N/A which opens the check-up
+        Box(Modifier.width(42.dp).clickable { onFhc() }) {
             if (c.screened) {
                 val tone = when (c.fhcZone) {
                     "green" -> Color(0xFF15803D)
@@ -476,7 +476,12 @@ private fun MatrixRow(
                     style = Tabular
                 )
             } else {
-                Text("—", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    "N/A",
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
         Box(Modifier.width(68.dp)) { StagePill(c.stage) }
