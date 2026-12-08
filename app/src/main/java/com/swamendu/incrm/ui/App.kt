@@ -985,6 +985,7 @@ fun CrmApp(
                         onOpenImport = { showImport = true },
                         onOpenCard = { showCard = true },
                         onExport = { showExport = true },
+                        onFhcCustomer = { fhcCustomerId = it },
                         onBackup = {
                             backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
                         },

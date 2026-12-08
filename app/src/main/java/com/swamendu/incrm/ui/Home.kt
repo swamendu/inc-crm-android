@@ -60,7 +60,8 @@ fun HomePane(
     onImport: () -> Unit,
     onCallNext: () -> Unit,
     onBackup: () -> Unit,
-    onStartFhc: () -> Unit
+    onStartFhc: () -> Unit,
+    onFhcCustomer: (String) -> Unit
 ) {
     var segment by remember { mutableStateOf(0) }
 
@@ -71,7 +72,7 @@ fun HomePane(
             onSelect = { segment = it }
         )
         if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc)
+            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer)
         } else {
             InsightsSection(state, onOpen)
         }
@@ -130,7 +131,8 @@ private fun TodaySection(
     onImport: () -> Unit,
     onCallNext: () -> Unit,
     onBackup: () -> Unit,
-    onStartFhc: () -> Unit
+    onStartFhc: () -> Unit,
+    onFhcCustomer: (String) -> Unit
 ) {
     val ctx = LocalContext.current
     val all = state.customers.toList()
@@ -303,7 +305,7 @@ private fun TodaySection(
                         c = c, state = state, expanded = open,
                         onDismiss = { open = false },
                         onEdit = { state.editorId = c.id; state.editorOpen = true },
-                        onFhc = null,
+                        onFhc = { onFhcCustomer(c.id) },
                         onOpen = { onOpen(c.id) }
                     )
                 }
@@ -321,7 +323,7 @@ private fun TodaySection(
                         c = c, state = state, expanded = open,
                         onDismiss = { open = false },
                         onEdit = { state.editorId = c.id; state.editorOpen = true },
-                        onFhc = null,
+                        onFhc = { onFhcCustomer(c.id) },
                         onOpen = { onOpen(c.id) }
                     )
                 }
@@ -343,7 +345,7 @@ private fun TodaySection(
                         c = c, state = state, expanded = open,
                         onDismiss = { open = false },
                         onEdit = { state.editorId = c.id; state.editorOpen = true },
-                        onFhc = null,
+                        onFhc = { onFhcCustomer(c.id) },
                         onOpen = { onOpen(c.id) }
                     )
                 }
