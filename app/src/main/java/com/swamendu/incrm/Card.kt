@@ -123,7 +123,7 @@ object CardTemplates {
     val paletteCount: Int = palettes.size
 
     /** Relative luminance, so a light card gets dark text instead of white. */
-    private fun isLight(argb: Int): Boolean {
+    fun isLight(argb: Int): Boolean {
         fun ch(v: Int): Double {
             val s = v / 255.0
             return if (s <= 0.03928) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4)
@@ -216,17 +216,17 @@ object CardRenderer {
                 c.drawRect(0f, bandTop, W.toFloat(), H.toFloat(), accent)
                 // text on the band, in ink that contrasts with it
                 val bandInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (isLight(template.accent)) 0xFF14161F.toInt()
+                    color = if (CardTemplates.isLight(template.accent)) 0xFF14161F.toInt()
                     else 0xFFFFFFFF.toInt()
                     typeface = Typeface.create("sans-serif", Typeface.NORMAL)
                 }
                 val bandAccent = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = if (isLight(template.accent)) 0xFF3A3F52.toInt()
+                    color = if (CardTemplates.isLight(template.accent)) 0xFF3A3F52.toInt()
                     else 0xFFDDE3FF.toInt()
                 }
                 drawText(
                     c, bandInk, profile, 64f, bandTop + 76f, W - 128f,
-                    bandAccent, typeface = cardTypeface
+                    bandAccent, cardTypeface = cardTypeface
                 )
             }
             6 -> { // inset frame, centred
