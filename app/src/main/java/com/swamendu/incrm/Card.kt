@@ -143,6 +143,10 @@ object CardTemplates {
 
 object CardRenderer {
 
+    /** Set at the start of render() so every layout can honour the crop. */
+    private var activeProfile: CardProfile? = null
+
+
     const val W = 1050
     const val H = 600
 
@@ -152,6 +156,7 @@ object CardRenderer {
         photo: Bitmap?,
         cardTypeface: Typeface? = null
     ): Bitmap {
+        activeProfile = profile
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(template.background)
@@ -372,7 +377,18 @@ object CardRenderer {
         circle: Boolean = false,
         scale: Float = 1f
     ) {
+        val crop = activeProfile
         val box = RectF(rawBox)
+        val zoom = crop?.photoZoom ?: 1f
+        if (crop != null && (crop.photoPanX != 0f || crop.photoPanY != 0f)) {
+            box.offset(crop.photoPanX * box.width() * 0.5f, crop.photoPanY * box.height() * 0.5f)
+        }
+        if (zoom != 1f) {
+            val cx = box.centerX(); val cy = box.centerY()
+            val hw = box.width() / 2f * zoom
+            val hh = box.height() / 2f * zoom
+            box.set(cx - hw, cy - hh, cx + hw, cy + hh)
+        }
         if (scale != 1f) {
             val cx = box.centerX(); val cy = box.centerY()
             val halfW = box.width() / 2f * scale
