@@ -958,7 +958,8 @@ fun CrmApp(
                             val next = state.customers.firstOrNull { !it.screened }
                             if (next != null) fhcCustomerId = next.id
                             else toast(ctx, "Every customer has been screened.")
-                        }
+                        },
+                        onFhcCustomer = { fhcCustomerId = it }
                     )
                     Tab.CUSTOMERS -> CustomersPane(
                         onFhc = { fhcCustomerId = it },
@@ -985,7 +986,6 @@ fun CrmApp(
                         onOpenImport = { showImport = true },
                         onOpenCard = { showCard = true },
                         onExport = { showExport = true },
-                        onFhcCustomer = { fhcCustomerId = it },
                         onBackup = {
                             backupLauncher.launch("INC_CRM_backup_${Dates.formatDay(System.currentTimeMillis()).replace('/', '-')}.json")
                         },
