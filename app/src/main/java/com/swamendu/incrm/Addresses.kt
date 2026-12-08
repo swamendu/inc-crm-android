@@ -14,7 +14,9 @@ object Addresses {
 
     fun clean(raw: String): String {
         if (raw.isBlank()) return ""
-        var text = raw.replace("\n", " ").replace(Regex("\\s+"), " ").trim()
+        val original = raw.replace("\n", " ").replace(Regex("\\s+"), " ").trim()
+        if (original.isEmpty()) return ""
+        var text = original
 
         // words, with stray single letters ("G") dropped so repeats line up
         var words = text.split(' ').filter { w -> w.isNotBlank() && !(w.length == 1 && w[0].isLetter()) }
@@ -49,6 +51,10 @@ object Addresses {
         if (!out.any { it.isLetterOrDigit() }) return ""
 
         // 4. never cut a pincode off the end; only trim absurdly long text
+        // a cleaner must never make things worse
+        if (out.isBlank() && original.any { ch -> ch.isLetterOrDigit() }) return original
+        if (out.length > original.length) return original
+
         if (out.length > 220) {
             val pin = Regex("\\b\\d{6}\\b").find(out)?.value
             val cut = out.substring(0, 200)
