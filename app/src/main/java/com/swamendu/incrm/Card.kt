@@ -102,7 +102,7 @@ object CardTemplates {
                         id = id,
                         name = "$name ${layouts[layout]}",
                         background = bg,
-                        ink = 0xFFFFFFFF.toInt(),
+                        ink = if (isLight(bg)) 0xFF14161F.toInt() else 0xFFFFFFFF.toInt(),
                         accent = accent,
                         layout = layout,
                         style = when (index) {
@@ -121,6 +121,18 @@ object CardTemplates {
     /** Exposed so the builder can show layouts and colours as separate choices. */
     val layoutNames: List<String> = layouts
     val paletteCount: Int = palettes.size
+
+    /** Relative luminance, so a light card gets dark text instead of white. */
+    private fun isLight(argb: Int): Boolean {
+        fun ch(v: Int): Double {
+            val s = v / 255.0
+            return if (s <= 0.03928) s / 12.92 else Math.pow((s + 0.055) / 1.055, 2.4)
+        }
+        val r = ch((argb shr 16) and 0xFF)
+        val g = ch((argb shr 8) and 0xFF)
+        val b = ch(argb and 0xFF)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45
+    }
 
     fun byId(id: Int): CardTemplate = all.firstOrNull { it.id == id } ?: all.first()
 }
