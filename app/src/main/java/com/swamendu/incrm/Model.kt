@@ -447,6 +447,7 @@ data class Totals(
     val purchases: Int,
     val withIncome: Int,
     val totalGap: Double,
+    val totalCover: Double,
     val sold: Int,
     val followUps: Int,
     val avgSpend: Double,
@@ -460,6 +461,7 @@ fun List<Customer>.totals(): Totals {
     var purchases = 0
     var withIncome = 0
     var gap = 0.0
+    var cover = 0.0
     var sold = 0
     var follow = 0
     var due = 0
@@ -469,6 +471,7 @@ fun List<Customer>.totals(): Totals {
         if (c.hasFinance) {
             withIncome++
             gap += c.coverGap
+            cover += c.coverRequired
         }
         if (c.stage == Stage.SOLD) sold++
         if (c.stage == Stage.FOLLOW_UP || c.stage == Stage.INTERESTED) follow++
@@ -485,6 +488,7 @@ fun List<Customer>.totals(): Totals {
         purchases = purchases,
         withIncome = withIncome,
         totalGap = gap,
+        totalCover = cover,
         sold = sold,
         followUps = follow,
         avgSpend = if (isEmpty()) 0.0 else spend / size,

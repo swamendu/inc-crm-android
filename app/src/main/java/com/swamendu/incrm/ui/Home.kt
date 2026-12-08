@@ -491,11 +491,11 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                 KpiCard("Customers", ValueParser.format(t.customers.toDouble()), "${t.withIncome} with income", Indigo, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
-                KpiCard("Total spend", "₹" + ValueParser.compact(t.spend), "all time", Green, Modifier.weight(1f))
+                KpiCard("Cover needed", "₹" + ValueParser.compact(t.totalCover), "across customers", Green, Modifier.weight(1f))
             }
             Hairline()
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-                KpiCard("Average", "₹" + ValueParser.compact(t.avgSpend), "per customer", Teal, Modifier.weight(1f))
+                KpiCard("Total gap", "₹" + ValueParser.compact(t.totalGap), "still uncovered", Teal, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
                 KpiCard("Policies", t.sold.toString(), "sold", Amber, Modifier.weight(1f))
             }
@@ -503,10 +503,10 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
         }
 
         item {
-            SectionLabel("Purchase value by month")
+            SectionLabel("Income recorded")
             Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 if (months.isEmpty()) {
-                    Text("No income recorded yet.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Enter income for a customer and this fills up.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     TrendChart(months)
                 }
@@ -515,7 +515,7 @@ private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
         }
 
         item {
-            SectionLabel("Customers by lifetime spend")
+            SectionLabel("Customers by cover gap")
             Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Histogram(bands)
             }
