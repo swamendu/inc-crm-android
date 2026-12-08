@@ -54,7 +54,10 @@ fun Walkthrough(lang: Lang, onDone: () -> Unit) {
     val pages = listOf(
         Triple("walk.1.title", "walk.1.body", AppIcons.People),
         Triple("walk.2.title", "walk.2.body", AppIcons.Upload),
-        Triple("walk.3.title", "walk.3.body", AppIcons.Chart)
+        Triple("walk.3.title", "walk.3.body", AppIcons.Chart),
+        Triple("walk.4.title", "walk.4.body", AppIcons.Document),
+        Triple("walk.5.title", "walk.5.body", AppIcons.Shield),
+        Triple("walk.6.title", "walk.6.body", AppIcons.Settings)
     )
     val current = pages[page]
 

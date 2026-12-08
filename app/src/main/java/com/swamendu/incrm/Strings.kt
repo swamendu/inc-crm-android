@@ -77,6 +77,33 @@ object S {
             "Dukanara .xlsx file bachantu. Naama, phon, thikana o pin code jatheshta.",
             "Dukaan ki .xlsx file chunein. Naam, phone, pata aur pin code kaafi hai."
         ),
+        "walk.4.title" to listOf(
+            "Business card", "ବିଜନେସ୍ କାର୍ଡ", "Business card", "Business card"
+        ),
+        "walk.4.body" to listOf(
+            "Eight layouts, your photo and logo, a hundred typefaces. Share it on WhatsApp in one tap.",
+            "ଆଠଟି ଲେଆଉଟ୍, ଆପଣଙ୍କ ଫଟୋ ଓ ଲୋଗୋ, ଶହେଟି ଫଣ୍ଟ୍। ଏକ ଟ୍ୟାପରେ ହ୍ୱାଟସ୍‌ଆପରେ ସେୟାର କରନ୍ତୁ।",
+            "Aatha layout, aapanka photo o logo, shahe font. Eka tap re WhatsApp re share karantu.",
+            "Aath layout, aapki photo aur logo, sau fonts. Ek tap mein WhatsApp par share karein."
+        ),
+        "walk.5.title" to listOf(
+            "Financial health check-up", "ଆର୍ଥିକ ସ୍ୱାସ୍ଥ୍ୟ ଯାଞ୍ଚ", "Financial health check", "Financial health check-up"
+        ),
+        "walk.5.body" to listOf(
+            "Ten questions give a score out of 50, the cover a family needs, and a certificate you can hand over.",
+            "ଦଶଟି ପ୍ରଶ୍ନ ୫୦ ମଧ୍ୟରୁ ସ୍କୋର, ପରିବାରର ଆବଶ୍ୟକ କଭର ଓ ଏକ ସାର୍ଟିଫିକେଟ୍ ଦିଏ।",
+            "Dasa prasna 50 madhyaru score, paribara cover o certificate dia.",
+            "Das sawaal 50 mein se score, parivaar ka cover aur certificate dete hain."
+        ),
+        "walk.6.title" to listOf(
+            "Safe and private", "ସୁରକ୍ଷିତ ଓ ବ୍ୟକ୍ତିଗତ", "Surakshita o byaktigata", "Surakshit aur niji"
+        ),
+        "walk.6.body" to listOf(
+            "No internet is needed and nothing leaves this phone. The file is encrypted and backed up daily.",
+            "ଇଣ୍ଟରନେଟ୍ ଆବଶ୍ୟକ ନାହିଁ ଏବଂ କିଛି ଫୋନ୍ ଛାଡ଼େ ନାହିଁ। ଫାଇଲ୍ ଏନକ୍ରିପ୍ଟେଡ୍ ଓ ପ୍ରତିଦିନ ବ୍ୟାକଅପ୍।",
+            "Internet darkar nahin, kichi phone chhade nahin. File encrypted o pratidina backup.",
+            "Internet zaroori nahi, kuch phone se bahar nahi jaata. File encrypted aur roz backup."
+        ),
         "walk.3.title" to listOf("Who to call today", "ଆଜି କାହାକୁ କଲ୍", "Aaji kahaku call", "Aaj kisko call"),
         "walk.3.body" to listOf(
             "Follow-ups land on the Today tab. Call, note what happened, move to the next one.",

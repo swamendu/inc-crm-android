@@ -959,7 +959,9 @@ fun CrmApp(
                             if (next != null) fhcCustomerId = next.id
                             else toast(ctx, "Every customer has been screened.")
                         },
-                        onFhcCustomer = { fhcCustomerId = it }
+                        onFhcCustomer = { fhcCustomerId = it },
+                        onImportContacts = { showContacts = true },
+                        onImportBackup = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }
                     )
                     Tab.CUSTOMERS -> CustomersPane(
                         onFhc = { fhcCustomerId = it },

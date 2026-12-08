@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,7 +62,9 @@ fun HomePane(
     onCallNext: () -> Unit,
     onBackup: () -> Unit,
     onStartFhc: () -> Unit,
-    onFhcCustomer: (String) -> Unit
+    onFhcCustomer: (String) -> Unit,
+    onImportContacts: () -> Unit,
+    onImportBackup: () -> Unit
 ) {
     var segment by remember { mutableStateOf(0) }
 
@@ -72,7 +75,7 @@ fun HomePane(
             onSelect = { segment = it }
         )
         if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer)
+            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer, onImportContacts, onImportBackup)
         } else {
             InsightsSection(state, onOpen)
         }
@@ -132,7 +135,9 @@ private fun TodaySection(
     onCallNext: () -> Unit,
     onBackup: () -> Unit,
     onStartFhc: () -> Unit,
-    onFhcCustomer: (String) -> Unit
+    onFhcCustomer: (String) -> Unit,
+    onImportContacts: () -> Unit,
+    onImportBackup: () -> Unit
 ) {
     val ctx = LocalContext.current
     val all = state.customers.toList()
@@ -142,9 +147,21 @@ private fun TodaySection(
         Box(Modifier.fillMaxSize()) {
             EmptyState(
                 "Your list is empty",
-                "Import the outlet's sales sheet — every bill is grouped by mobile number into one customer."
+                "Bring in your customers from the billing sheet, your phone contacts, or a backup file."
             ) {
-                Button(onClick = onImport) { Text("Import Excel", fontSize = 12.5.sp) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) {
+                        Text("Import from Excel", fontSize = 12.5.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onImportContacts, modifier = Modifier.fillMaxWidth()) {
+                        Text("Import from contacts", fontSize = 12.5.sp)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = onImportBackup, modifier = Modifier.fillMaxWidth()) {
+                        Text("Import from a backup", fontSize = 12.5.sp)
+                    }
+                }
             }
         }
         return
