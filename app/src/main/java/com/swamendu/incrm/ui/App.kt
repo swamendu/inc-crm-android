@@ -908,6 +908,12 @@ fun CrmApp(
                         "Cover needed minus the cover he already has. Cover needed follows the HDFC Life age multiple: 25x income up to 35, 20x to 45, 15x to 50, 10x to 60.")
                     Faq("Why does a customer show a plus sign?",
                         "No age or income entered yet. Tap the plus, fill both, save.")
+                    Faq("How do I fit my photo on the card?",
+                        "Drag the card preview with one finger to move the photo, pinch with two fingers to resize it, or use the 1x / 1.3x / 1.7x buttons. The crop is saved with the card.")
+                    Faq("The reminder did not appear",
+                        "Settings -> Daily reminder -> Send a test notification now. If that says notifications are blocked, Android is stopping them: open Settings -> Apps -> INC CRM -> Notifications and allow them.")
+                    Faq("How do I run a check-up quickly?",
+                        "Tap the N/A in the FHA column of the customer list, or hold a name and choose Add check-up. Ten questions, then a score and a certificate you can share.")
                     Faq("Where is my data?",
                         "Only on this phone, encrypted. A copy is written automatically once a day; Settings -> Automatic backups restores any of the last five.")
                     Faq("How do I move to a new phone?",

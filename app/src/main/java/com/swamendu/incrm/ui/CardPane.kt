@@ -253,7 +253,13 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Drag the card to move the photo, pinch to resize",
+                fontSize = 9.5.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("Photo fit", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 for ((label, z) in listOf("1x" to 1f, "1.3x" to 1.3f, "1.7x" to 1.7f)) {
