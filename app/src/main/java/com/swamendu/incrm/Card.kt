@@ -385,17 +385,9 @@ object CardRenderer {
         scale: Float = 1f
     ) {
         val crop = activeProfile
-        val box = RectF(rawBox)
         val zoom = crop?.photoZoom ?: 1f
-        if (crop != null && (crop.photoPanX != 0f || crop.photoPanY != 0f)) {
-            box.offset(crop.photoPanX * box.width() * 0.5f, crop.photoPanY * box.height() * 0.5f)
-        }
-        if (zoom != 1f) {
-            val cx = box.centerX(); val cy = box.centerY()
-            val hw = box.width() / 2f * zoom
-            val hh = box.height() / 2f * zoom
-            box.set(cx - hw, cy - hh, cx + hw, cy + hh)
-        }
+        // the frame never changes size: zoom enlarges the picture inside it
+        val box = RectF(rawBox)
         if (scale != 1f) {
             val cx = box.centerX(); val cy = box.centerY()
             val halfW = box.width() / 2f * scale
@@ -411,12 +403,15 @@ object CardRenderer {
         if (photo != null) {
             val src = android.graphics.Rect(0, 0, photo.width, photo.height)
             // centre-crop
-            val scale = maxOf(box.width() / src.width().toFloat(), box.height() / src.height().toFloat())
+            val fit = maxOf(box.width() / src.width().toFloat(), box.height() / src.height().toFloat())
+            val scale = fit * zoom
             val dw = src.width() * scale
             val dh = src.height() * scale
+            val panX = (crop?.photoPanX ?: 0f) * box.width() * 0.5f
+            val panY = (crop?.photoPanY ?: 0f) * box.height() * 0.5f
             val dst = RectF(
-                box.centerX() - dw / 2f, box.centerY() - dh / 2f,
-                box.centerX() + dw / 2f, box.centerY() + dh / 2f
+                box.centerX() - dw / 2f + panX, box.centerY() - dh / 2f + panY,
+                box.centerX() + dw / 2f + panX, box.centerY() + dh / 2f + panY
             )
             c.drawBitmap(photo, src, dst, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         } else {
