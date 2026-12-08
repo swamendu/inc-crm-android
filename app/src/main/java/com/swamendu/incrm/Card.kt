@@ -25,6 +25,9 @@ data class CardProfile(
     val bodyScale: Float = 1f,
     val wallpaperPath: String = "",
     val wallpaperOverlay: Float = 0.55f,
+    val photoPanX: Float = 0f,
+    val photoPanY: Float = 0f,
+    val photoZoom: Float = 1f,
     val nameBold: Boolean = true,
     val nameItalic: Boolean = false,
     val fontFamily: Int = 0
@@ -209,7 +212,7 @@ object CardRenderer {
             }
             5 -> { // bottom band: portrait above, a solid band of colour below
                 val bandTop = H * 0.58f
-                fillPhoto(c, photo, RectF(0f, 0f, W.toFloat(), bandTop))
+                fillPhoto(c, photo, RectF(0f, 0f, W.toFloat(), bandTop), profile.photoPanX, profile.photoPanY, profile.photoZoom)
                 c.drawRect(0f, bandTop, W.toFloat(), H.toFloat(), accent)
                 // text on the band, in ink that contrasts with it
                 val bandInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -241,7 +244,7 @@ object CardRenderer {
                 if (photo != null) {
                     c.save()
                     c.clipRect(0f, 0f, half, H.toFloat())
-                    fillPhoto(c, photo, RectF(0f, 0f, half, H.toFloat()))
+                    fillPhoto(c, photo, RectF(0f, 0f, half, H.toFloat()), profile.photoPanX, profile.photoPanY, profile.photoZoom)
                     c.drawRect(0f, 0f, half, H.toFloat(),
                         Paint().apply { color = template.accent; alpha = 110 })
                     c.restore()
@@ -251,7 +254,7 @@ object CardRenderer {
             9 -> { // strip: a narrow portrait down the right edge
                 val stripW = W * 0.26f
                 if (photo != null) {
-                    fillPhoto(c, photo, RectF(W - stripW, 0f, W.toFloat(), H.toFloat()))
+                    fillPhoto(c, photo, RectF(W - stripW, 0f, W.toFloat(), H.toFloat()), profile.photoPanX, profile.photoPanY, profile.photoZoom)
                 }
                 c.drawRect(W - stripW - 8f, 0f, W - stripW, H.toFloat(), accent)
                 drawText(c, ink, profile, 64f, 140f, W - stripW - 130f, accent, cardTypeface = cardTypeface)

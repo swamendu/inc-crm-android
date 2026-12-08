@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -172,7 +174,19 @@ fun CardPane(onBack: () -> Unit) {
                     bitmap = bitmap.asImageBitmap(),
                     contentDescription = "Card preview",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(profile.templateId) {
+                            detectDragGestures { change, drag ->
+                                change.consume()
+                                persist(
+                                    profile.copy(
+                                        photoPanX = (profile.photoPanX - drag.x / 300f).coerceIn(-1f, 1f),
+                                        photoPanY = (profile.photoPanY - drag.y / 200f).coerceIn(-1f, 1f)
+                                    )
+                                )
+                            }
+                        }
                 )
             }
 
@@ -234,6 +248,16 @@ fun CardPane(onBack: () -> Unit) {
                                 }
                             )
                         }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("Photo fit", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                for ((label, z) in listOf("1x" to 1f, "1.3x" to 1.3f, "1.7x" to 1.7f)) {
+                    Chip(label, kotlin.math.abs(profile.photoZoom - z) < 0.01f) {
+                        persist(profile.copy(photoZoom = z))
                     }
                 }
             }

@@ -202,7 +202,10 @@ object Prefs {
                 nameScale = o.optDouble("nameScale", 1.0).toFloat(),
                 nameBold = o.optBoolean("nameBold", true),
                 nameItalic = o.optBoolean("nameItalic", false),
-                fontFamily = o.optInt("fontFamily", 0)
+                fontFamily = o.optInt("fontFamily", 0),
+                photoPanX = o.optDouble("photoPanX", 0.0).toFloat(),
+                photoPanY = o.optDouble("photoPanY", 0.0).toFloat(),
+                photoZoom = o.optDouble("photoZoom", 1.0).toFloat()
             )
         }.getOrDefault(CardProfile())
     }
@@ -216,6 +219,8 @@ object Prefs {
             .put("photoScale", p.photoScale.toDouble()).put("nameScale", p.nameScale.toDouble())
             .put("nameBold", p.nameBold).put("nameItalic", p.nameItalic)
             .put("fontFamily", p.fontFamily)
+            .put("photoPanX", p.photoPanX.toDouble()).put("photoPanY", p.photoPanY.toDouble())
+            .put("photoZoom", p.photoZoom.toDouble())
         sp(ctx).edit().putString(KEY_CARD, o.toString()).apply()
     }
 
