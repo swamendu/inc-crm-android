@@ -258,7 +258,7 @@ fun CustomersPane(
                     }
                     Box(Modifier.weight(1f)) {
                 if (state.tableView) {
-                    MatrixRow(c, metric = finMetric, onFinance = { financeFor = c }, onClick = {
+                    MatrixRow(c, metric = finMetric, onFinance = { financeFor = c }, onFhc = { onFhc(c.id) }, onClick = {
                         if (selectMode) toggle(c.id) else onOpen(c.id)
                     }, onLongClick = { menuFor = c.id }, onCall = {
                         val d = Phone.digits(c.phone)
