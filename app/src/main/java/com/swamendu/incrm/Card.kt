@@ -333,7 +333,12 @@ object CardRenderer {
             alpha = 140
             textSize = 18f
         }
-        val footX = if (template.layout == 4) W * 0.42f + 46f else 64f
+        val footX = when (template.layout) {
+            4 -> W * 0.42f + 46f      // photo left: wordmark on the right
+            11 -> W * 0.44f + 46f     // split: photo left
+            8 -> W * 0.46f + 46f      // duotone: photo left
+            else -> 64f
+        }
         c.drawText("INC CRM", footX, H - 26f, foot)
         return bmp
     }
