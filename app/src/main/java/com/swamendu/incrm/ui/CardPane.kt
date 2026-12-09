@@ -75,6 +75,7 @@ fun CardPane(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    var moveText by remember { mutableStateOf(false) }
 
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
@@ -297,7 +298,6 @@ fun CardPane(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(4.dp))
-            var moveText by remember { mutableStateOf(false) }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Chip("Move photo", !moveText) { moveText = false }
                 Chip("Move text", moveText) { moveText = true }
