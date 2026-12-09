@@ -239,6 +239,9 @@ object Prefs {
                 photoPanY = o.optDouble("photoPanY", 0.0).toFloat(),
                 photoZoom = o.optDouble("photoZoom", 1.0).toFloat(),
                 bodyFont = o.optInt("bodyFont", 0),
+                logoScale = o.optDouble("logoScale", 1.0).toFloat(),
+                logoOffsetX = o.optDouble("logoOffsetX", 0.0).toFloat(),
+                logoOffsetY = o.optDouble("logoOffsetY", 0.0).toFloat(),
                 textOffsetX = o.optDouble("textOffsetX", 0.0).toFloat(),
                 textOffsetY = o.optDouble("textOffsetY", 0.0).toFloat(),
                 titleScale = o.optDouble("titleScale", 1.0).toFloat(),
@@ -260,6 +263,9 @@ object Prefs {
             .put("photoPanX", p.photoPanX.toDouble()).put("photoPanY", p.photoPanY.toDouble())
             .put("photoZoom", p.photoZoom.toDouble())
             .put("bodyFont", p.bodyFont)
+            .put("logoScale", p.logoScale.toDouble())
+            .put("logoOffsetX", p.logoOffsetX.toDouble())
+            .put("logoOffsetY", p.logoOffsetY.toDouble())
             .put("textOffsetX", p.textOffsetX.toDouble())
             .put("textOffsetY", p.textOffsetY.toDouble())
             .put("titleScale", p.titleScale.toDouble())

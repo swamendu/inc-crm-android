@@ -443,6 +443,43 @@ fun CardPane(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
             ) { Text("Choose company logo (gallery)", fontSize = 12.sp) }
 
+            if (profile.logoPath.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(
+                        "Logo size",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(78.dp)
+                    )
+                    for ((l, v) in listOf("S" to 0.7f, "M" to 1.0f, "L" to 1.4f, "XL" to 1.9f)) {
+                        Chip(l, kotlin.math.abs(profile.logoScale - v) < 0.01f) {
+                            persist(profile.copy(logoScale = v))
+                        }
+                        Spacer(Modifier.width(4.dp))
+                    }
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(
+                        "Logo corner",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(78.dp)
+                    )
+                    Chip("Bottom left", profile.logoOffsetX < -0.05f) {
+                        persist(profile.copy(logoOffsetX = -0.34f, logoOffsetY = 0f))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Chip("Bottom right", profile.logoOffsetX > 0.05f) {
+                        persist(profile.copy(logoOffsetX = 0.34f, logoOffsetY = 0f))
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Chip("Default", kotlin.math.abs(profile.logoOffsetX) <= 0.05f) {
+                        persist(profile.copy(logoOffsetX = 0f, logoOffsetY = 0f))
+                    }
+                }
+            }
+
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                 if (profile.photoPath.isNotBlank()) {

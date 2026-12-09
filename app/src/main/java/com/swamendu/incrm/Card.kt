@@ -24,6 +24,9 @@ data class CardProfile(
     val nameScale: Float = 1f,
     val bodyScale: Float = 1f,
     val bodyFont: Int = 0,
+    val logoScale: Float = 1f,
+    val logoOffsetX: Float = 0f,
+    val logoOffsetY: Float = 0f,
     val textOffsetX: Float = 0f,
     val textOffsetY: Float = 0f,
     val titleScale: Float = 1f,
@@ -309,16 +312,20 @@ object CardRenderer {
         // small company logo, bottom-right, always clear of the text block
         if (logo != null) {
             // keep the logo clear of the portrait and inside a band when there is one
-            val box = when (template.layout) {
-                1 -> RectF(60f, H - 108f, 128f, H - 40f)      // side panel: photo is right
-                5 -> RectF(W - 128f, H - 116f, W - 60f, H - 48f) // bottom band: inside the band
-                8 -> RectF(60f, H - 108f, 128f, H - 40f)      // duotone: photo is left, text right
-                9 -> RectF(60f, H - 108f, 128f, H - 40f)      // strip: photo is right
-                11 -> RectF(W - 108f, H - 108f, W - 40f, H - 40f) // split: photo is left
-                12 -> RectF(60f, H - 108f, 128f, H - 40f)     // spine: photo is right
-                13 -> RectF(60f, H - 108f, 128f, H - 40f)     // block: photo is right
-                else -> RectF(W - 108f, H - 108f, W - 40f, H - 40f)
-            }
+            // 14% of the card width by default - big enough to read in a
+            // WhatsApp preview, where 68px was a speck
+            val side = (W * 0.14f * profile.logoScale).coerceIn(W * 0.07f, W * 0.30f)
+            val dx = profile.logoOffsetX * W
+            val dy = profile.logoOffsetY * H
+            val onRight = template.layout !in listOf(1, 8, 9, 12, 13)
+            val x0 = if (onRight) W - side - 44f else 44f
+            val y0 = if (template.layout == 5) H - side - 52f else H - side - 40f
+            val box = RectF(
+                (x0 + dx).coerceIn(8f, W - side - 8f),
+                (y0 + dy).coerceIn(8f, H - side - 8f),
+                (x0 + dx).coerceIn(8f, W - side - 8f) + side,
+                (y0 + dy).coerceIn(8f, H - side - 8f) + side
+            )
             c.save()
             val clip = Path().apply { addRoundRect(box, 10f, 10f, Path.Direction.CW) }
             c.clipPath(clip)
