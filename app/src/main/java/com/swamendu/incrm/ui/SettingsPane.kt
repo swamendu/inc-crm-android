@@ -131,21 +131,35 @@ fun SettingsPane(
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
-                Text("Theme colour", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    "Twenty palettes, combined with the brightness above",
-                    fontSize = 10.5.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(8.dp))
-                for (row in Themes.all.chunked(4)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        for (t in row) {
-                            Chip(t.label, themePalette == t.id) { onPaletteChange(t.id) }
+                Spacer(Modifier.height(12.dp))
+                var paletteOpen by remember { mutableStateOf(false) }
+                Box {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { paletteOpen = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            "Theme colour · " + (Themes.byId(themePalette).label),
+                            fontSize = 12.5.sp
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenu(
+                        expanded = paletteOpen,
+                        onDismissRequest = { paletteOpen = false },
+                        modifier = Modifier.heightIn(max = 340.dp)
+                    ) {
+                        for (t in Themes.all) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        if (t.id == themePalette) "\u2713  ${t.label}" else "     ${t.label}",
+                                        fontSize = 13.sp
+                                    )
+                                },
+                                onClick = { onPaletteChange(t.id); paletteOpen = false }
+                            )
                         }
                     }
-                    Spacer(Modifier.height(5.dp))
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(S.get("u.textSize"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
