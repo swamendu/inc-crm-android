@@ -528,9 +528,16 @@ object CardRenderer {
             profile.address to profile.addressScale
         )) {
             if (line.isBlank()) continue
-            body.textSize = 23f * profile.bodyScale * mult
+            val base = 23f * profile.bodyScale * mult
+            var size = base
+            body.textSize = size
+            // shrink before truncating: a cut-off address loses information
+            while (size > 12f && body.measureText(line) > maxWidth) {
+                size -= 1f
+                body.textSize = size
+            }
             drawFitted(c, line, left, y, maxWidth, body, centered)
-            y += 23f * profile.bodyScale * mult + 9f
+            y += size + 9f
         }
     }
 

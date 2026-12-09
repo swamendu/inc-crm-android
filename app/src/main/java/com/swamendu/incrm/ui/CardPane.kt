@@ -184,7 +184,18 @@ fun CardPane(onBack: () -> Unit) {
                                 val width = size.width.toFloat()
                                 val onPhoto = if (photoLeft) centroid.x < width * 0.46f
                                 else centroid.x > width * 0.58f
-                                if (onPhoto) {
+                                // the logo lives in a bottom corner; touching there grabs it
+                                val height = size.height.toFloat()
+                                val inLogo = centroid.y > height * 0.70f &&
+                                    (centroid.x > width * 0.70f || centroid.x < width * 0.30f)
+                                if (profile.logoPath.isNotBlank() && inLogo) {
+                                    persist(
+                                        profile.copy(
+                                            logoOffsetX = (profile.logoOffsetX + pan.x / width).coerceIn(-0.45f, 0.45f),
+                                            logoOffsetY = (profile.logoOffsetY + pan.y / height).coerceIn(-0.45f, 0.45f)
+                                        )
+                                    )
+                                } else if (onPhoto) {
                                     persist(
                                         profile.copy(
                                             photoPanX = (profile.photoPanX - pan.x / 300f).coerceIn(-1f, 1f),
