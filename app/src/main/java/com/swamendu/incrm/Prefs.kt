@@ -239,6 +239,8 @@ object Prefs {
                 photoPanY = o.optDouble("photoPanY", 0.0).toFloat(),
                 photoZoom = o.optDouble("photoZoom", 1.0).toFloat(),
                 bodyFont = o.optInt("bodyFont", 0),
+                textOffsetX = o.optDouble("textOffsetX", 0.0).toFloat(),
+                textOffsetY = o.optDouble("textOffsetY", 0.0).toFloat(),
                 titleScale = o.optDouble("titleScale", 1.0).toFloat(),
                 phoneScale = o.optDouble("phoneScale", 1.0).toFloat(),
                 addressScale = o.optDouble("addressScale", 1.0).toFloat()
@@ -258,6 +260,8 @@ object Prefs {
             .put("photoPanX", p.photoPanX.toDouble()).put("photoPanY", p.photoPanY.toDouble())
             .put("photoZoom", p.photoZoom.toDouble())
             .put("bodyFont", p.bodyFont)
+            .put("textOffsetX", p.textOffsetX.toDouble())
+            .put("textOffsetY", p.textOffsetY.toDouble())
             .put("titleScale", p.titleScale.toDouble())
             .put("phoneScale", p.phoneScale.toDouble())
             .put("addressScale", p.addressScale.toDouble())

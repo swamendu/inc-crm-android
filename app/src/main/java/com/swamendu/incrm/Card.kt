@@ -24,6 +24,8 @@ data class CardProfile(
     val nameScale: Float = 1f,
     val bodyScale: Float = 1f,
     val bodyFont: Int = 0,
+    val textOffsetX: Float = 0f,
+    val textOffsetY: Float = 0f,
     val titleScale: Float = 1f,
     val phoneScale: Float = 1f,
     val addressScale: Float = 1f,
@@ -440,8 +442,10 @@ object CardRenderer {
         centered: Boolean = false,
         cardTypeface: Typeface? = null
     ) {
-        var y = yStart
-        val left = if (centered) x else x
+        val shiftX = profile.textOffsetX * W
+        val shiftY = profile.textOffsetY * H
+        var y = yStart + shiftY
+        val left = x + shiftX
 
         val style = when {
             profile.nameBold && profile.nameItalic -> Typeface.BOLD_ITALIC

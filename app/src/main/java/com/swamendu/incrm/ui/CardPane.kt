@@ -177,16 +177,24 @@ fun CardPane(onBack: () -> Unit) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(profile.templateId) {
-                            // one finger drags, two fingers pinch to resize
+                        .pointerInput(profile.templateId, moveText) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
-                                persist(
-                                    profile.copy(
-                                        photoPanX = (profile.photoPanX - pan.x / 300f).coerceIn(-1f, 1f),
-                                        photoPanY = (profile.photoPanY - pan.y / 200f).coerceIn(-1f, 1f),
-                                        photoZoom = (profile.photoZoom * gestureZoom).coerceIn(1f, 3f)
+                                if (moveText) {
+                                    persist(
+                                        profile.copy(
+                                            textOffsetX = (profile.textOffsetX + pan.x / 1050f).coerceIn(-0.4f, 0.4f),
+                                            textOffsetY = (profile.textOffsetY + pan.y / 600f).coerceIn(-0.4f, 0.4f)
+                                        )
                                     )
-                                )
+                                } else {
+                                    persist(
+                                        profile.copy(
+                                            photoPanX = (profile.photoPanX - pan.x / 300f).coerceIn(-1f, 1f),
+                                            photoPanY = (profile.photoPanY - pan.y / 200f).coerceIn(-1f, 1f),
+                                            photoZoom = (profile.photoZoom * gestureZoom).coerceIn(1f, 3f)
+                                        )
+                                    )
+                                }
                             }
                         }
                 )
@@ -289,8 +297,14 @@ fun CardPane(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(4.dp))
+            var moveText by remember { mutableStateOf(false) }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Chip("Move photo", !moveText) { moveText = false }
+                Chip("Move text", moveText) { moveText = true }
+            }
             Text(
-                "Drag the card to move the photo, pinch to resize",
+                if (moveText) "Drag the card to move the words"
+                else "Drag the card to move the photo, pinch to resize",
                 fontSize = 9.5.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
