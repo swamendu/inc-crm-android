@@ -1279,7 +1279,8 @@ private fun AppBar(
     onFaq: () -> Unit,
     onCalling: () -> Unit,
     onAbout: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    gradient: Boolean = false
 ) {
     val title = when (tab) {
         Tab.HOME -> S.get("home.today", lang)
