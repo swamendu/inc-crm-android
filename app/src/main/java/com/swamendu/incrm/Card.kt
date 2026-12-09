@@ -91,7 +91,7 @@ object CardTemplates {
     /** Eight genuinely different arrangements, not just colours. */
     private val layouts = listOf(
         "Band", "Side", "Minimal", "Diagonal",
-        "Photo left", "Bottom band", "Frame", "Footer bar",
+        "Photo left", "Bottom band", "Banner", "Footer bar",
         "Duotone", "Strip", "Corner"
     )
 
