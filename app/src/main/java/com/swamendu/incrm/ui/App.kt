@@ -577,6 +577,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
 /* ------------------------------------------------------------------ */
 /*  Root                                                               */
 /* ------------------------------------------------------------------ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun CrmApp(
     themeMode: String,
