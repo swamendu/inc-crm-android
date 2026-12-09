@@ -184,10 +184,16 @@ fun CardPane(onBack: () -> Unit) {
                                 val width = size.width.toFloat()
                                 val onPhoto = if (photoLeft) centroid.x < width * 0.46f
                                 else centroid.x > width * 0.58f
-                                // the logo lives in a bottom corner; touching there grabs it
+                                // ask the renderer where the logo actually is, then
+                                // convert the touch into card coordinates
                                 val height = size.height.toFloat()
-                                val inLogo = centroid.y > height * 0.70f &&
-                                    (centroid.x > width * 0.70f || centroid.x < width * 0.30f)
+                                val lb = CardRenderer.logoBox(profile, profile.templateId % 40, 1050f, 600f)
+                                val sx = width / 1050f
+                                val sy = height / 600f
+                                val pad = 16f
+                                val inLogo =
+                                    centroid.x >= lb.left * sx - pad && centroid.x <= lb.right * sx + pad &&
+                                    centroid.y >= lb.top * sy - pad && centroid.y <= lb.bottom * sy + pad
                                 if (profile.logoPath.isNotBlank() && inLogo) {
                                     persist(
                                         profile.copy(

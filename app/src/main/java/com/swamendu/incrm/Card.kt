@@ -311,27 +311,9 @@ object CardRenderer {
 
         // small company logo, bottom-right, always clear of the text block
         if (logo != null) {
-            // keep the logo clear of the portrait and inside a band when there is one
-            // 14% of the card width by default - big enough to read in a
-            // WhatsApp preview, where 68px was a speck
-            val side = (W * 0.14f * profile.logoScale).coerceIn(W * 0.07f, W * 0.30f)
-            val dx = profile.logoOffsetX * W
-            val dy = profile.logoOffsetY * H
-            val onRight = template.layout !in listOf(1, 8, 9, 12, 13)
-            val x0 = if (onRight) W - side - 44f else 44f
-            // the left-anchored layouts also carry the footer wordmark, so the
-            // logo has to sit above it - it was landing on top of "INC CRM"
-            val y0 = when {
-                template.layout == 5 -> H - side - 52f
-                !onRight -> H - side - 74f
-                else -> H - side - 40f
-            }
-            val box = RectF(
-                (x0 + dx).coerceIn(8f, W - side - 8f),
-                (y0 + dy).coerceIn(8f, H - side - 8f),
-                (x0 + dx).coerceIn(8f, W - side - 8f) + side,
-                (y0 + dy).coerceIn(8f, H - side - 8f) + side
-            )
+            // one function decides where the logo is, so the drawing and the
+            // touch handler can never disagree about it
+            val box = logoBox(profile, template.layout, W, H)
             c.save()
             val clip = Path().apply { addRoundRect(box, 10f, 10f, Path.Direction.CW) }
             c.clipPath(clip)
@@ -467,6 +449,22 @@ object CardRenderer {
             c.drawRect(box, p)
         }
         c.restore()
+    }
+
+    /** The logo's rectangle, in card coordinates. Shared by the renderer and the editor. */
+    fun logoBox(profile: CardProfile, layout: Int, w: Float, h: Float): RectF {
+        val side = (w * 0.14f * profile.logoScale).coerceIn(w * 0.07f, w * 0.30f)
+        val onRight = layout !in listOf(1, 8, 9, 12, 13)
+        val margin = 70f
+        val x0 = if (onRight) w - side - margin else margin
+        val y0 = when {
+            layout == 5 -> h - side - 52f
+            !onRight -> h - side - 74f
+            else -> h - side - 40f
+        }
+        val left = (x0 + profile.logoOffsetX * w).coerceIn(8f, w - side - 8f)
+        val top = (y0 + profile.logoOffsetY * h).coerceIn(8f, h - side - 8f)
+        return RectF(left, top, left + side, top + side)
     }
 
     private fun drawText(
