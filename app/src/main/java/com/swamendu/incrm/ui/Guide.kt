@@ -57,7 +57,8 @@ fun Walkthrough(lang: Lang, onDone: () -> Unit) {
         Triple("walk.3.title", "walk.3.body", AppIcons.Chart),
         Triple("walk.4.title", "walk.4.body", AppIcons.Document),
         Triple("walk.5.title", "walk.5.body", AppIcons.Shield),
-        Triple("walk.6.title", "walk.6.body", AppIcons.Settings)
+        Triple("walk.6.title", "walk.6.body", AppIcons.Settings),
+        Triple("Your business card", "card.start.body", AppIcons.Document)
     )
     val current = pages[page]
 
@@ -119,16 +120,32 @@ fun Walkthrough(lang: Lang, onDone: () -> Unit) {
                 }
             }
 
-            Button(
-                onClick = {
-                    if (page < pages.lastIndex) page++ else onDone()
-                },
-                modifier = Modifier.fillMaxWidth().height(46.dp)
-            ) {
-                Text(
-                    if (page < pages.lastIndex) S.get("act.next", lang) else S.get("walk.start", lang),
-                    fontSize = 14.sp
-                )
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            if (page == pages.lastIndex) {
+                Button(
+                    onClick = {
+                        val p = Prefs.cardProfile(ctx)
+                        Prefs.setCardProfile(
+                            ctx,
+                            if (p.title.isBlank()) p.copy(title = "Life Advisor") else p
+                        )
+                        Prefs.setWalkthroughDone(ctx, true)
+                        onDone()
+                    },
+                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                ) { Text("Create my card", fontSize = 14.sp) }
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = { Prefs.setWalkthroughDone(ctx, true); onDone() },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Not now", fontSize = 12.5.sp) }
+            } else {
+                Button(
+                    onClick = { page++ },
+                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                ) {
+                    Text(S.get("act.next", lang), fontSize = 14.sp)
+                }
             }
         }
     }
