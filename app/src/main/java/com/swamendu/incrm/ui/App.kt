@@ -1405,11 +1405,10 @@ private fun BottomNav(current: Tab, lang: Lang, onSelect: (Tab) -> Unit) {
         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
     ) {
         data class Item(val tab: Tab, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+        // three keep a one-tap home; everything else lives in the hamburger
         val items = listOf(
             Item(Tab.HOME, S.get("nav.home", lang), AppIcons.Home),
             Item(Tab.CUSTOMERS, S.get("nav.customers", lang), AppIcons.People),
-            Item(Tab.CARD, "Card", AppIcons.Document),
-            Item(Tab.DICT, "Dictionary", AppIcons.Message),
             Item(Tab.MORE, S.get("nav.settings", lang), AppIcons.Settings)
         )
         for (item in items) {
