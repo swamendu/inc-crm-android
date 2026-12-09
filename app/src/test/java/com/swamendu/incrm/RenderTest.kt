@@ -42,6 +42,19 @@ class RenderTest {
         return bmp
     }
 
+    /** A stand-in company logo, written to a file so the renderer loads it. */
+    private fun fakeLogoFile(): String {
+        val bmp = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawRoundRect(
+            0f, 0f, 240f, 240f, 40f, 40f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#16A34A") }
+        )
+        val f = File.createTempFile("logo", ".png")
+        java.io.FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return f.absolutePath
+    }
+
     @Test
     fun renderCertificates() {
         val priorities = listOf(2, 3, 7)
@@ -223,8 +236,9 @@ class RenderTest {
         )
         for (layout in 0..13) {
             val template = CardTemplates.all.first { it.layout == layout }
+            val withLogo = profile.copy(logoPath = fakeLogoFile())
             save(
-                CardRenderer.render(profile, template, photo),
+                CardRenderer.render(withLogo, template, photo),
                 "card_layout_${layout}_${template.name.replace(' ', '_')}"
             )
         }
