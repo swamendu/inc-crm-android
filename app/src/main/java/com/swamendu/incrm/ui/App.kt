@@ -627,7 +627,6 @@ fun CrmApp(
     }
     var showAbout by remember { mutableStateOf(false) }
     var showCalling by remember { mutableStateOf(false) }
-    var gradientBar by remember { mutableStateOf(Prefs.gradientBar(ctx)) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
