@@ -444,6 +444,26 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
+            Spacer(Modifier.height(6.dp))
+            for ((label, cur, apply) in listOf(
+                Triple("Designation", profile.titleScale, { v: Float -> persist(profile.copy(titleScale = v)) }),
+                Triple("Phone", profile.phoneScale, { v: Float -> persist(profile.copy(phoneScale = v)) }),
+                Triple("Address", profile.addressScale, { v: Float -> persist(profile.copy(addressScale = v)) })
+            )) {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(
+                        label,
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(78.dp)
+                    )
+                    for ((l, v) in listOf("S" to 0.8f, "M" to 1.0f, "L" to 1.25f, "XL" to 1.5f)) {
+                        Chip(l, kotlin.math.abs(cur - v) < 0.01f) { apply(v) }
+                        Spacer(Modifier.width(4.dp))
+                    }
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
             Text("Background", fontSize = 10.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 4.dp)) {
