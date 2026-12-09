@@ -36,7 +36,7 @@ jobs:
 
       - name: Render check (certificate + card layouts)
         continue-on-error: true
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.swamendu.incrm.RenderTest"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.swamendu.incrm.RenderTest" --tests "com.swamendu.incrm.BackupTest"
 
       - name: Upload rendered images
         if: always()
