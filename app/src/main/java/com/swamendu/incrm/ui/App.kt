@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -1287,6 +1288,9 @@ private fun AppBar(
     onCalling: () -> Unit,
     onAbout: () -> Unit,
     onExit: () -> Unit,
+    onNavigate: (Tab) -> Unit = {},
+    onImport: () -> Unit = {},
+    onBackups: () -> Unit = {},
     gradient: Boolean = false
 ) {
     val title = when (tab) {
@@ -1327,9 +1331,45 @@ private fun AppBar(
             }
             Box {
                 IconButton(onClick = onMenuOpen) {
-                    Icon(Icons.Filled.MoreVert, "More", tint = Color.White)
+                    Icon(Icons.Filled.Menu, "Menu", tint = Color.White)
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = onMenuDismiss) {
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = onMenuDismiss,
+                    modifier = Modifier.heightIn(max = 520.dp)
+                ) {
+                    for ((label, t) in listOf(
+                        "Today" to Tab.HOME,
+                        "Customers" to Tab.CUSTOMERS,
+                        "Business card" to Tab.CARD,
+                        "Dictionary" to Tab.DICT,
+                        "Settings" to Tab.MORE
+                    )) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    (if (tab == t) "\u2713  " else "     ") + label,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (tab == t) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            onClick = { onMenuDismiss(); onNavigate(t) }
+                        )
+                    }
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Calling & targets", fontSize = 13.sp) },
+                        onClick = { onMenuDismiss(); onCalling() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Import", fontSize = 13.sp) },
+                        onClick = { onMenuDismiss(); onImport() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Backups", fontSize = 13.sp) },
+                        onClick = { onMenuDismiss(); onBackups() }
+                    )
+                    HorizontalDivider()
                     DropdownMenuItem(
                         text = { Text("FAQs", fontSize = 13.sp) },
                         leadingIcon = { Icon(AppIcons.Message, null, Modifier.size(18.dp)) },
