@@ -313,7 +313,7 @@ object CardRenderer {
         if (logo != null) {
             // one function decides where the logo is, so the drawing and the
             // touch handler can never disagree about it
-            val box = logoBox(profile, template.layout, W, H)
+            val box = logoBox(profile, template.layout, W.toFloat(), H.toFloat())
             c.save()
             val clip = Path().apply { addRoundRect(box, 10f, 10f, Path.Direction.CW) }
             c.clipPath(clip)
