@@ -878,7 +878,6 @@ fun CrmApp(
             dismissButton = { TextButton(onClick = { showRestorePassword = false }) { Text(S.get("u.cancel")) } }
         )
     }
-        }
 
     if (showPerms) {
         AlertDialog(
