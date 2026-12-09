@@ -237,7 +237,10 @@ object Prefs {
                 fontFamily = o.optInt("fontFamily", 0),
                 photoPanX = o.optDouble("photoPanX", 0.0).toFloat(),
                 photoPanY = o.optDouble("photoPanY", 0.0).toFloat(),
-                photoZoom = o.optDouble("photoZoom", 1.0).toFloat()
+                photoZoom = o.optDouble("photoZoom", 1.0).toFloat(),
+                titleScale = o.optDouble("titleScale", 1.0).toFloat(),
+                phoneScale = o.optDouble("phoneScale", 1.0).toFloat(),
+                addressScale = o.optDouble("addressScale", 1.0).toFloat()
             )
         }.getOrDefault(CardProfile())
     }
@@ -253,6 +256,9 @@ object Prefs {
             .put("fontFamily", p.fontFamily)
             .put("photoPanX", p.photoPanX.toDouble()).put("photoPanY", p.photoPanY.toDouble())
             .put("photoZoom", p.photoZoom.toDouble())
+            .put("titleScale", p.titleScale.toDouble())
+            .put("phoneScale", p.phoneScale.toDouble())
+            .put("addressScale", p.addressScale.toDouble())
         sp(ctx).edit().putString(KEY_CARD, o.toString()).apply()
     }
 

@@ -23,6 +23,9 @@ data class CardProfile(
     val photoScale: Float = 1f,
     val nameScale: Float = 1f,
     val bodyScale: Float = 1f,
+    val titleScale: Float = 1f,
+    val phoneScale: Float = 1f,
+    val addressScale: Float = 1f,
     val wallpaperPath: String = "",
     val wallpaperOverlay: Float = 0.55f,
     val photoPanX: Float = 0f,
@@ -463,11 +466,11 @@ object CardRenderer {
 
         if (profile.title.isNotBlank()) {
             val t = Paint(accent).apply {
-                textSize = 24f * profile.bodyScale
+                textSize = 24f * profile.bodyScale * profile.titleScale
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
             }
             drawFitted(c, profile.title, left, y, maxWidth, t, centered)
-            y += 24f * profile.bodyScale + 10f
+            y += 24f * profile.bodyScale * profile.titleScale + 10f
         }
 
         y += 14f
@@ -476,10 +479,15 @@ object CardRenderer {
             alpha = 220
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
-        for (line in listOf(profile.phone, profile.email, profile.address)) {
+        for ((line, mult) in listOf(
+            profile.phone to profile.phoneScale,
+            profile.email to 1f,
+            profile.address to profile.addressScale
+        )) {
             if (line.isBlank()) continue
+            body.textSize = 23f * profile.bodyScale * mult
             drawFitted(c, line, left, y, maxWidth, body, centered)
-            y += 23f * profile.bodyScale + 9f
+            y += 23f * profile.bodyScale * mult + 9f
         }
     }
 
