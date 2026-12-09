@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -150,13 +153,13 @@ private fun Progress(label: String, done: Int, target: Int) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(8.dp)) {
             drawRoundRect(
                 color = androidx.compose.ui.graphics.Color(0x22000000),
-                cornerRadius = androidx.compose.geometry.CornerRadius(4f, 4f)
+                cornerRadius = CornerRadius(4f, 4f)
             )
             if (pct > 0f) {
                 drawRoundRect(
                     color = androidx.compose.ui.graphics.Color(0xFF4338CA),
-                    size = androidx.compose.ui.geometry.Size(size.width * pct, size.height),
-                    cornerRadius = androidx.compose.geometry.CornerRadius(4f, 4f)
+                    size = Size(size.width * pct, size.height),
+                    cornerRadius = CornerRadius(4f, 4f)
                 )
             }
         }
