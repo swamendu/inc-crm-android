@@ -102,6 +102,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     var callIndex by mutableStateOf(0)
     var callsToday by mutableStateOf(0)
     var dailyTarget by mutableStateOf(30)
+    var monthlyTarget by mutableStateOf(600)
     var reminderOn by mutableStateOf(true)
     var reminderHour by mutableStateOf(9)
     var reminderMinute by mutableStateOf(30)
@@ -144,6 +145,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     init {
         tableView = Prefs.tableView(ctx)
         dailyTarget = Prefs.dailyTarget(ctx)
+        monthlyTarget = Prefs.monthlyTarget(ctx)
         callsToday = Prefs.callsToday(ctx, Dates.formatDay(Dates.dayStart()))
         reminderOn = Prefs.reminderEnabled(ctx)
         reminderHour = Prefs.reminderHour(ctx)

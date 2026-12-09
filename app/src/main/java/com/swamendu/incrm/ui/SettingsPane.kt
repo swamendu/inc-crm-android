@@ -433,6 +433,30 @@ fun SettingsPane(
                         Chip(label, active) { state.setReminder(true, h, m) }
                     }
                 }
+                Spacer(Modifier.height(12.dp))
+                Text("Monthly target", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (n in listOf(300, 400, 500, 600, 750, 1000)) {
+                        Chip(n.toString(), state.monthlyTarget == n) {
+                            state.monthlyTarget = n
+                            Prefs.setMonthlyTarget(ctx, n)
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                Text("Snooze the reminder", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for ((label, mins) in listOf("30 min" to 30, "1 hour" to 60, "2 hours" to 120)) {
+                        Chip(label, false) {
+                            Notify.snooze(ctx, mins)
+                            toast(ctx, "Reminder in $label.")
+                        }
+                    }
+                }
+
                 Spacer(Modifier.height(6.dp))
                 TextButton(
                     onClick = {

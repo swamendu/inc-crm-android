@@ -155,6 +155,12 @@ object Prefs {
         sp(ctx).edit().putString("reminder_day", day).apply()
     }
 
+    fun monthlyTarget(ctx: Context): Int = sp(ctx).getInt("monthly_target", 600)
+
+    fun setMonthlyTarget(ctx: Context, value: Int) {
+        sp(ctx).edit().putInt("monthly_target", value).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

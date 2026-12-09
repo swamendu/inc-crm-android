@@ -90,6 +90,16 @@ object Notify {
         }
     }
 
+    /** Fires once, [minutes] from now, without touching tomorrow's schedule. */
+    fun snooze(ctx: Context, minutes: Int) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val intent = Intent(ctx, ReminderReceiver::class.java)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val pending = PendingIntent.getBroadcast(ctx, REQUEST_CODE + 1, intent, flags)
+        val when_ = System.currentTimeMillis() + minutes * 60_000L
+        runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when_, pending) }
+    }
+
     fun cancel(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         val intent = Intent(ctx, ReminderReceiver::class.java)
