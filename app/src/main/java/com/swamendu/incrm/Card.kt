@@ -23,6 +23,7 @@ data class CardProfile(
     val photoScale: Float = 1f,
     val nameScale: Float = 1f,
     val bodyScale: Float = 1f,
+    val bodyFont: Int = 0,
     val titleScale: Float = 1f,
     val phoneScale: Float = 1f,
     val addressScale: Float = 1f,
@@ -467,7 +468,7 @@ object CardRenderer {
         if (profile.title.isNotBlank()) {
             val t = Paint(accent).apply {
                 textSize = 24f * profile.bodyScale * profile.titleScale
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+                typeface = Typeface.create(CardFonts.family(profile.bodyFont), Typeface.NORMAL)
             }
             drawFitted(c, profile.title, left, y, maxWidth, t, centered)
             y += 24f * profile.bodyScale * profile.titleScale + 10f
@@ -477,7 +478,7 @@ object CardRenderer {
         val body = Paint(ink).apply {
             textSize = 23f * profile.bodyScale
             alpha = 220
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+            typeface = Typeface.create(CardFonts.family(profile.bodyFont), Typeface.NORMAL)
         }
         for ((line, mult) in listOf(
             profile.phone to profile.phoneScale,

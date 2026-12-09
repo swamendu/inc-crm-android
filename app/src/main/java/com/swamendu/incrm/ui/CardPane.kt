@@ -200,6 +200,40 @@ fun CardPane(onBack: () -> Unit) {
                 profile.nameItalic -> "Italic"
                 else -> "Regular"
             }
+            var bodyFontMenu by remember { mutableStateOf(false) }
+            Box {
+                OutlinedButton(
+                    onClick = { bodyFontMenu = true },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        "Detail font: " + com.swamendu.incrm.CardFonts.labelFor(profile.bodyFont),
+                        fontSize = 12.5.sp
+                    )
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = bodyFontMenu,
+                    onDismissRequest = { bodyFontMenu = false },
+                    modifier = Modifier.heightIn(max = 380.dp)
+                ) {
+                    for (fi in 0 until com.swamendu.incrm.CardFonts.totalCount) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = {
+                                Text(
+                                    (if (fi == profile.bodyFont) "\u2713  " else "     ") +
+                                        com.swamendu.incrm.CardFonts.labelFor(fi),
+                                    fontSize = 13.sp
+                                )
+                            },
+                            onClick = {
+                                persist(profile.copy(bodyFont = fi))
+                                bodyFontMenu = false
+                            }
+                        )
+                    }
+                }
+            }
+
             Box {
                 OutlinedButton(
                     onClick = { fontMenu = true },
