@@ -190,14 +190,6 @@ fun SettingsPane(
             }
         }
 
-        SectionLabel(S.get("s.card", state.lang))
-        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
-            SettingRow(
-                AppIcons.Document, "Design your card",
-                "36 templates, your photo, share to WhatsApp", onOpenCard
-            )
-        }
-
         SectionLabel(S.get("s.details", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             var advisor by remember { mutableStateOf(Prefs.advisorName(ctx)) }

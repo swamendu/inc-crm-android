@@ -40,7 +40,27 @@ object Themes {
         ThemePalette("sand", "Sand", Color(0xFF92400E), Color(0xFFD97706),
             Color(0xFFFDFAF3), Color(0xFF171208)),
         ThemePalette("mono", "Mono", Color(0xFF1F2937), Color(0xFF6B7280),
-            Color(0xFFF7F7F8), Color(0xFF0A0A0B))
+            Color(0xFFF7F7F8), Color(0xFF0A0A0B)),
+        ThemePalette("rose", "Rose", Color(0xFF9D174D), Color(0xFFFB7185),
+            Color(0xFFFDF5F7), Color(0xFF1A0A11)),
+        ThemePalette("cyan", "Cyan", Color(0xFF155E75), Color(0xFF67E8F9),
+            Color(0xFFF3FAFC), Color(0xFF061318)),
+        ThemePalette("lime", "Lime", Color(0xFF3F6212), Color(0xFFA3E635),
+            Color(0xFFF8FBF2), Color(0xFF0C1206)),
+        ThemePalette("bronze", "Bronze", Color(0xFF78350F), Color(0xFFFBBF24),
+            Color(0xFFFCF8F2), Color(0xFF16100A)),
+        ThemePalette("navy", "Navy", Color(0xFF1E3A8A), Color(0xFF93C5FD),
+            Color(0xFFF5F7FD), Color(0xFF080D1A)),
+        ThemePalette("mint", "Mint", Color(0xFF065F46), Color(0xFF6EE7B7),
+            Color(0xFFF3FBF7), Color(0xFF06140F)),
+        ThemePalette("wine", "Wine", Color(0xFF7F1D1D), Color(0xFFFCA5A5),
+            Color(0xFFFDF6F6), Color(0xFF180808)),
+        ThemePalette("cocoa", "Cocoa", Color(0xFF5B3A29), Color(0xFFD6B08C),
+            Color(0xFFFBF8F5), Color(0xFF130E0A)),
+        ThemePalette("sky", "Sky", Color(0xFF0369A1), Color(0xFF7DD3FC),
+            Color(0xFFF4FAFD), Color(0xFF07141C)),
+        ThemePalette("charcoal", "Charcoal", Color(0xFF27272A), Color(0xFFA1A1AA),
+            Color(0xFFF7F7F8), Color(0xFF0B0B0C))
     )
 
     fun byId(id: String): ThemePalette = all.firstOrNull { it.id == id } ?: all.first()
