@@ -165,10 +165,13 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { Store.load(ctx) }
             val index = withContext(Dispatchers.Default) { buildIndex(loaded.customers) }
-            // one-off tidy of every stored address (the sheet repeats them)
-            for (c in loaded.customers) {
-                val cleaned = Addresses.clean(c.address)
-                if (cleaned != c.address) c.address = cleaned
+            // one-off tidy of every stored address. This used to run on the main
+            // thread and blocked the spinner while it chewed through 3,600 rows.
+            withContext(Dispatchers.Default) {
+                for (c in loaded.customers) {
+                    val cleaned = Addresses.clean(c.address)
+                    if (cleaned != c.address) c.address = cleaned
+                }
             }
             customers.clear()
             customers.addAll(loaded.customers)
