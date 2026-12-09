@@ -127,7 +127,10 @@ fun Walkthrough(lang: Lang, onDone: () -> Unit) {
                         val p = Prefs.cardProfile(ctx)
                         Prefs.setCardProfile(
                             ctx,
-                            if (p.title.isBlank()) p.copy(title = "Life Advisor") else p
+                            p.copy(
+                                name = p.name.ifBlank { Prefs.advisorName(ctx) },
+                                title = p.title.ifBlank { "Life Advisor" }
+                            )
                         )
                         Prefs.setWalkthroughDone(ctx, true)
                         onDone()

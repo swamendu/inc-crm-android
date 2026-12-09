@@ -198,7 +198,8 @@ fun CardPane(onBack: () -> Unit) {
                                     persist(
                                         profile.copy(
                                             logoOffsetX = (profile.logoOffsetX + pan.x / width).coerceIn(-0.45f, 0.45f),
-                                            logoOffsetY = (profile.logoOffsetY + pan.y / height).coerceIn(-0.45f, 0.45f)
+                                            logoOffsetY = (profile.logoOffsetY + pan.y / height).coerceIn(-0.45f, 0.45f),
+                                            logoScale = (profile.logoScale * gestureZoom).coerceIn(0.5f, 2.2f)
                                         )
                                     )
                                 } else if (onPhoto) {
