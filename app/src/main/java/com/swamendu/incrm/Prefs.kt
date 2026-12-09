@@ -181,6 +181,27 @@ object Prefs {
         sp(ctx).edit().putBoolean("gradient_bar", on).apply()
     }
 
+    /** Every stored setting, as JSON - theme, card, targets, the lot. */
+    fun dump(ctx: Context): org.json.JSONObject {
+        val o = org.json.JSONObject()
+        for ((k, v) in sp(ctx).all) o.put(k, v?.toString() ?: "")
+        return o
+    }
+
+    fun restore(ctx: Context, o: org.json.JSONObject) {
+        val e = sp(ctx).edit()
+        for (k in o.keys()) {
+            val v = o.optString(k, "")
+            when {
+                v == "true" || v == "false" -> e.putBoolean(k, v.toBoolean())
+                v.toIntOrNull() != null -> e.putInt(k, v.toInt())
+                v.toFloatOrNull() != null -> e.putFloat(k, v.toFloat())
+                else -> e.putString(k, v)
+            }
+        }
+        e.apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

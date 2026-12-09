@@ -295,8 +295,17 @@ object Store {
     }
 
     /** With a password the file is protected; without one it stays readable JSON. */
-    fun writeTo(out: OutputStream, customers: List<Customer>, password: String = "") {
-        val json = toJson(customers)
+    fun writeTo(
+        out: OutputStream,
+        customers: List<Customer>,
+        password: String = "",
+        prefs: JSONObject? = null
+    ) {
+        val json = if (prefs == null) toJson(customers) else JSONObject()
+            .put("version", 2)
+            .put("customers", JSONArray(toJson(customers)))
+            .put("prefs", prefs)
+            .toString()
         val payload = if (password.isBlank()) json else PasswordCrypto.encrypt(json, password)
         out.write(payload.toByteArray(Charsets.UTF_8))
         out.flush()
@@ -311,7 +320,23 @@ object Store {
             Crypto.isEncrypted(raw) -> Crypto.decrypt(raw)
             else -> raw
         }
-        return parse(text)
+        val body = if (text.trimStart().startsWith("{")) {
+            runCatching { JSONObject(text).optJSONArray("customers")?.toString() }.getOrNull() ?: "[]"
+        } else text
+        return parse(body)
+    }
+
+    /** The settings stored alongside the customers, if the file carries any. */
+    fun readPrefs(input: InputStream, password: String = ""): JSONObject? {
+        val raw = input.readBytes().toString(Charsets.UTF_8)
+        val text = when {
+            PasswordCrypto.isProtected(raw) ->
+                if (password.isBlank()) return null else PasswordCrypto.decrypt(raw, password) ?: return null
+            Crypto.isEncrypted(raw) -> Crypto.decrypt(raw)
+            else -> raw
+        }
+        if (!text.trimStart().startsWith("{")) return null
+        return runCatching { JSONObject(text).optJSONObject("prefs") }.getOrNull()
     }
 
     fun needsPassword(input: InputStream): Boolean =

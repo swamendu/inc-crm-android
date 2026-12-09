@@ -697,7 +697,7 @@ fun CrmApp(
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
-                            Store.writeTo(it, state.customers, backupPassword)
+                            Store.writeTo(it, state.customers, backupPassword, Prefs.dump(ctx))
                         }
                         true
                     }.getOrDefault(false)
@@ -868,6 +868,10 @@ fun CrmApp(
                     scope.launch {
                         val loaded = withContext(Dispatchers.IO) {
                             runCatching {
+                                val restoredPrefs = ctx.contentResolver.openInputStream(uri!!)?.use {
+                                    Store.readPrefs(it, pw)
+                                }
+                                if (restoredPrefs != null) Prefs.restore(ctx, restoredPrefs)
                                 ctx.contentResolver.openInputStream(uri!!)?.use { Store.readFrom(it, pw) }
                             }.getOrNull()
                         }
@@ -1091,8 +1095,7 @@ fun CrmApp(
                         onGoCustomers = { state.tab = Tab.CUSTOMERS },
                         onImport = { showImport = true },
                         onBackup = {
-                            backupPasswordFor = "INC_CRM_backup_" +
-                                Dates.formatDay(System.currentTimeMillis()).replace('/', '-') + ".json"
+                            backupPasswordFor = backupFileName(ctx)
                         },
                         onCallNext = {
                             state.startCallQueue()
@@ -1512,4 +1515,12 @@ private fun DrawerItem(label: String, selected: Boolean, onClick: () -> Unit) {
             else MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+/** The person on the business card gives the backup its name. */
+private fun backupFileName(ctx: Context): String {
+    val who = Prefs.cardProfile(ctx).name.trim()
+    val safe = who.replace(Regex("[^A-Za-z0-9 ]"), "").trim().replace(' ', '_')
+    val day = Dates.formatDay(System.currentTimeMillis()).replace('/', '-')
+    return (if (safe.isBlank()) "INC_CRM" else safe) + "_backup_" + day + ".json"
 }
