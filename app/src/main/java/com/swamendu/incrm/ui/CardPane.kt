@@ -258,6 +258,7 @@ fun CardPane(onBack: () -> Unit) {
                         )
                     }
                 }
+                }
             }
 
             if (active.isNotBlank()) {
