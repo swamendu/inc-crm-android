@@ -129,6 +129,18 @@ fun SettingsPane(
                     )) {
                         Chip(label, themeMode == mode) { onThemeChange(mode) }
                     }
+
+                Spacer(Modifier.height(14.dp))
+                Text("Theme colour", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(8.dp))
+                for (row in Themes.all.chunked(5)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        for (t in row) {
+                            Chip(t.label, themePalette == t.id) { onPaletteChange(t.id) }
+                        }
+                    }
+                    Spacer(Modifier.height(5.dp))
+                }
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(S.get("u.textSize"), fontSize = 13.sp, fontWeight = FontWeight.Medium)
