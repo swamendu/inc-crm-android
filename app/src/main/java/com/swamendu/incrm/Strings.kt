@@ -222,6 +222,209 @@ object S {
 
     val dictionary: List<Term> = listOf(
         Term(
+            listOf("Sum at risk", "Sum at risk", "Sum at risk", "Sum at risk"),
+            listOf(
+                "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up."
+            ),
+            "₹1 Cr sum assured with ₹20 L fund value → sum at risk is ₹80 L."
+        ),
+        Term(
+            listOf("Free-look period", "Free-look period", "Free-look period", "Free-look period"),
+            listOf(
+                "A window after purchase in which you can cancel and get your money back.", "A window after purchase in which you can cancel and get your money back.", "A window after purchase in which you can cancel and get your money back.", "A window after purchase in which you can cancel and get your money back."
+            ),
+            "30 days for a policy bought online, 15 for one sold by an agent."
+        ),
+        Term(
+            listOf("Grace period", "Grace period", "Grace period", "Grace period"),
+            listOf(
+                "Days after a missed premium during which cover still stands.", "Days after a missed premium during which cover still stands.", "Days after a missed premium during which cover still stands.", "Days after a missed premium during which cover still stands."
+            ),
+            "30 days for yearly mode, 15 for monthly."
+        ),
+        Term(
+            listOf("Revival", "Revival", "Revival", "Revival"),
+            listOf(
+                "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions."
+            ),
+            "Lapsed 8 months ago → pay 8 premiums plus interest to revive."
+        ),
+        Term(
+            listOf("Surrender value", "Surrender value", "Surrender value", "Surrender value"),
+            listOf(
+                "The cash you get back if you close a policy early.", "The cash you get back if you close a policy early.", "The cash you get back if you close a policy early.", "The cash you get back if you close a policy early."
+            ),
+            "A ₹1 L yearly endowment surrendered in year 3 may return about ₹60,000."
+        ),
+        Term(
+            listOf("Paid-up value", "Paid-up value", "Paid-up value", "Paid-up value"),
+            listOf(
+                "A reduced cover you keep after stopping premiums on a traditional plan.", "A reduced cover you keep after stopping premiums on a traditional plan.", "A reduced cover you keep after stopping premiums on a traditional plan.", "A reduced cover you keep after stopping premiums on a traditional plan."
+            ),
+            "2 of 10 years paid → roughly one-fifth of the original sum assured stays."
+        ),
+        Term(
+            listOf("Policy loan", "Policy loan", "Policy loan", "Policy loan"),
+            listOf(
+                "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value."
+            ),
+            "₹60,000 surrender value → loan of about ₹50,000, no credit check."
+        ),
+        Term(
+            listOf("Section 80C", "Section 80C", "Section 80C", "Section 80C"),
+            listOf(
+                "The tax deduction for premiums paid, under the old regime.", "The tax deduction for premiums paid, under the old regime.", "The tax deduction for premiums paid, under the old regime.", "The tax deduction for premiums paid, under the old regime."
+            ),
+            "₹1.5 L of premiums → up to ₹46,800 saved at the 30% slab."
+        ),
+        Term(
+            listOf("Section 10(10D)", "Section 10(10D)", "Section 10(10D)", "Section 10(10D)"),
+            listOf(
+                "The rule that makes maturity and death payouts tax free, with conditions.", "The rule that makes maturity and death payouts tax free, with conditions.", "The rule that makes maturity and death payouts tax free, with conditions.", "The rule that makes maturity and death payouts tax free, with conditions."
+            ),
+            "₹1.5 L annual premium cap for policies issued after April 2023."
+        ),
+        Term(
+            listOf("Claim settlement ratio", "Claim settlement ratio", "Claim settlement ratio", "Claim settlement ratio"),
+            listOf(
+                "Claims paid out of claims received in a year.", "Claims paid out of claims received in a year.", "Claims paid out of claims received in a year.", "Claims paid out of claims received in a year."
+            ),
+            "A 98.5% ratio means 98 or 99 of every 100 claims were settled."
+        ),
+        Term(
+            listOf("Repudiation", "Repudiation", "Repudiation", "Repudiation"),
+            listOf(
+                "A claim refused outright, usually for non-disclosure or an exclusion.", "A claim refused outright, usually for non-disclosure or an exclusion.", "A claim refused outright, usually for non-disclosure or an exclusion.", "A claim refused outright, usually for non-disclosure or an exclusion."
+            ),
+            "Smoking suppressed at proposal → death claim repudiated."
+        ),
+        Term(
+            listOf("Moral hazard", "Moral hazard", "Moral hazard", "Moral hazard"),
+            listOf(
+                "The risk that the person insured behaves differently because cover exists.", "The risk that the person insured behaves differently because cover exists.", "The risk that the person insured behaves differently because cover exists.", "The risk that the person insured behaves differently because cover exists."
+            ),
+            "A heavily insured property left unguarded."
+        ),
+        Term(
+            listOf("Adverse selection", "Adverse selection", "Adverse selection", "Adverse selection"),
+            listOf(
+                "Sicker people buying more cover than healthy ones, which insurers price for.", "Sicker people buying more cover than healthy ones, which insurers price for.", "Sicker people buying more cover than healthy ones, which insurers price for.", "Sicker people buying more cover than healthy ones, which insurers price for."
+            ),
+            "Only those with a family history of illness apply → higher premiums."
+        ),
+        Term(
+            listOf("Non-medical limit", "Non-medical limit", "Non-medical limit", "Non-medical limit"),
+            listOf(
+                "The cover an insurer will issue without a medical test.", "The cover an insurer will issue without a medical test.", "The cover an insurer will issue without a medical test.", "The cover an insurer will issue without a medical test."
+            ),
+            "₹50 L non-medical limit → ₹1 Cr needs medicals."
+        ),
+        Term(
+            listOf("Waiver of premium", "Waiver of premium", "Waiver of premium", "Waiver of premium"),
+            listOf(
+                "A rider that pays your future premiums if you are disabled or critically ill.", "A rider that pays your future premiums if you are disabled or critically ill.", "A rider that pays your future premiums if you are disabled or critically ill.", "A rider that pays your future premiums if you are disabled or critically ill."
+            ),
+            "₹4,000 a year keeps a ₹1 Cr policy alive after a disability."
+        ),
+        Term(
+            listOf("Critical illness rider", "Critical illness rider", "Critical illness rider", "Critical illness rider"),
+            listOf(
+                "A lump sum on diagnosis of a listed illness, paid while you are alive.", "A lump sum on diagnosis of a listed illness, paid while you are alive.", "A lump sum on diagnosis of a listed illness, paid while you are alive.", "A lump sum on diagnosis of a listed illness, paid while you are alive."
+            ),
+            "₹10 L on cancer diagnosis, independent of hospital bills."
+        ),
+        Term(
+            listOf("Annuitant", "Annuitant", "Annuitant", "Annuitant"),
+            listOf(
+                "The person whose life the pension is based on; the annuity stops when they die.", "The person whose life the pension is based on; the annuity stops when they die.", "The person whose life the pension is based on; the annuity stops when they die.", "The person whose life the pension is based on; the annuity stops when they die."
+            ),
+            "₹20 L corpus → about ₹13,000 a month for life at current rates."
+        ),
+        Term(
+            listOf("Deferred annuity", "Deferred annuity", "Deferred annuity", "Deferred annuity"),
+            listOf(
+                "You pay now and the pension starts later, letting the corpus grow.", "You pay now and the pension starts later, letting the corpus grow.", "You pay now and the pension starts later, letting the corpus grow.", "You pay now and the pension starts later, letting the corpus grow."
+            ),
+            "Pay ₹10 L at 45, start drawing at 60."
+        ),
+        Term(
+            listOf("Persistency", "Persistency", "Persistency", "Persistency"),
+            listOf(
+                "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income."
+            ),
+            "85% 13-month persistency is strong; below 70% is weak."
+        ),
+        Term(
+            listOf("Lapse", "Lapse", "Lapse", "Lapse"),
+            listOf(
+                "Cover ends because premiums stopped and the policy was not revived.", "Cover ends because premiums stopped and the policy was not revived.", "Cover ends because premiums stopped and the policy was not revived.", "Cover ends because premiums stopped and the policy was not revived."
+            ),
+            "Stop paying a term plan → cover stops, nothing returned."
+        ),
+        Term(
+            listOf("Proposal form", "Proposal form", "Proposal form", "Proposal form"),
+            listOf(
+                "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims."
+            ),
+            "Ticking non-smoker while smoking can void a ₹1 Cr claim."
+        ),
+        Term(
+            listOf("Underwriting", "Underwriting", "Underwriting", "Underwriting"),
+            listOf(
+                "How the insurer decides whether to accept you and on what terms.", "How the insurer decides whether to accept you and on what terms.", "How the insurer decides whether to accept you and on what terms.", "How the insurer decides whether to accept you and on what terms."
+            ),
+            "Diabetes controlled → accepted with a 25% extra premium."
+        ),
+        Term(
+            listOf("Assignment", "Assignment", "Assignment", "Assignment"),
+            listOf(
+                "Legally transferring a policy's rights, often to a lender for a home loan.", "Legally transferring a policy's rights, often to a lender for a home loan.", "Legally transferring a policy's rights, often to a lender for a home loan.", "Legally transferring a policy's rights, often to a lender for a home loan."
+            ),
+            "Bank takes assignment of the policy as security."
+        ),
+        Term(
+            listOf("Nomination", "Nomination", "Nomination", "Nomination"),
+            listOf(
+                "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39."
+            ),
+            "A nominee gets the money without a succession certificate."
+        ),
+        Term(
+            listOf("Money-back policy", "Money-back policy", "Money-back policy", "Money-back policy"),
+            listOf(
+                "Pays part of the sum assured at intervals and the rest at maturity.", "Pays part of the sum assured at intervals and the rest at maturity.", "Pays part of the sum assured at intervals and the rest at maturity.", "Pays part of the sum assured at intervals and the rest at maturity."
+            ),
+            "₹10 L over 20 years → ₹2 L at years 5, 10, 15, rest at 20."
+        ),
+        Term(
+            listOf("ULIP", "ULIP", "ULIP", "ULIP"),
+            listOf(
+                "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose.", "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose.", "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose.", "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose."
+            ),
+            "₹1 L premium → ₹85,000 invested after charges."
+        ),
+        Term(
+            listOf("Whole life policy", "Whole life policy", "Whole life policy", "Whole life policy"),
+            listOf(
+                "Covers you for your entire life, paying on death whenever it occurs.", "Covers you for your entire life, paying on death whenever it occurs.", "Covers you for your entire life, paying on death whenever it occurs.", "Covers you for your entire life, paying on death whenever it occurs."
+            ),
+            "₹1 Cr cover with premiums for 20 years, payout whenever death happens."
+        ),
+        Term(
+            listOf("Group term insurance", "Group term insurance", "Group term insurance", "Group term insurance"),
+            listOf(
+                "Cheap cover bought through an employer or association.", "Cheap cover bought through an employer or association.", "Cheap cover bought through an employer or association.", "Cheap cover bought through an employer or association."
+            ),
+            "₹2 L group cover for a fraction of an individual premium."
+        ),
+        Term(
+            listOf("Need analysis", "Need analysis", "Need analysis", "Need analysis"),
+            listOf(
+                "Working out how much cover a family actually needs before selling anything.", "Working out how much cover a family actually needs before selling anything.", "Working out how much cover a family actually needs before selling anything.", "Working out how much cover a family actually needs before selling anything."
+            ),
+            "₹30 L gap → recommend ₹30 L term before any savings product."
+        ),
+        Term(
             listOf("Life cover", "ଜୀବନ ବୀମା", "Jibana bima", "Jeevan bima"),
             listOf(
                 "Money your family gets if you die. Rule of thumb: 15–20 times your yearly income.",
