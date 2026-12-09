@@ -1004,6 +1004,64 @@ fun CrmApp(
         if (state.editorOpen) state.editorOpen = false else state.detailId = null
     }
 
+    val drawerState = androidx.compose.material3.rememberDrawerState(
+        androidx.compose.material3.DrawerValue.Closed
+    )
+    val drawerScope = androidx.compose.runtime.rememberCoroutineScope()
+
+    androidx.compose.material3.ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            androidx.compose.material3.ModalDrawerSheet(drawerState) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(
+                        androidx.compose.foundation.rememberScrollState()
+                    )
+                ) {
+                    Column(Modifier.padding(20.dp)) {
+                        Text(
+                            "INC CRM", fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.4.sp, color = MaterialTheme.colorScheme.primary
+                        )
+                        Text("Menu", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                    for ((label, t) in listOf(
+                        "Today" to Tab.HOME,
+                        "Customers" to Tab.CUSTOMERS,
+                        "Business card" to Tab.CARD,
+                        "Dictionary" to Tab.DICT,
+                        "Settings" to Tab.MORE
+                    )) {
+                        DrawerItem(label, state.tab == t) {
+                            state.tab = t
+                            drawerScope.launch { drawerState.close() }
+                        }
+                    }
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    DrawerItem("Calling & targets", false) {
+                        showCalling = true; drawerScope.launch { drawerState.close() }
+                    }
+                    DrawerItem("Import", false) {
+                        showImport = true; drawerScope.launch { drawerState.close() }
+                    }
+                    DrawerItem("Backups", false) {
+                        showAutoBackups = true; drawerScope.launch { drawerState.close() }
+                    }
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    DrawerItem("FAQs", false) {
+                        showFaq = true; drawerScope.launch { drawerState.close() }
+                    }
+                    DrawerItem("About this app", false) {
+                        showAbout = true; drawerScope.launch { drawerState.close() }
+                    }
+                    DrawerItem("Exit", false) {
+                        confirmExit = true; drawerScope.launch { drawerState.close() }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -1040,7 +1098,7 @@ fun CrmApp(
                     state.editorOpen = true
                 },
                 menuOpen = menuOpen,
-                onMenuOpen = { menuOpen = true },
+                onMenuOpen = { drawerScope.launch { drawerState.open() } },
                 onMenuDismiss = { menuOpen = false },
                 onFaq = { showFaq = true },
                 onCalling = { showCalling = true },
@@ -1270,6 +1328,7 @@ fun CrmApp(
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(S.get("u.cancel")) } }
         )
     }
+    }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1456,3 +1515,26 @@ private fun blendTo(a: androidx.compose.ui.graphics.Color, b: androidx.compose.u
         blue = a.blue + (b.blue - a.blue) * t,
         alpha = 1f
     )
+
+@Composable
+private fun DrawerItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .background(
+                if (selected) MaterialTheme.colorScheme.primaryContainer
+                else androidx.compose.ui.graphics.Color.Transparent
+            )
+            .padding(horizontal = 20.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
