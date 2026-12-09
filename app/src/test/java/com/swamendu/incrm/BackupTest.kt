@@ -4,10 +4,13 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 /** A backup must come back with every customer and the settings beside them. */
+@RunWith(RobolectricTestRunner::class)
 class BackupTest {
 
     private fun sample() = listOf(
