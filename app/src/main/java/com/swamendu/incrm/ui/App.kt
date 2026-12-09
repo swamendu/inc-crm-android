@@ -356,6 +356,27 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         return n
     }
 
+    fun calledToday(): Int {
+        val c = java.util.Calendar.getInstance()
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0)
+        c.set(java.util.Calendar.MILLISECOND, 0)
+        val start = c.timeInMillis
+        return customers.count { it.lastContactedAt >= start }
+    }
+
+    fun calledThisMonth(): Int {
+        val c = java.util.Calendar.getInstance()
+        c.set(java.util.Calendar.DAY_OF_MONTH, 1)
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0)
+        c.set(java.util.Calendar.MINUTE, 0)
+        c.set(java.util.Calendar.SECOND, 0)
+        c.set(java.util.Calendar.MILLISECOND, 0)
+        val start = c.timeInMillis
+        return customers.count { it.lastContactedAt >= start }
+    }
+
     fun setReminder(on: Boolean, hour: Int = reminderHour, minute: Int = reminderMinute) {
         reminderOn = on
         reminderHour = hour
@@ -603,6 +624,7 @@ fun CrmApp(
         )
     }
     var showAbout by remember { mutableStateOf(false) }
+    var showCalling by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -899,6 +921,10 @@ fun CrmApp(
         )
     }
 
+    if (showCalling) {
+        CallingPane(state) { showCalling = false }
+    }
+
     if (showFaq) {
         AlertDialog(
             onDismissRequest = { showFaq = false },
@@ -1007,6 +1033,7 @@ fun CrmApp(
                 onMenuOpen = { menuOpen = true },
                 onMenuDismiss = { menuOpen = false },
                 onFaq = { showFaq = true },
+                onCalling = { showCalling = true },
                 onAbout = { showAbout = true },
                 onExit = { confirmExit = true }
             )
@@ -1244,6 +1271,7 @@ private fun AppBar(
     onMenuOpen: () -> Unit,
     onMenuDismiss: () -> Unit,
     onFaq: () -> Unit,
+    onCalling: () -> Unit,
     onAbout: () -> Unit,
     onExit: () -> Unit
 ) {
@@ -1291,6 +1319,11 @@ private fun AppBar(
                         text = { Text("About this app", fontSize = 13.sp) },
                         leadingIcon = { Icon(AppIcons.Shield, null, Modifier.size(18.dp)) },
                         onClick = { onMenuDismiss(); onAbout() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Calling", fontSize = 13.sp) },
+                        leadingIcon = { Icon(AppIcons.Upload, null, Modifier.size(18.dp)) },
+                        onClick = { onMenuDismiss(); onCalling() }
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
