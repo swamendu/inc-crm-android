@@ -76,6 +76,7 @@ fun CardPane(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
+    var active by remember { mutableStateOf("") }
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
     var pickingLogo by remember { mutableStateOf(false) }
@@ -171,6 +172,7 @@ fun CardPane(onBack: () -> Unit) {
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 modifier = Modifier.fillMaxWidth().aspectRatio(1.75f)
             ) {
+                Box(Modifier.fillMaxSize()) {
                 Image(
                     bitmap = bitmap.asImageBitmap(),
                     contentDescription = "Card preview",
@@ -194,6 +196,11 @@ fun CardPane(onBack: () -> Unit) {
                                 val inLogo =
                                     centroid.x >= lb.left * sx - pad && centroid.x <= lb.right * sx + pad &&
                                     centroid.y >= lb.top * sy - pad && centroid.y <= lb.bottom * sy + pad
+                                active = when {
+                                    profile.logoPath.isNotBlank() && inLogo -> "logo"
+                                    onPhoto -> "photo"
+                                    else -> "words"
+                                }
                                 if (profile.logoPath.isNotBlank() && inLogo) {
                                     persist(
                                         profile.copy(
@@ -221,6 +228,47 @@ fun CardPane(onBack: () -> Unit) {
                                 }
                             }
                         }
+                )
+                if (active.isNotBlank()) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val w = size.width
+                        val h = size.height
+                        val photoLeft = profile.templateId % 40 in listOf(4, 8, 11)
+                        val r = when (active) {
+                            "logo" -> {
+                                val lb = CardRenderer.logoBox(profile, profile.templateId % 40, 1050f, 600f)
+                                val sx = w / 1050f
+                                val sy = h / 600f
+                                androidx.compose.ui.geometry.Rect(
+                                    lb.left * sx, lb.top * sy, lb.right * sx, lb.bottom * sy
+                                )
+                            }
+                            "photo" -> if (photoLeft)
+                                androidx.compose.ui.geometry.Rect(0f, 0f, w * 0.46f, h)
+                            else androidx.compose.ui.geometry.Rect(w * 0.58f, 0f, w, h)
+                            else -> if (photoLeft)
+                                androidx.compose.ui.geometry.Rect(w * 0.46f, 0f, w, h)
+                            else androidx.compose.ui.geometry.Rect(0f, 0f, w * 0.58f, h)
+                        }
+                        drawRect(
+                            color = androidx.compose.ui.graphics.Color(0xFF22D3EE),
+                            topLeft = r.topLeft,
+                            size = r.size,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f)
+                        )
+                    }
+                }
+            }
+
+            if (active.isNotBlank()) {
+                Text(
+                    "Touching: " + when (active) {
+                        "logo" -> "the logo"
+                        "photo" -> "the photo"
+                        else -> "the words"
+                    },
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
 
