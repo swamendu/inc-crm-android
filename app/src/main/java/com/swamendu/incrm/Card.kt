@@ -234,15 +234,19 @@ object CardRenderer {
                     bandAccent, cardTypeface = cardTypeface
                 )
             }
-            6 -> { // inset frame, centred
-                val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = template.accent
-                    style = Paint.Style.STROKE
-                    strokeWidth = 4f
+            6 -> { // banner: a solid band of colour across the top, portrait below it
+                val bandH = H * 0.26f
+                c.drawRect(0f, 0f, W.toFloat(), bandH, accent)
+                val bandInk = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (CardTemplates.isLight(template.accent)) 0xFF14161F.toInt()
+                    else 0xFFFFFFFF.toInt()
+                    typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
+                    textSize = 34f
+                    letterSpacing = 0.18f
                 }
-                c.drawRoundRect(RectF(28f, 28f, W - 28f, H - 28f), 14f, 14f, frame)
-                drawText(c, ink, profile, 92f, 150f, W - 300f, accent, cardTypeface = cardTypeface)
-                drawPhoto(c, photo, RectF(W - 240f, 96f, W - 96f, 240f), 18f, scale = profile.photoScale)
+                c.drawText("INC CRM", 64f, bandH / 2f + 12f, bandInk)
+                drawText(c, ink, profile, 64f, bandH + 92f, W - 330f, accent, cardTypeface = cardTypeface)
+                drawPhoto(c, photo, RectF(W - 300f, bandH + 40f, W - 60f, H - 40f), 18f, scale = profile.photoScale)
             }
             8 -> { // duotone: tinted portrait on the left half, words on the right
                 val half = W * 0.46f
