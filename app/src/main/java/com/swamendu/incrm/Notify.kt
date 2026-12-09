@@ -177,3 +177,17 @@ fun catchUpReminder(ctx: Context) {
         Prefs.setLastReminderDay(ctx, today)
     }
 }
+
+/** After 7 pm, if the day is short of target, say so once. */
+fun eveningNudge(ctx: Context, done: Int, target: Int) {
+    if (target <= 0 || done >= target) return
+    if (!Prefs.reminderEnabled(ctx)) return
+    val cal = java.util.Calendar.getInstance()
+    if (cal.get(java.util.Calendar.HOUR_OF_DAY) < 19) return
+    val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
+    if (Prefs.nudgeDay(ctx) == today) return
+    runCatching {
+        showNow(ctx)
+        Prefs.setNudgeDay(ctx, today)
+    }
+}

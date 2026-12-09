@@ -161,6 +161,20 @@ object Prefs {
         sp(ctx).edit().putInt("monthly_target", value).apply()
     }
 
+    fun streak(ctx: Context): Int = sp(ctx).getInt("streak", 0)
+
+    fun streakDay(ctx: Context): String = sp(ctx).getString("streak_day", "") ?: ""
+
+    fun setStreak(ctx: Context, days: Int, day: String) {
+        sp(ctx).edit().putInt("streak", days).putString("streak_day", day).apply()
+    }
+
+    fun nudgeDay(ctx: Context): String = sp(ctx).getString("nudge_day", "") ?: ""
+
+    fun setNudgeDay(ctx: Context, day: String) {
+        sp(ctx).edit().putString("nudge_day", day).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

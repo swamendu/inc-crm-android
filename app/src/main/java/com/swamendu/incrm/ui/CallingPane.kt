@@ -39,6 +39,20 @@ fun CallingPane(state: CrmState, onBack: () -> Unit) {
     val done = state.calledToday()
     val month = state.calledThisMonth()
 
+    androidx.compose.runtime.LaunchedEffect(done, state.dailyTarget) {
+        if (state.dailyTarget > 0 && done >= state.dailyTarget) {
+            val fmt = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT)
+            val today = fmt.format(java.util.Date())
+            if (Prefs.streakDay(ctx) != today) {
+                val y = java.util.Calendar.getInstance()
+                y.add(java.util.Calendar.DAY_OF_YEAR, -1)
+                val yesterday = fmt.format(y.time)
+                val next = if (Prefs.streakDay(ctx) == yesterday) Prefs.streak(ctx) + 1 else 1
+                Prefs.setStreak(ctx, next, today)
+            }
+        }
+    }
+
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize()) {
             Row(
@@ -60,6 +74,21 @@ fun CallingPane(state: CrmState, onBack: () -> Unit) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
 
                 SectionLabel("Today")
+                if (Prefs.streak(ctx) > 0) {
+                    Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
+                        Text(
+                            "${Prefs.streak(ctx)} day${if (Prefs.streak(ctx) == 1) "" else "s"} in a row",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            "Hit the daily target to keep it going.",
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
                 Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
                     Progress("Calls made today", done, state.dailyTarget)
                     Spacer(Modifier.height(12.dp))
