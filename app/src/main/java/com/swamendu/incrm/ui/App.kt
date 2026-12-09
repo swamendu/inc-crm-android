@@ -1063,7 +1063,8 @@ fun CrmApp(
                         },
                         onFhcCustomer = { fhcCustomerId = it },
                         onImportContacts = { showContacts = true },
-                        onImportBackup = { restoreLauncher.launch(arrayOf("application/json", "*/*")) }
+                        onImportBackup = { restoreLauncher.launch(arrayOf("application/json", "*/*")) },
+                        onOpenCalling = { showCalling = true }
                     )
                     Tab.CUSTOMERS -> CustomersPane(
                         onFhc = { fhcCustomerId = it },

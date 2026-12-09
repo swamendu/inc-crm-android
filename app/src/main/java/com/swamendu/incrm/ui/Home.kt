@@ -64,7 +64,8 @@ fun HomePane(
     onStartFhc: () -> Unit,
     onFhcCustomer: (String) -> Unit,
     onImportContacts: () -> Unit,
-    onImportBackup: () -> Unit
+    onImportBackup: () -> Unit,
+    onOpenCalling: () -> Unit
 ) {
     var segment by remember { mutableStateOf(0) }
 
@@ -75,7 +76,7 @@ fun HomePane(
             onSelect = { segment = it }
         )
         if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer, onImportContacts, onImportBackup)
+            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer, onImportContacts, onImportBackup, onOpenCalling)
         } else {
             InsightsSection(state, onOpen)
         }
@@ -137,7 +138,8 @@ private fun TodaySection(
     onStartFhc: () -> Unit,
     onFhcCustomer: (String) -> Unit,
     onImportContacts: () -> Unit,
-    onImportBackup: () -> Unit
+    onImportBackup: () -> Unit,
+    onOpenCalling: () -> Unit
 ) {
     val ctx = LocalContext.current
     val all = state.customers.toList()
@@ -242,6 +244,10 @@ private fun TodaySection(
                         Icon(AppIcons.People, null, Modifier.size(15.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("Call next", fontSize = 12.5.sp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(onClick = onOpenCalling, modifier = Modifier.height(40.dp)) {
+                        Text("Targets", fontSize = 12.5.sp)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
