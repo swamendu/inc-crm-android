@@ -178,21 +178,27 @@ fun CardPane(onBack: () -> Unit) {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(profile.templateId, moveText) {
-                            detectTransformGestures { _, pan, gestureZoom, _ ->
-                                if (moveText) {
-                                    persist(
-                                        profile.copy(
-                                            textOffsetX = (profile.textOffsetX + pan.x / 1050f).coerceIn(-0.4f, 0.4f),
-                                            textOffsetY = (profile.textOffsetY + pan.y / 600f).coerceIn(-0.4f, 0.4f)
-                                        )
-                                    )
-                                } else {
+                        .pointerInput(profile.templateId) {
+                            detectTransformGestures { centroid, pan, gestureZoom, _ ->
+                                // the side the portrait sits on decides what a touch grabs
+                                val photoLeft = profile.templateId % 40 in listOf(4, 8, 11)
+                                val width = size.width.toFloat()
+                                val onPhoto = if (photoLeft) centroid.x < width * 0.46f
+                                else centroid.x > width * 0.58f
+                                if (onPhoto) {
                                     persist(
                                         profile.copy(
                                             photoPanX = (profile.photoPanX - pan.x / 300f).coerceIn(-1f, 1f),
                                             photoPanY = (profile.photoPanY - pan.y / 200f).coerceIn(-1f, 1f),
                                             photoZoom = (profile.photoZoom * gestureZoom).coerceIn(1f, 3f)
+                                        )
+                                    )
+                                } else {
+                                    persist(
+                                        profile.copy(
+                                            textOffsetX = (profile.textOffsetX + pan.x / 1050f).coerceIn(-0.4f, 0.4f),
+                                            textOffsetY = (profile.textOffsetY + pan.y / 600f).coerceIn(-0.4f, 0.4f),
+                                            bodyScale = (profile.bodyScale * gestureZoom).coerceIn(0.6f, 1.8f)
                                         )
                                     )
                                 }
@@ -298,16 +304,21 @@ fun CardPane(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Chip("Move photo", !moveText) { moveText = false }
-                Chip("Move text", moveText) { moveText = true }
-            }
             Text(
-                if (moveText) "Drag the card to move the words"
-                else "Drag the card to move the photo, pinch to resize",
+                "Touch the photo to move it, touch the words to move them. Pinch either to resize.",
                 fontSize = 9.5.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (profile.photoPanX != 0f || profile.photoPanY != 0f || profile.photoZoom != 1f) {
+                TextButton(onClick = {
+                    persist(profile.copy(photoPanX = 0f, photoPanY = 0f, photoZoom = 1f))
+                }) { Text("Reset the photo", fontSize = 10.5.sp) }
+            }
+            if (profile.textOffsetX != 0f || profile.textOffsetY != 0f) {
+                TextButton(onClick = {
+                    persist(profile.copy(textOffsetX = 0f, textOffsetY = 0f))
+                }) { Text("Reset the words", fontSize = 10.5.sp) }
+            }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("Photo fit", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
