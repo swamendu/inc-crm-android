@@ -301,11 +301,12 @@ object Store {
         password: String = "",
         prefs: JSONObject? = null
     ) {
-        val json = if (prefs == null) toJson(customers) else JSONObject()
-            .put("version", 2)
-            .put("customers", JSONArray(toJson(customers)))
-            .put("prefs", prefs)
-            .toString()
+        // toJson already returns an object holding a customers array. Wrapping
+        // that object in JSONArray() threw, so the file carried settings and no
+        // customers at all - merge into the root instead.
+        val root = JSONObject(toJson(customers))
+        if (prefs != null) root.put("prefs", prefs)
+        val json = root.toString()
         val payload = if (password.isBlank()) json else PasswordCrypto.encrypt(json, password)
         out.write(payload.toByteArray(Charsets.UTF_8))
         out.flush()
