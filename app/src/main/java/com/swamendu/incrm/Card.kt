@@ -98,7 +98,8 @@ object CardTemplates {
     private val layouts = listOf(
         "Band", "Side", "Minimal", "Diagonal",
         "Photo left", "Bottom band", "Banner", "Footer bar",
-        "Duotone", "Strip", "Corner"
+        "Duotone", "Strip", "Corner",
+        "Split", "Spine", "Block"
     )
 
     /** 8 layouts x 6 palettes = 48 templates, each a different arrangement. */
@@ -281,6 +282,22 @@ object CardRenderer {
                     scale = profile.photoScale
                 )
                 drawText(c, ink, profile, 64f, 150f, W - 380f, accent, cardTypeface = cardTypeface)
+            }
+            11 -> { // split: portrait on the left, words on the right
+                val half = W * 0.44f
+                fillPhoto(c, photo, RectF(0f, 0f, half, H.toFloat()), profile.photoPanX, profile.photoPanY, profile.photoZoom)
+                c.drawRect(half, 0f, half + 6f, H.toFloat(), accent)
+                drawText(c, ink, profile, half + 44f, 150f, W - half - 90f, accent, cardTypeface = cardTypeface)
+            }
+            12 -> { // spine: a colour spine down the left edge
+                c.drawRect(0f, 0f, 18f, H.toFloat(), accent)
+                drawText(c, ink, profile, 62f, 140f, W - 340f, accent, cardTypeface = cardTypeface)
+                drawPhoto(c, photo, RectF(W - 280f, H - 250f, W - 50f, H - 40f), 16f, scale = profile.photoScale)
+            }
+            13 -> { // block: a solid square of colour behind the portrait
+                c.drawRect(W - 330f, 60f, W - 50f, 340f, accent)
+                drawPhoto(c, photo, RectF(W - 300f, 90f, W - 80f, 310f), 0f, scale = profile.photoScale)
+                drawText(c, ink, profile, 64f, 150f, W - 400f, accent, cardTypeface = cardTypeface)
             }
             else -> { // accent bar along the bottom
                 c.drawRect(0f, H - 18f, W.toFloat(), H.toFloat(), accent)
