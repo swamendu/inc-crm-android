@@ -319,7 +319,13 @@ object CardRenderer {
             val dy = profile.logoOffsetY * H
             val onRight = template.layout !in listOf(1, 8, 9, 12, 13)
             val x0 = if (onRight) W - side - 44f else 44f
-            val y0 = if (template.layout == 5) H - side - 52f else H - side - 40f
+            // the left-anchored layouts also carry the footer wordmark, so the
+            // logo has to sit above it - it was landing on top of "INC CRM"
+            val y0 = when {
+                template.layout == 5 -> H - side - 52f
+                !onRight -> H - side - 74f
+                else -> H - side - 40f
+            }
             val box = RectF(
                 (x0 + dx).coerceIn(8f, W - side - 8f),
                 (y0 + dy).coerceIn(8f, H - side - 8f),
