@@ -314,6 +314,9 @@ object CardRenderer {
                 5 -> RectF(W - 128f, H - 116f, W - 60f, H - 48f) // bottom band: inside the band
                 8 -> RectF(60f, H - 108f, 128f, H - 40f)      // duotone: photo is left, text right
                 9 -> RectF(60f, H - 108f, 128f, H - 40f)      // strip: photo is right
+                11 -> RectF(W - 108f, H - 108f, W - 40f, H - 40f) // split: photo is left
+                12 -> RectF(60f, H - 108f, 128f, H - 40f)     // spine: photo is right
+                13 -> RectF(60f, H - 108f, 128f, H - 40f)     // block: photo is right
                 else -> RectF(W - 108f, H - 108f, W - 40f, H - 40f)
             }
             c.save()
