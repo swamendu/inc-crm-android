@@ -924,7 +924,14 @@ fun CrmApp(
     }
 
     if (showCalling) {
-        CallingPane(state) { showCalling = false }
+        // a Dialog floats above everything; a plain Surface here sat under the
+        // main screen and appeared to do nothing when tapped
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { showCalling = false },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            CallingPane(state) { showCalling = false }
+        }
     }
 
     if (showFaq) {
