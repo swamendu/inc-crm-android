@@ -237,9 +237,19 @@ class RenderTest {
         for (layout in 0..13) {
             val template = CardTemplates.all.first { it.layout == layout }
             val withLogo = profile.copy(logoPath = fakeLogoFile())
+            // real-world text: a long designation and a full Cuttack address
+            val stressed = withLogo.copy(
+                name = "SWAMENDU ROY CHOUDHURY",
+                title = "SENIOR LIFE ADVISOR, CUTTACK BRANCH",
+                address = "PLOT 42, LINK ROAD, NEAR SISHU BHAVAN, CUTTACK 753012"
+            )
             save(
                 CardRenderer.render(withLogo, template, photo),
                 "card_layout_${layout}_${template.name.replace(' ', '_')}"
+            )
+            save(
+                CardRenderer.render(stressed, template, photo),
+                "card_long_${layout}_${template.name.replace(' ', '_')}"
             )
         }
         val diag = CardTemplates.all.first { it.layout == 3 }
