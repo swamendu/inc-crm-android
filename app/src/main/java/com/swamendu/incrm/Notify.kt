@@ -187,7 +187,7 @@ fun eveningNudge(ctx: Context, done: Int, target: Int) {
     val today = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
     if (Prefs.nudgeDay(ctx) == today) return
     runCatching {
-        showNow(ctx)
+        Notify.showNow(ctx)
         Prefs.setNudgeDay(ctx, today)
     }
 }
