@@ -175,6 +175,12 @@ object Prefs {
         sp(ctx).edit().putString("nudge_day", day).apply()
     }
 
+    fun gradientBar(ctx: Context): Boolean = sp(ctx).getBoolean("gradient_bar", false)
+
+    fun setGradientBar(ctx: Context, on: Boolean) {
+        sp(ctx).edit().putBoolean("gradient_bar", on).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

@@ -579,7 +579,9 @@ fun CrmApp(
     textScale: Float,
     onTextScaleChange: (Float) -> Unit,
     themePalette: String,
-    onPaletteChange: (String) -> Unit
+    onPaletteChange: (String) -> Unit,
+    gradientBar: Boolean,
+    onGradientChange: (Boolean) -> Unit
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -625,6 +627,7 @@ fun CrmApp(
     }
     var showAbout by remember { mutableStateOf(false) }
     var showCalling by remember { mutableStateOf(false) }
+    var gradientBar by remember { mutableStateOf(Prefs.gradientBar(ctx)) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -1034,6 +1037,7 @@ fun CrmApp(
                 onMenuDismiss = { menuOpen = false },
                 onFaq = { showFaq = true },
                 onCalling = { showCalling = true },
+                gradient = gradientBar,
                 onAbout = { showAbout = true },
                 onExit = { confirmExit = true }
             )
@@ -1081,6 +1085,8 @@ fun CrmApp(
                         onTextScaleChange = onTextScaleChange,
                         themePalette = themePalette,
                         onPaletteChange = onPaletteChange,
+                        gradientBar = gradientBar,
+                        onGradientChange = onGradientChange,
                         onOpenDictionary = { showDictionary = true },
                         onReplayWalkthrough = { showWalkthrough = true },
                         onOpenDuplicates = { showDuplicates = true },
@@ -1282,10 +1288,16 @@ private fun AppBar(
         Tab.DICT -> "Dictionary"
         Tab.MORE -> S.get("nav.settings", lang)
     }
-    Surface(color = MaterialTheme.colorScheme.primary, shadowElevation = 4.dp) {
+    val barBase = MaterialTheme.colorScheme.primary
+    val barBrush: androidx.compose.ui.graphics.Brush =
+        if (gradient) androidx.compose.ui.graphics.Brush.horizontalGradient(
+            listOf(barBase, blendTo(barBase, MaterialTheme.colorScheme.secondary, 0.55f))
+        ) else androidx.compose.ui.graphics.SolidColor(barBase)
+    Surface(color = Color.Transparent, shadowElevation = 4.dp) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .background(barBrush)
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1389,3 +1401,11 @@ private fun AboutLine(label: String, value: String) {
         Text(value, fontSize = 11.sp, modifier = Modifier.weight(1f))
     }
 }
+
+private fun blendTo(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color, t: Float) =
+    androidx.compose.ui.graphics.Color(
+        red = a.red + (b.red - a.red) * t,
+        green = a.green + (b.green - a.green) * t,
+        blue = a.blue + (b.blue - a.blue) * t,
+        alpha = 1f
+    )

@@ -57,6 +57,8 @@ fun SettingsPane(
     onTextScaleChange: (Float) -> Unit,
     themePalette: String,
     onPaletteChange: (String) -> Unit,
+    gradientBar: Boolean,
+    onGradientChange: (Boolean) -> Unit,
     onOpenDictionary: () -> Unit,
     onReplayWalkthrough: () -> Unit,
     onOpenDuplicates: () -> Unit,
@@ -130,6 +132,22 @@ fun SettingsPane(
                     )) {
                         Chip(label, themeMode == mode) { onThemeChange(mode) }
                     }
+                }
+
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Gradient bar", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            "Blends the header into the accent colour",
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    androidx.compose.material3.Switch(
+                        checked = gradientBar,
+                        onCheckedChange = { onGradientChange(it) }
+                    )
                 }
 
                 Spacer(Modifier.height(12.dp))

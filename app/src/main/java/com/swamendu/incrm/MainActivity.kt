@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                 "dark", "amoled" -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
+            var gradient by remember { mutableStateOf(Prefs.gradientBar(ctx)) }
             var palette by remember { mutableStateOf(Prefs.themePalette(ctx)) }
             var textScale by remember { mutableStateOf(Prefs.textScale(ctx)) }
             val baseDensity = androidx.compose.ui.platform.LocalDensity.current
@@ -72,6 +73,11 @@ class MainActivity : ComponentActivity() {
                         onPaletteChange = {
                             palette = it
                             Prefs.setThemePalette(ctx, it)
+                        },
+                        gradientBar = gradient,
+                        onGradientChange = {
+                            gradient = it
+                            Prefs.setGradientBar(ctx, it)
                         }
                     )
                 }
