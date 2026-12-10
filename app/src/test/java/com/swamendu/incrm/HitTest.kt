@@ -5,12 +5,14 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Every layout must route a touch to the right element: the logo wins inside its
  * own square, the portrait side moves the photo, the rest moves the words.
  */
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
 class HitTest {
 
     private val W = 1050f
