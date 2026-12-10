@@ -354,6 +354,31 @@ private fun TodaySection(
             item { Hairline() }
         }
 
+        val renewals = state.customers
+            .filter { Dates.isRenewalDue(it.renewalDate, 30) || Dates.isRenewalOverdue(it.renewalDate) }
+            .sortedBy { Dates.parseDay(it.renewalDate) ?: Long.MAX_VALUE }
+        if (renewals.isNotEmpty()) {
+            item {
+                SectionLabel("Renewals due") {
+                    TextButton(onClick = onGoCustomers) {
+                        Text(S.get("u.viewAll"), fontSize = 10.5.sp)
+                    }
+                }
+            }
+            items(renewals.take(5)) { c ->
+                val late = Dates.isRenewalOverdue(c.renewalDate)
+                CustomerRow(
+                    customer = c,
+                    badge = if (late) "Overdue" else "Renewal",
+                    badgeColor = if (late) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary,
+                    onClick = { onOpen(c.id) }
+                )
+                Hairline()
+            }
+            item { Hairline() }
+        }
+
         if (untouched.isNotEmpty()) {
             item {
                 SectionLabel("New leads, never contacted") {
