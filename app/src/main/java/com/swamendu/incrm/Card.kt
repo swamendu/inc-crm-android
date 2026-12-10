@@ -387,8 +387,16 @@ object CardRenderer {
     }
 
     /** Fills [dst] with the photo, centre-cropped so it is never stretched. */
-    private fun fillPhoto(c: Canvas, photo: Bitmap?, dst: RectF, panX: Float = 0f, panY: Float = 0f, zoom: Float = 1f) {
+    private fun fillPhoto(c: Canvas, photo: Bitmap?, rawDst: RectF, panX: Float = 0f, panY: Float = 0f, zoom: Float = 1f) {
         if (photo == null) return
+        // a portrait must never touch the card edge: the rounded corner would
+        // slice into it. Inset whichever sides reach the boundary.
+        val margin = 1050f * 0.03f
+        val dst = RectF(rawDst)
+        if (dst.left <= 1f) dst.left += margin
+        if (dst.top <= 1f) dst.top += margin
+        if (dst.right >= 1049f) dst.right -= margin
+        if (dst.bottom >= 599f) dst.bottom -= margin
         val srcW = photo.width.toFloat()
         val srcH = photo.height.toFloat()
         val scale = maxOf(dst.width() / srcW, dst.height() / srcH) * zoom
