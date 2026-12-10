@@ -176,6 +176,7 @@ private fun TodaySection(
         .sortedByDescending { it.coverGap }
         .take(8)
 
+    var quickId by remember { mutableStateOf<String?>(null) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
@@ -213,13 +214,13 @@ private fun TodaySection(
                     Text(why, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onOpen(nextUp.id) }, modifier = Modifier.weight(1f).height(42.dp)) {
-                            Text("Open", fontSize = 13.sp)
+                        Button(onClick = { quickId = nextUp.id }, modifier = Modifier.weight(1f).height(42.dp)) {
+                            Text("Called", fontSize = 13.sp)
                         }
                         OutlinedButton(
-                            onClick = onGoCustomers,
+                            onClick = { onOpen(nextUp.id) },
                             modifier = Modifier.weight(1f).height(42.dp)
-                        ) { Text("All customers", fontSize = 13.sp) }
+                        ) { Text("Open", fontSize = 13.sp) }
                     }
                 }
             }
