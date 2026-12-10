@@ -546,7 +546,7 @@ fun CardPane(onBack: () -> Unit) {
                         "Logo size",
                         fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(78.dp)
+                        modifier = Modifier.width(72.dp)
                     )
                     for ((l, v) in listOf("S" to 0.7f, "M" to 1.0f, "L" to 1.4f, "XL" to 1.9f)) {
                         Chip(l, kotlin.math.abs(profile.logoScale - v) < 0.01f) {
@@ -560,7 +560,7 @@ fun CardPane(onBack: () -> Unit) {
                         "Logo corner",
                         fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(78.dp)
+                        modifier = Modifier.width(72.dp)
                     )
                     Chip("Bottom left", profile.logoOffsetX < -0.05f) {
                         persist(profile.copy(logoOffsetX = -0.34f, logoOffsetY = 0f))
@@ -646,7 +646,7 @@ fun CardPane(onBack: () -> Unit) {
                         label,
                         fontSize = 10.5.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(78.dp)
+                        modifier = Modifier.width(72.dp)
                     )
                     for ((l, v) in listOf("S" to 0.8f, "M" to 1.0f, "L" to 1.25f, "XL" to 1.5f)) {
                         Chip(l, kotlin.math.abs(cur - v) < 0.01f) { apply(v) }
