@@ -58,7 +58,7 @@ fun Walkthrough(lang: Lang, onDone: () -> Unit) {
         Triple("walk.4.title", "walk.4.body", AppIcons.Document),
         Triple("walk.5.title", "walk.5.body", AppIcons.Shield),
         Triple("walk.6.title", "walk.6.body", AppIcons.Settings),
-        Triple("Your business card", "card.start.body", AppIcons.Document)
+        Triple("Your business card", "Set up a card now, or skip and do it later from the menu. Name, phone and photo can be changed any time.", AppIcons.Document)
     )
     val current = pages[page]
 
