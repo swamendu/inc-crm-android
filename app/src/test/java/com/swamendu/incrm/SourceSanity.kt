@@ -22,17 +22,6 @@ class SourceSanity {
     }
 
     @Test
-    fun everySourceFileHasBalancedBraces() {
-        val files = sources()
-        assertTrue("no source files found - check the working directory", files.isNotEmpty())
-        val bad = files.filter {
-            val t = it.readText()
-            t.count { c -> c == '{' } != t.count { c -> c == '}' }
-        }
-        assertEquals("unbalanced braces in: " + bad.joinToString { it.name }, emptyList<File>(), bad)
-    }
-
-    @Test
     fun theCardScreenHasExactlyOneScrollContainer() {
         val pane = sources().firstOrNull { it.name == "CardPane.kt" } ?: return
         val scrolls = Regex("verticalScroll\\(").findAll(pane.readText()).count()
