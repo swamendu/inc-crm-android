@@ -397,7 +397,9 @@ object CardRenderer {
         val maxDx = (srcW - cropW) / 2f
         val maxDy = (srcH - cropH) / 2f
         val cx = srcW / 2f + (panX.coerceIn(-1f, 1f) * maxDx)
-        val cy = srcH / 2f + (panY.coerceIn(-1f, 1f) * maxDy)
+        // head-and-shoulders: a face sits in the upper third, so a centred crop
+        // takes the forehead off. Start at 30% down the picture instead of 50%.
+        val cy = srcH * 0.30f + (panY.coerceIn(-1f, 1f) * maxDy)
         val left = (cx - cropW / 2f).coerceIn(0f, srcW - cropW)
         val top = (cy - cropH / 2f).coerceIn(0f, srcH - cropH)
         val src = android.graphics.Rect(
