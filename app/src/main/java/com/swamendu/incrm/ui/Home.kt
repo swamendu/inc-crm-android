@@ -185,7 +185,7 @@ private fun TodaySection(
         val renewNow = state.customers.firstOrNull { Dates.isRenewalOverdue(it.renewalDate) }
             ?: state.customers.firstOrNull { Dates.isRenewalDue(it.renewalDate, 30) }
         val nextUp = renewNow
-            ?: state.customers.firstOrNull { it.nextFollowUp.isNotBlank() && (Dates.parseDay(it.nextFollowUp) ?: Long.MAX_VALUE) <= System.currentTimeMillis() }
+            ?: state.customers.firstOrNull { it.followUp() == FollowUp.OVERDUE || it.followUp() == FollowUp.TODAY }
             ?: state.customers.firstOrNull { it.lastContactedAt == 0L }
         if (nextUp != null) {
             val why = when {
