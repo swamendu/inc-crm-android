@@ -177,6 +177,43 @@ private fun TodaySection(
         .take(8)
 
     var quickId by remember { mutableStateOf<String?>(null) }
+    quickId?.let { id ->
+        val person = state.byId(id)
+        if (person != null) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { quickId = null },
+                title = { Text("How did it go?", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+                text = {
+                    Column {
+                        Text(
+                            person.name.ifBlank { person.phone },
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        for ((label, stage, days) in listOf(
+                            Triple("Interested", Stage.INTERESTED, 7),
+                            Triple("Call later", Stage.FOLLOW_UP, 3),
+                            Triple("Not now", Stage.CONTACTED, 30),
+                            Triple("Not reachable", Stage.CONTACTED, 1)
+                        )) {
+                            TextButton(
+                                onClick = {
+                                    val cal = java.util.Calendar.getInstance()
+                                    cal.add(java.util.Calendar.DAY_OF_YEAR, days)
+                                    state.saveCallOutcome(id, stage, "", Dates.formatDay(cal.timeInMillis))
+                                    quickId = null
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(label, fontSize = 13.sp) }
+                        }
+                    }
+                },
+                confirmButton = {},
+                dismissButton = { TextButton(onClick = { quickId = null }) { Text("Cancel") } }
+            )
+        }
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
