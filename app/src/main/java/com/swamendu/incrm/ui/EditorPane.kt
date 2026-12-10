@@ -189,23 +189,6 @@ fun EditorPane(
 
             Spacer(Modifier.height(10.dp))
 
-            SectionCard("Purchased value") {
-                Field("Amount (₹) — 5000 + 3000 also works", manualValue, KeyboardType.Decimal) {
-                    manualValue = it
-                }
-                Text(
-                    "Total: ₹" + ValueParser.format(ValueParser.total(manualValue)) +
-                        if ((existing?.purchases?.size ?: 0) > 0)
-                            "  +  ₹" + ValueParser.format(existing!!.purchases.sumOf { it.amount }) + " imported"
-                        else "",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
             SectionCard("Insurance policy (optional)") {
                 Field("Policy number", policyNo) { policyNo = it }
                 Field("Insurer", insurer) { insurer = it }
