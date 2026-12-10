@@ -181,6 +181,50 @@ private fun TodaySection(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
+        // one card that answers "who do I ring right now?"
+        val renewNow = state.customers.firstOrNull { Dates.isRenewalOverdue(it.renewalDate) }
+            ?: state.customers.firstOrNull { Dates.isRenewalDue(it.renewalDate, 30) }
+        val nextUp = renewNow
+            ?: state.customers.firstOrNull { it.nextFollowUp.isNotBlank() && (Dates.parseDay(it.nextFollowUp) ?: Long.MAX_VALUE) <= System.currentTimeMillis() }
+            ?: state.customers.firstOrNull { it.lastContactedAt == 0L }
+        if (nextUp != null) {
+            val why = when {
+                Dates.isRenewalOverdue(nextUp.renewalDate) -> "Renewal overdue"
+                Dates.isRenewalDue(nextUp.renewalDate, 30) -> "Renewal due"
+                nextUp.lastContactedAt == 0L -> "Never contacted"
+                else -> "Follow-up due"
+            }
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp))
+                        .padding(14.dp)
+                ) {
+                    Text(
+                        "NEXT ACTION",
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        nextUp.name.ifBlank { nextUp.phone },
+                        fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1
+                    )
+                    Text(why, fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { onOpen(nextUp.id) }, modifier = Modifier.weight(1f).height(42.dp)) {
+                            Text("Open", fontSize = 13.sp)
+                        }
+                        OutlinedButton(
+                            onClick = onGoCustomers,
+                            modifier = Modifier.weight(1f).height(42.dp)
+                        ) { Text("All customers", fontSize = 13.sp) }
+                    }
+                }
+            }
+        }
+
         item {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                 KpiCard("Due today", t.dueToday.toString(), "calls", Indigo, Modifier.weight(1f))
