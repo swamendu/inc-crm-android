@@ -181,21 +181,17 @@ fun CardPane(onBack: () -> Unit) {
                         .fillMaxSize()
                         .pointerInput(profile.templateId) {
                             detectTransformGestures { centroid, pan, gestureZoom, _ ->
-                                // the side the portrait sits on decides what a touch grabs
-                                val photoLeft = profile.templateId % 40 in listOf(4, 8, 11)
                                 val width = size.width.toFloat()
-                                val onPhoto = if (photoLeft) centroid.x < width * 0.46f
-                                else centroid.x > width * 0.58f
-                                // ask the renderer where the logo actually is, then
-                                // convert the touch into card coordinates
                                 val height = size.height.toFloat()
-                                val lb = CardRenderer.logoBox(profile, profile.templateId % 40, 1050f, 600f)
-                                val sx = width / 1050f
-                                val sy = height / 600f
-                                val pad = 16f
-                                val inLogo =
-                                    centroid.x >= lb.left * sx - pad && centroid.x <= lb.right * sx + pad &&
-                                    centroid.y >= lb.top * sy - pad && centroid.y <= lb.bottom * sy + pad
+                                // one function decides what a touch grabs, in card
+                                // coordinates, so it can be tested for every layout
+                                val target = CardRenderer.hitTest(
+                                    profile, profile.templateId % 40,
+                                    centroid.x / width * 1050f, centroid.y / height * 600f,
+                                    1050f, 600f
+                                )
+                                val inLogo = target == "logo"
+                                val onPhoto = target == "photo"
                                 active = when {
                                     profile.logoPath.isNotBlank() && inLogo -> "logo"
                                     onPhoto -> "photo"

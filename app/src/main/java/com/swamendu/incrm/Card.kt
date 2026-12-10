@@ -451,6 +451,30 @@ object CardRenderer {
         c.restore()
     }
 
+    /** Where the portrait sits, per layout, in card coordinates. */
+    fun photoBox(layout: Int, w: Float, h: Float): RectF = when (layout) {
+        4, 8 -> RectF(0f, 0f, w * 0.46f, h)                 // portrait on the left
+        11 -> RectF(0f, 0f, w * 0.44f, h)                   // split
+        2 -> RectF(w * 0.62f, 0f, w, h * 0.45f)             // minimal: small, top right
+        5 -> RectF(w * 0.60f, h * 0.15f, w, h * 0.85f)      // bottom band
+        12 -> RectF(w * 0.55f, h * 0.45f, w, h)             // spine: bottom right
+        else -> RectF(w * 0.58f, 0f, w, h)                  // everything else: right
+    }
+
+    /** Which element a touch at (x, y) should move. */
+    fun hitTest(profile: CardProfile, layout: Int, x: Float, y: Float, w: Float, h: Float): String {
+        if (profile.logoPath.isNotBlank()) {
+            val lb = logoBox(profile, layout, w, h)
+            val pad = 16f * (w / 1050f)
+            if (x >= lb.left - pad && x <= lb.right + pad &&
+                y >= lb.top - pad && y <= lb.bottom + pad
+            ) return "logo"
+        }
+        val pb = photoBox(layout, w, h)
+        if (pb.contains(x, y)) return "photo"
+        return "words"
+    }
+
     /** The logo's rectangle, in card coordinates. Shared by the renderer and the editor. */
     fun logoBox(profile: CardProfile, layout: Int, w: Float, h: Float): RectF {
         val side = (w * 0.14f * profile.logoScale).coerceIn(w * 0.07f, w * 0.30f)
