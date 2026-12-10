@@ -366,7 +366,7 @@ private fun TodaySection(
                 }
             }
             items(renewals.take(5), key = { "r" + it.id }) { c ->
-                QueueRow(c, onOpen, ctx, overdue = Dates.isRenewalOverdue(c.renewalDate))
+                QueueRow(c, onOpen, ctx, overdue = Dates.isRenewalOverdue(c.renewalDate), onLongClick = {})
             }
             item { Hairline() }
         }
