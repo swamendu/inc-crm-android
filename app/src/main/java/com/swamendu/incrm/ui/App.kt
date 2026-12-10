@@ -634,6 +634,7 @@ fun CrmApp(
     var showAbout by remember { mutableStateOf(false) }
     var showCalling by remember { mutableStateOf(false) }
     var showSheet by remember { mutableStateOf(false) }
+    var showRenewals by remember { mutableStateOf(false) }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -953,6 +954,7 @@ fun CrmApp(
                 androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 DrawerItem("Calling & targets", false) { showCalling = true; showSheet = false }
                 DrawerItem("Import", false) { showImport = true; showSheet = false }
+                DrawerItem("Renewals", false) { showRenewals = true; showSheet = false }
                 DrawerItem("Backups", false) { showAutoBackups = true; showSheet = false }
                 androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 DrawerItem("FAQs", false) { showFaq = true; showSheet = false }
@@ -960,6 +962,52 @@ fun CrmApp(
                 DrawerItem("Exit", false) { confirmExit = true; showSheet = false }
             }
         }
+    }
+
+    if (showRenewals) {
+        val due = state.customers
+            .filter { Dates.isRenewalDue(it.renewalDate, 90) || Dates.isRenewalOverdue(it.renewalDate) }
+            .sortedBy { Dates.parseDay(it.renewalDate) ?: Long.MAX_VALUE }
+        AlertDialog(
+            onDismissRequest = { showRenewals = false },
+            title = { Text("Renewals, next 90 days", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+            text = {
+                Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
+                    if (due.isEmpty()) {
+                        Text(
+                            "No policies renew in the next 90 days. Add a renewal date on a customer to see it here.",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            due.size.toString() + " policies",
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp, color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        for (c in due) {
+                            val late = Dates.isRenewalOverdue(c.renewalDate)
+                            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                                Text(
+                                    c.name.ifBlank { c.phone },
+                                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+                                )
+                                Text(
+                                    (if (late) "Overdue · " else "") + c.renewalDate +
+                                        if (c.sumAssured.isNotBlank()) "  ·  ₹" + c.sumAssured else "",
+                                    fontSize = 10.5.sp,
+                                    color = if (late) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRenewals = false }) { Text("Close") } }
+        )
     }
 
     if (showCalling) {
