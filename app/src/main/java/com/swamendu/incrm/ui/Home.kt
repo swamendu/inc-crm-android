@@ -605,6 +605,18 @@ fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                 KpiCard("Cover needed", "₹" + ValueParser.compact(t.totalCover), "across customers", Green, Modifier.weight(1f))
             }
             Hairline()
+            val freedomTotal = state.customers.sumOf { it.monthlyExpense * 300 }
+            if (freedomTotal > 0) {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                    KpiCard(
+                        "Freedom corpus",
+                        "₹" + ValueParser.compact(freedomTotal),
+                        "300 months of household expense",
+                        Indigo, Modifier.weight(1f)
+                    )
+                }
+                Hairline()
+            }
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                 KpiCard("Total gap", "₹" + ValueParser.compact(t.totalGap), "still uncovered", Teal, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
