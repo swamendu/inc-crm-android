@@ -123,6 +123,33 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
                     Result("Gap after existing cover", "₹" + ValueParser.format(gap), true)
+
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "FINANCIAL FREEDOM",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.9.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (expenseN > 0) {
+                        val freedom = expenseN * 300
+                        Result("Freedom corpus", "₹" + ValueParser.format(freedom), true)
+                        Text(
+                            "300 months of household expense. At 4% a year that pays " +
+                                "₹" + ValueParser.format(expenseN) + " a month without touching the capital.",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    } else {
+                        Text(
+                            "Enter the monthly household expense to see the corpus that ends the need to work.",
+                            fontSize = 10.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
                 } else {
                     Text(
                         "Enter age and monthly income to see the saving, the cover needed and the gap.",
