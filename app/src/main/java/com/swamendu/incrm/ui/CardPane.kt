@@ -178,7 +178,9 @@ fun CardPane(onBack: () -> Unit) {
         }
         Hairline()
 
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
+        Column(Modifier.weight(1f)) {
+
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 6.dp)) {
 
             /* preview */
             Surface(
@@ -290,7 +292,15 @@ fun CardPane(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.primary
                 )
 
-            Spacer(Modifier.height(14.dp))
+        }
+
+        Column(
+            Modifier.weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
+        ) {
+
+            Spacer(Modifier.height(6.dp))
             Text(
                 "LAYOUT",
                 fontSize = 9.sp,
@@ -695,6 +705,7 @@ fun CardPane(onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text("Save card", fontSize = 13.5.sp) }
             Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }
