@@ -77,6 +77,7 @@ fun CardPane(onBack: () -> Unit) {
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     var active by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf("auto") }
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
     var pickingLogo by remember { mutableStateOf(false) }
@@ -87,6 +88,19 @@ fun CardPane(onBack: () -> Unit) {
     fun persist(next: CardProfile) {
         profile = next
         Prefs.setCardProfile(ctx, next)
+    }
+
+    // dragging used to write the whole profile to disk and re-render on every
+    // frame. Now the screen updates immediately and the file is written once,
+    // a third of a second after the finger stops.
+    var saveJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun drag(next: CardProfile) {
+        profile = next
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            kotlinx.coroutines.delay(350)
+            Prefs.setCardProfile(ctx, next)
+        }
     }
 
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
@@ -185,11 +199,11 @@ fun CardPane(onBack: () -> Unit) {
                                 val height = size.height.toFloat()
                                 // one function decides what a touch grabs, in card
                                 // coordinates, so it can be tested for every layout
-                                val target = CardRenderer.hitTest(
+                                val target = if (mode == "auto") CardRenderer.hitTest(
                                     profile, profile.templateId % 40,
                                     centroid.x / width * 1050f, centroid.y / height * 600f,
                                     1050f, 600f
-                                )
+                                ) else mode
                                 val inLogo = target == "logo"
                                 val onPhoto = target == "photo"
                                 active = when {
@@ -198,7 +212,7 @@ fun CardPane(onBack: () -> Unit) {
                                     else -> "words"
                                 }
                                 if (profile.logoPath.isNotBlank() && inLogo) {
-                                    persist(
+                                    drag(
                                         profile.copy(
                                             logoOffsetX = (profile.logoOffsetX + pan.x / width).coerceIn(-0.45f, 0.45f),
                                             logoOffsetY = (profile.logoOffsetY + pan.y / height).coerceIn(-0.45f, 0.45f),
@@ -206,7 +220,7 @@ fun CardPane(onBack: () -> Unit) {
                                         )
                                     )
                                 } else if (onPhoto) {
-                                    persist(
+                                    drag(
                                         profile.copy(
                                             photoPanX = (profile.photoPanX - pan.x / 300f).coerceIn(-1f, 1f),
                                             photoPanY = (profile.photoPanY - pan.y / 200f).coerceIn(-1f, 1f),
@@ -214,7 +228,7 @@ fun CardPane(onBack: () -> Unit) {
                                         )
                                     )
                                 } else {
-                                    persist(
+                                    drag(
                                         profile.copy(
                                             textOffsetX = (profile.textOffsetX + pan.x / 1050f).coerceIn(-0.4f, 0.4f),
                                             textOffsetY = (profile.textOffsetY + pan.y / 600f).coerceIn(-0.4f, 0.4f),
@@ -254,6 +268,14 @@ fun CardPane(onBack: () -> Unit) {
                         )
                     }
                 }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for ((id, label) in listOf(
+                    "auto" to "Auto", "photo" to "Photo", "words" to "Words", "logo" to "Logo"
+                )) {
+                    Chip(label, mode == id) { mode = id }
                 }
             }
 
