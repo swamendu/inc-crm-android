@@ -353,8 +353,6 @@ fun CardPane(onBack: () -> Unit) {
                 }
             }
 
-            }
-
             var fontMenu by remember { mutableStateOf(false) }
             val familyLabel = com.swamendu.incrm.CardFonts.labelFor(profile.fontFamily)
             val styleLabel = when {
