@@ -178,24 +178,13 @@ fun CardPane(onBack: () -> Unit) {
         }
         Hairline()
 
-        // the card is a sibling of the scrolling controls, never inside it
-        val scroll = rememberScrollState()
-        val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
-        val maxH = (screenH * 0.34f).dp
-        val minH = (screenH * 0.14f).dp
-        val shrink = (scroll.value / 420f).coerceIn(0f, 1f)
-        val previewH = maxH + (minH - maxH) * shrink
-
-        Column(
-            Modifier.fillMaxWidth().height(previewH)
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 6.dp)
-        ) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(14.dp)) {
 
             /* preview */
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier.fillMaxWidth().aspectRatio(1.75f)
             ) {
                 Box(Modifier.fillMaxSize()) {
                 Image(
@@ -300,14 +289,6 @@ fun CardPane(onBack: () -> Unit) {
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
-
-        }
-
-        Column(
-            Modifier.weight(1f)
-                .verticalScroll(scroll)
-                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
-        ) {
 
             Spacer(Modifier.height(6.dp))
             Text(
