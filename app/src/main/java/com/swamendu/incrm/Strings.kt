@@ -222,175 +222,175 @@ object S {
 
     val dictionary: List<Term> = listOf(
         Term(
-            listOf("Sum at risk", "Sum at risk", "Sum at risk", "Sum at risk"),
+            listOf("Sum at risk", "ବିପଦରେ ଥିବା ରାଶି", "Sum at risk", "Sum at risk"),
             listOf(
                 "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "ବୀମାକାରୀଙ୍କ ପାଖରେ ପ୍ରକୃତରେ କ'ଣ ବାଜିରେ ଲାଗିଛି: ସୁନିଶ୍ଚିତ ରାଶି ବିଯୁକ୍ତ ପୂର୍ବରୁ ତିଆରି ହୋଇଥିବା ଫଣ୍ଡ ମୂଲ୍ୟ କିମ୍ବା ରିଜର୍ଭ।", "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up."
             ),
             "₹1 Cr sum assured with ₹20 L fund value → sum at risk is ₹80 L."
         ),
         Term(
-            listOf("Free-look period", "Free-look period", "Free-look period", "Free-look period"),
+            listOf("Free-look period", "ଫ୍ରି-ଲୁକ୍ ଅବଧି", "Free-look period", "Free-look period"),
             listOf(
                 "A window after purchase in which you can cancel and get your money back.", "କିଣିବା ପରେ ଏକ ସମୟ ଯେଉଁଥିରେ ଆପଣ ବାତିଲ କରି ନିଜର ଟଙ୍କା ଫେରସ୍ତ ପାଇପାରିବେ।", "A window after purchase in which you can cancel and get your money back.", "A window after purchase in which you can cancel and get your money back."
             ),
             "30 days for a policy bought online, 15 for one sold by an agent."
         ),
         Term(
-            listOf("Grace period", "Grace period", "Grace period", "Grace period"),
+            listOf("Grace period", "ଗ୍ରେସ୍ ଅବଧି", "Grace period", "Grace period"),
             listOf(
                 "Days after a missed premium during which cover still stands.", "ପ୍ରିମିୟମ୍ ଦେବାରେ ବିଫଳ ହେବାର କିଛି ଦିନ ପରେ ମଧ୍ୟ କଭର୍ ଜାରି ରହେ।", "Days after a missed premium during which cover still stands.", "Days after a missed premium during which cover still stands."
             ),
             "30 days for yearly mode, 15 for monthly."
         ),
         Term(
-            listOf("Revival", "Revival", "Revival", "Revival"),
+            listOf("Revival", "ପୁନରୁଦ୍ଧାର", "Revival", "Revival"),
             listOf(
                 "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "ଅଦାୟ ଥିବା ଟଙ୍କା ଦେଇ ଏକ ବନ୍ଦ ହୋଇଯାଇଥିବା ପଲିସିକୁ ପୁନର୍ବାର ଆରମ୍ଭ କରିବା, ସାଧାରଣତଃ ସୁଧ ଏବଂ ନୂଆ ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରଶ୍ନ ସହିତ।", "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions."
             ),
             "Lapsed 8 months ago → pay 8 premiums plus interest to revive."
         ),
         Term(
-            listOf("Surrender value", "Surrender value", "Surrender value", "Surrender value"),
+            listOf("Surrender value", "ସମର୍ପଣ ମୂଲ୍ୟ", "Surrender value", "Surrender value"),
             listOf(
                 "The cash you get back if you close a policy early.", "ଯଦି ଆପଣ ଏକ ପଲିସିକୁ ଶୀଘ୍ର ବନ୍ଦ କରନ୍ତି ତେବେ ଆପଣଙ୍କୁ ଫେରସ୍ତ ମିଳୁଥିବା ଟଙ୍କା।", "The cash you get back if you close a policy early.", "The cash you get back if you close a policy early."
             ),
             "A ₹1 L yearly endowment surrendered in year 3 may return about ₹60,000."
         ),
         Term(
-            listOf("Paid-up value", "Paid-up value", "Paid-up value", "Paid-up value"),
+            listOf("Paid-up value", "ପେଡ୍-ଅପ୍ ମୂଲ୍ୟ", "Paid-up value", "Paid-up value"),
             listOf(
                 "A reduced cover you keep after stopping premiums on a traditional plan.", "ଏକ ପାରମ୍ପରିକ ଯୋଜନାରେ ପ୍ରିମିୟମ୍ ଦେବା ବନ୍ଦ କରିବା ପରେ ଆପଣ ରଖିଥିବା ଏକ ହ୍ରାସ ପାଇଥିବା କଭର୍।", "A reduced cover you keep after stopping premiums on a traditional plan.", "A reduced cover you keep after stopping premiums on a traditional plan."
             ),
             "2 of 10 years paid → roughly one-fifth of the original sum assured stays."
         ),
         Term(
-            listOf("Policy loan", "Policy loan", "Policy loan", "Policy loan"),
+            listOf("Policy loan", "ପଲିସି ଋଣ", "Policy loan", "Policy loan"),
             listOf(
                 "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value."
             ),
             "₹60,000 surrender value → loan of about ₹50,000, no credit check."
         ),
         Term(
-            listOf("Section 80C", "Section 80C", "Section 80C", "Section 80C"),
+            listOf("Section 80C", "ଧାରା 80C", "Section 80C", "Section 80C"),
             listOf(
                 "The tax deduction for premiums paid, under the old regime.", "ପୁରୁଣା ବ୍ୟବସ୍ଥା ଅଧୀନରେ ଦିଆଯାଇଥିବା ପ୍ରିମିୟମ୍ ପାଇଁ ଟିକସ ରିହାତି।", "The tax deduction for premiums paid, under the old regime.", "The tax deduction for premiums paid, under the old regime."
             ),
             "₹1.5 L of premiums → up to ₹46,800 saved at the 30% slab."
         ),
         Term(
-            listOf("Section 10(10D)", "Section 10(10D)", "Section 10(10D)", "Section 10(10D)"),
+            listOf("Section 10(10D)", "ଧାରା 10(10D)", "Section 10(10D)", "Section 10(10D)"),
             listOf(
                 "The rule that makes maturity and death payouts tax free, with conditions.", "ସର୍ତ୍ତ ସହିତ ମ୍ୟାଚୁରିଟି ଏବଂ ମୃତ୍ୟୁ ପେଆଉଟ୍‌କୁ ଟିକସ ମୁକ୍ତ କରୁଥିବା ନିୟମ।", "The rule that makes maturity and death payouts tax free, with conditions.", "The rule that makes maturity and death payouts tax free, with conditions."
             ),
             "₹1.5 L annual premium cap for policies issued after April 2023."
         ),
         Term(
-            listOf("Claim settlement ratio", "Claim settlement ratio", "Claim settlement ratio", "Claim settlement ratio"),
+            listOf("Claim settlement ratio", "ଦାବି ସମାଧାନ ଅନୁପାତ", "Claim settlement ratio", "Claim settlement ratio"),
             listOf(
                 "Claims paid out of claims received in a year.", "ଏକ ବର୍ଷରେ ମିଳିଥିବା ଦାବିରୁ ଦିଆଯାଇଥିବା ଦାବି।", "Claims paid out of claims received in a year.", "Claims paid out of claims received in a year."
             ),
             "A 98.5% ratio means 98 or 99 of every 100 claims were settled."
         ),
         Term(
-            listOf("Repudiation", "Repudiation", "Repudiation", "Repudiation"),
+            listOf("Repudiation", "ପ୍ରତ୍ୟାଖ୍ୟାନ", "Repudiation", "Repudiation"),
             listOf(
                 "A claim refused outright, usually for non-disclosure or an exclusion.", "ଏକ ଦାବି ଯାହାକୁ ସମ୍ପୂର୍ଣ୍ଣ ରୂପେ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଇଛି, ସାଧାରଣତଃ ସୂଚନା ନଦେବା କିମ୍ବା ବାଦ୍ ଦେବା କାରଣରୁ।", "A claim refused outright, usually for non-disclosure or an exclusion.", "A claim refused outright, usually for non-disclosure or an exclusion."
             ),
             "Smoking suppressed at proposal → death claim repudiated."
         ),
         Term(
-            listOf("Moral hazard", "Moral hazard", "Moral hazard", "Moral hazard"),
+            listOf("Moral hazard", "ନୈତିକ ବିପଦ", "Moral hazard", "Moral hazard"),
             listOf(
                 "The risk that the person insured behaves differently because cover exists.", "ବୀମା କରାଯାଇଥିବା ବ୍ୟକ୍ତି କଭର୍ ଥିବାରୁ ଭିନ୍ନ ଭାବରେ ଆଚରଣ କରିବାର ଆଶଙ୍କା।", "The risk that the person insured behaves differently because cover exists.", "The risk that the person insured behaves differently because cover exists."
             ),
             "A heavily insured property left unguarded."
         ),
         Term(
-            listOf("Adverse selection", "Adverse selection", "Adverse selection", "Adverse selection"),
+            listOf("Adverse selection", "ପ୍ରତିକୂଳ ଚୟନ", "Adverse selection", "Adverse selection"),
             listOf(
                 "Sicker people buying more cover than healthy ones, which insurers price for.", "ସୁସ୍ଥ ଲୋକଙ୍କ ତୁଳନାରେ ଅଧିକ ଅସୁସ୍ଥ ଲୋକ ଅଧିକ କଭର୍ କିଣିବା, ଯାହା ପାଇଁ ବୀମାକାରୀମାନେ ମୂଲ୍ୟ ନିର୍ଧାରଣ କରନ୍ତି।", "Sicker people buying more cover than healthy ones, which insurers price for.", "Sicker people buying more cover than healthy ones, which insurers price for."
             ),
             "Only those with a family history of illness apply → higher premiums."
         ),
         Term(
-            listOf("Non-medical limit", "Non-medical limit", "Non-medical limit", "Non-medical limit"),
+            listOf("Non-medical limit", "ଅଣ-ଚିକିତ୍ସା ସୀମା", "Non-medical limit", "Non-medical limit"),
             listOf(
                 "The cover an insurer will issue without a medical test.", "ଏକ ମେଡିକାଲ୍ ଟେଷ୍ଟ ବିନା ବୀମାକାରୀ ଦେଉଥିବା କଭର୍।", "The cover an insurer will issue without a medical test.", "The cover an insurer will issue without a medical test."
             ),
             "₹50 L non-medical limit → ₹1 Cr needs medicals."
         ),
         Term(
-            listOf("Waiver of premium", "Waiver of premium", "Waiver of premium", "Waiver of premium"),
+            listOf("Waiver of premium", "ପ୍ରିମିୟମର ଛାଡ଼", "Waiver of premium", "Waiver of premium"),
             listOf(
                 "A rider that pays your future premiums if you are disabled or critically ill.", "ଏକ ରାଇଡର୍ ଯାହା ଆପଣ ଅକ୍ଷମ କିମ୍ବା ଗୁରୁତର ଅସୁସ୍ଥ ହେଲେ ଆପଣଙ୍କର ଭବିଷ୍ୟତ ପ୍ରିମିୟମ୍ ପ୍ରଦାନ କରେ।", "A rider that pays your future premiums if you are disabled or critically ill.", "A rider that pays your future premiums if you are disabled or critically ill."
             ),
             "₹4,000 a year keeps a ₹1 Cr policy alive after a disability."
         ),
         Term(
-            listOf("Critical illness rider", "Critical illness rider", "Critical illness rider", "Critical illness rider"),
+            listOf("Critical illness rider", "ଗୁରୁତର ରୋଗ ରାଇଡର୍", "Critical illness rider", "Critical illness rider"),
             listOf(
                 "A lump sum on diagnosis of a listed illness, paid while you are alive.", "ଏକ ତାଲିକାଭୁକ୍ତ ରୋଗ ଚିହ୍ନଟ ହେଲେ ମିଳୁଥିବା ଏକକାଳୀନ ରାଶି, ଯାହା ଆପଣ ଜୀବିତ ଥିବା ସମୟରେ ଦିଆଯାଏ।", "A lump sum on diagnosis of a listed illness, paid while you are alive.", "A lump sum on diagnosis of a listed illness, paid while you are alive."
             ),
             "₹10 L on cancer diagnosis, independent of hospital bills."
         ),
         Term(
-            listOf("Annuitant", "Annuitant", "Annuitant", "Annuitant"),
+            listOf("Annuitant", "ଆନ୍ୟୁଇଟାଣ୍ଟ", "Annuitant", "Annuitant"),
             listOf(
                 "The person whose life the pension is based on; the annuity stops when they die.", "ଯେଉଁ ବ୍ୟକ୍ତିଙ୍କ ଜୀବନ ଉପରେ ପେନସନ୍ ଆଧାରିତ; ସେମାନଙ୍କ ମୃତ୍ୟୁ ପରେ ଆନ୍ୟୁଇଟି ବନ୍ଦ ହୋଇଯାଏ।", "The person whose life the pension is based on; the annuity stops when they die.", "The person whose life the pension is based on; the annuity stops when they die."
             ),
             "₹20 L corpus → about ₹13,000 a month for life at current rates."
         ),
         Term(
-            listOf("Deferred annuity", "Deferred annuity", "Deferred annuity", "Deferred annuity"),
+            listOf("Deferred annuity", "ସ୍ଥଗିତ ଆନ୍ୟୁଇଟି", "Deferred annuity", "Deferred annuity"),
             listOf(
                 "You pay now and the pension starts later, letting the corpus grow.", "ଆପଣ ବର୍ତ୍ତମାନ ଦିଅନ୍ତି ଏବଂ ପେନସନ୍ ପରେ ଆରମ୍ଭ ହୁଏ, ଯାହାଦ୍ୱାରା କର୍ପସ୍ ବଢ଼ିବାକୁ ସୁଯୋଗ ପାଏ।", "You pay now and the pension starts later, letting the corpus grow.", "You pay now and the pension starts later, letting the corpus grow."
             ),
             "Pay ₹10 L at 45, start drawing at 60."
         ),
         Term(
-            listOf("Persistency", "Persistency", "Persistency", "Persistency"),
+            listOf("Persistency", "ସ୍ଥାୟୀତ୍ୱ", "Persistency", "Persistency"),
             listOf(
                 "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income."
             ),
             "85% 13-month persistency is strong; below 70% is weak."
         ),
         Term(
-            listOf("Lapse", "Lapse", "Lapse", "Lapse"),
+            listOf("Lapse", "ଲାପ୍ସ", "Lapse", "Lapse"),
             listOf(
                 "Cover ends because premiums stopped and the policy was not revived.", "ପ୍ରିମିୟମ୍ ବନ୍ଦ ହୋଇଯିବା ଏବଂ ପଲିସିକୁ ପୁନର୍ଜୀବିତ କରାଯାଇନଥିବାରୁ କଭର୍ ଶେଷ ହୋଇଯାଏ।", "Cover ends because premiums stopped and the policy was not revived.", "Cover ends because premiums stopped and the policy was not revived."
             ),
             "Stop paying a term plan → cover stops, nothing returned."
         ),
         Term(
-            listOf("Proposal form", "Proposal form", "Proposal form", "Proposal form"),
+            listOf("Proposal form", "ପ୍ରସ୍ତାବ ଫର୍ମ", "Proposal form", "Proposal form"),
             listOf(
                 "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims."
             ),
             "Ticking non-smoker while smoking can void a ₹1 Cr claim."
         ),
         Term(
-            listOf("Underwriting", "Underwriting", "Underwriting", "Underwriting"),
+            listOf("Underwriting", "ଅଣ୍ଡରରାଇଟିଂ", "Underwriting", "Underwriting"),
             listOf(
                 "How the insurer decides whether to accept you and on what terms.", "ବୀମାକାରୀ କିପରି ସ୍ଥିର କରନ୍ତି ଯେ ଆପଣଙ୍କୁ ଗ୍ରହଣ କରିବେ କି ନାହିଁ ଏବଂ କେଉଁ ସର୍ତ୍ତରେ।", "How the insurer decides whether to accept you and on what terms.", "How the insurer decides whether to accept you and on what terms."
             ),
             "Diabetes controlled → accepted with a 25% extra premium."
         ),
         Term(
-            listOf("Assignment", "Assignment", "Assignment", "Assignment"),
+            listOf("Assignment", "ଆସାଇନମେଣ୍ଟ", "Assignment", "Assignment"),
             listOf(
                 "Legally transferring a policy's rights, often to a lender for a home loan.", "ଆଇନଗତ ଭାବରେ ଏକ ପଲିସିର ଅଧିକାର ହସ୍ତାନ୍ତର କରିବା, ପ୍ରାୟତଃ ଗୃହ ଋଣ ପାଇଁ ଋଣଦାତାଙ୍କୁ।", "Legally transferring a policy's rights, often to a lender for a home loan.", "Legally transferring a policy's rights, often to a lender for a home loan."
             ),
             "Bank takes assignment of the policy as security."
         ),
         Term(
-            listOf("Nomination", "Nomination", "Nomination", "Nomination"),
+            listOf("Nomination", "ମନୋନୟନ", "Nomination", "Nomination"),
             listOf(
                 "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39."
             ),
             "A nominee gets the money without a succession certificate."
         ),
         Term(
-            listOf("Money-back policy", "Money-back policy", "Money-back policy", "Money-back policy"),
+            listOf("Money-back policy", "ମନି-ବ୍ୟାକ୍ ପଲିସି", "Money-back policy", "Money-back policy"),
             listOf(
                 "Pays part of the sum assured at intervals and the rest at maturity.", "ମଚୁରିଟି ସମୟରେ ବାକି ଅଂଶ ସହିତ ବ୍ୟବଧାନରେ ସୁନିଶ୍ଚିତ ରାଶିର କିଛି ଅଂଶ ପ୍ରଦାନ କରେ।", "Pays part of the sum assured at intervals and the rest at maturity.", "Pays part of the sum assured at intervals and the rest at maturity."
             ),
@@ -404,21 +404,21 @@ object S {
             "₹1 L premium → ₹85,000 invested after charges."
         ),
         Term(
-            listOf("Whole life policy", "Whole life policy", "Whole life policy", "Whole life policy"),
+            listOf("Whole life policy", "ସମ୍ପୂର୍ଣ୍ଣ ଜୀବନ ପଲିସି", "Whole life policy", "Whole life policy"),
             listOf(
                 "Covers you for your entire life, paying on death whenever it occurs.", "ଆପଣଙ୍କ ସମଗ୍ର ଜୀବନ ପାଇଁ କଭର୍ କରେ, ମୃତ୍ୟୁ କେବେ ହେଲେ ମଧ୍ୟ ପେମେଣ୍ଟ କରେ।", "Covers you for your entire life, paying on death whenever it occurs.", "Covers you for your entire life, paying on death whenever it occurs."
             ),
             "₹1 Cr cover with premiums for 20 years, payout whenever death happens."
         ),
         Term(
-            listOf("Group term insurance", "Group term insurance", "Group term insurance", "Group term insurance"),
+            listOf("Group term insurance", "ଗ୍ରୁପ୍ ଟର୍ମ ବୀମା", "Group term insurance", "Group term insurance"),
             listOf(
                 "Cheap cover bought through an employer or association.", "ଏକ ନିଯୁକ୍ତିଦାତା କିମ୍ବା ସଙ୍ଗଠନ ମାଧ୍ୟମରେ କିଣାଯାଇଥିବା ଶସ୍ତା କଭର୍।", "Cheap cover bought through an employer or association.", "Cheap cover bought through an employer or association."
             ),
             "₹2 L group cover for a fraction of an individual premium."
         ),
         Term(
-            listOf("Need analysis", "Need analysis", "Need analysis", "Need analysis"),
+            listOf("Need analysis", "ଆବଶ୍ୟକତା ବିଶ୍ଳେଷଣ", "Need analysis", "Need analysis"),
             listOf(
                 "Working out how much cover a family actually needs before selling anything.", "କିଛି ବିକ୍ରି କରିବା ପୂର୍ବରୁ ଏକ ପରିବାରକୁ ପ୍ରକୃତରେ କେତେ କଭର୍ ଆବଶ୍ୟକ ତାହା ହିସାବ କରିବା।", "Working out how much cover a family actually needs before selling anything.", "Working out how much cover a family actually needs before selling anything."
             ),
