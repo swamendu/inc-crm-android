@@ -1,13 +1,13 @@
 package com.swamendu.incrm
 
 /**
- * Human life value, following the two methods HDFC Life publishes.
+ * Human life value, following the two standard industry methods.
  *
  * 1. Age multiple (their term-insurance table): 18-35 -> 25x annual income,
  *    36-45 -> 20x, 46-50 -> 15x, 51-60 -> 10x.
  * 2. Income replacement: annual income x working years left.
  *
- * HDFC does not publish the arithmetic inside their online calculator, so this
+ * The arithmetic inside the published calculators is not disclosed, so this
  * does not claim to reproduce it. It reproduces the two documented methods and
  * shows the workings, so the number can be defended in front of a client.
  */

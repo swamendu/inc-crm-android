@@ -982,7 +982,7 @@ fun CrmApp(
                     Faq("How do I import my billing sheet?",
                         "Settings -> Import customers -> Choose Excel file. Only name, phone, address, district and pincode are kept; bills and product rows are ignored.")
                     Faq("What is the gap?",
-                        "Cover needed minus the cover he already has. Cover needed follows the HDFC Life age multiple: 25x income up to 35, 20x to 45, 15x to 50, 10x to 60.")
+                        "Cover needed minus the cover he already has. Cover needed follows the age multiple: 25x income up to 35, 20x to 45, 15x to 50, 10x to 60.")
                     Faq("Why does a customer show a plus sign?",
                         "No age or income entered yet. Tap the plus, fill both, save.")
                     Faq("How do I fit my photo on the card?",
