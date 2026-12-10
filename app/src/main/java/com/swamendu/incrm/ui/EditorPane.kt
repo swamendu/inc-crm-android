@@ -86,6 +86,9 @@ fun EditorPane(
         c.premium = premium.trim()
         c.sumAssured = sumAssured.trim()
         c.renewalDate = renewal.trim()
+        // the policy's sum assured IS the cover the customer already holds, so the
+        // gap calculation should not need it typed a second time
+        ValueParser.total(sumAssured).let { if (it > 0) c.existingCover = it }
     }
 
     fun saveNew() {
