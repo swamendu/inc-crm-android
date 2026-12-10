@@ -605,6 +605,31 @@ fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                 KpiCard("Cover needed", "₹" + ValueParser.compact(t.totalCover), "across customers", Green, Modifier.weight(1f))
             }
             Hairline()
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(14.dp)) {
+                Text(
+                    "PIPELINE",
+                    fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                for (st in Stage.all) {
+                    val n = state.customers.count { it.stage == st }
+                    if (n == 0) continue
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Text(st.label, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(
+                            n.toString(),
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                            color = if (st == Stage.SOLD) Green else MaterialTheme.colorScheme.primary,
+                            style = Tabular
+                        )
+                    }
+                }
+            }
+            Hairline()
             val freedomTotal = state.customers.sumOf { it.monthlyExpense * 300 }
             if (freedomTotal > 0) {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
