@@ -466,6 +466,13 @@ fun CardPane(onBack: () -> Unit) {
                     persist(profile.copy(textOffsetX = 0f, textOffsetY = 0f))
                 }) { Text("Reset the words", fontSize = 10.5.sp) }
             }
+            if (profile.logoPath.isNotBlank() &&
+                (profile.logoOffsetX != 0f || profile.logoOffsetY != 0f || profile.logoScale != 1f)
+            ) {
+                TextButton(onClick = {
+                    persist(profile.copy(logoOffsetX = 0f, logoOffsetY = 0f, logoScale = 1f))
+                }) { Text("Reset the logo", fontSize = 10.5.sp) }
+            }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("Photo zoom", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
