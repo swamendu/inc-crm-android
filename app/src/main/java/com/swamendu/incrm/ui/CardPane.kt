@@ -77,6 +77,12 @@ fun CardPane(onBack: () -> Unit) {
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     var active by remember { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(active) {
+        if (active.isNotBlank()) {
+            kotlinx.coroutines.delay(2500)
+            active = ""
+        }
+    }
     var mode by remember { mutableStateOf("auto") }
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
@@ -462,7 +468,7 @@ fun CardPane(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("Photo fit", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Photo zoom", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 for ((label, z) in listOf("1x" to 1f, "1.3x" to 1.3f, "1.7x" to 1.7f)) {
                     Chip(label, kotlin.math.abs(profile.photoZoom - z) < 0.01f) {
                         persist(profile.copy(photoZoom = z))
