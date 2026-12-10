@@ -365,16 +365,8 @@ private fun TodaySection(
                     }
                 }
             }
-            items(renewals.take(5)) { c ->
-                val late = Dates.isRenewalOverdue(c.renewalDate)
-                CustomerRow(
-                    customer = c,
-                    badge = if (late) "Overdue" else "Renewal",
-                    badgeColor = if (late) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.primary,
-                    onClick = { onOpen(c.id) }
-                )
-                Hairline()
+            items(renewals.take(5), key = { "r" + it.id }) { c ->
+                QueueRow(c, onOpen, ctx, overdue = Dates.isRenewalOverdue(c.renewalDate))
             }
             item { Hairline() }
         }
