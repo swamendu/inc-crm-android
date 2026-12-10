@@ -191,9 +191,6 @@ fun EditorPane(
 
             SectionCard("Insurance policy (optional)") {
                 Field("Policy number", policyNo) { policyNo = it }
-                Field("Insurer", insurer) { insurer = it }
-                Field("Plan / product", policyProduct) { policyProduct = it }
-                Field("Premium (₹)", premium, KeyboardType.Decimal) { premium = it }
                 Field("Sum assured (₹)", sumAssured, KeyboardType.Decimal) { sumAssured = it }
                 Field("Renewal date (dd/mm/yyyy)", renewal, KeyboardType.Number) { renewal = it }
                 if (renewal.isNotBlank() && Dates.parseDay(renewal) == null) {
