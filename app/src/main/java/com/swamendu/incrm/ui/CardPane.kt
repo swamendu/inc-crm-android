@@ -289,6 +289,63 @@ fun CardPane(onBack: () -> Unit) {
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "LAYOUT",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(CardTemplates.layoutNames) { entry ->
+                    val index = CardTemplates.layoutNames.indexOf(entry)
+                    Chip(entry, template.layout == index) {
+                        val palette = profile.templateId % CardTemplates.paletteCount
+                        persist(profile.copy(templateId = index * CardTemplates.paletteCount + palette))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "COLOUR",
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(CardTemplates.all.filter { it.layout == template.layout }) { t ->
+                    val active = t.id == profile.templateId
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier
+                                .size(if (active) 40.dp else 34.dp)
+                                .clip(CircleShape)
+                                .background(Color(t.background))
+                                .clickable { persist(profile.copy(templateId = t.id)) }
+                        ) {
+                            Box(
+                                Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape)
+                                    .background(Color(t.accent))
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            t.name.substringBefore(' '),
+                            fontSize = 7.5.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            color = if (active) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             }
 
             var fontMenu by remember { mutableStateOf(false) }
@@ -432,62 +489,6 @@ fun CardPane(onBack: () -> Unit) {
                     },
                     modifier = Modifier.weight(1f).height(44.dp)
                 ) { Text("WhatsApp", fontSize = 12.5.sp) }
-            }
-
-            Spacer(Modifier.height(14.dp))
-            Text(
-                "LAYOUT",
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(CardTemplates.layoutNames) { entry ->
-                    val index = CardTemplates.layoutNames.indexOf(entry)
-                    Chip(entry, template.layout == index) {
-                        val palette = profile.templateId % CardTemplates.paletteCount
-                        persist(profile.copy(templateId = index * CardTemplates.paletteCount + palette))
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "COLOUR",
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.9.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                items(CardTemplates.all.filter { it.layout == template.layout }) { t ->
-                    val active = t.id == profile.templateId
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier
-                                .size(if (active) 40.dp else 34.dp)
-                                .clip(CircleShape)
-                                .background(Color(t.background))
-                                .clickable { persist(profile.copy(templateId = t.id)) }
-                        ) {
-                            Box(
-                                Modifier.align(Alignment.BottomEnd).size(12.dp).clip(CircleShape)
-                                    .background(Color(t.accent))
-                            )
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            t.name.substringBefore(' '),
-                            fontSize = 7.5.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                            color = if (active) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
             }
 
             Spacer(Modifier.height(14.dp))
