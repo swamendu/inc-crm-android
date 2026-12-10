@@ -66,7 +66,7 @@ fun CustomersPane(
 ) {
     val ctx = LocalContext.current
     var menuFor by remember { mutableStateOf<String?>(null) }
-    var finMetric by remember { mutableStateOf(0) }          // 0 income · 1 cover · 2 gap
+    var finMetric by remember { mutableStateOf(0) }          // 0 income · 1 cover · 2 gap · 3 freedom
     var financeFor by remember { mutableStateOf<Customer?>(null) }
 
     financeFor?.let { fc ->
@@ -232,10 +232,10 @@ fun CustomersPane(
                 Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text(
-                    text = when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; else -> "GAP" } + " \u21C5",
+                    text = when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; 2 -> "GAP"; else -> "FREEDOM" } + " \u21C5",
                     fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(66.dp).clickable { finMetric = (finMetric + 1) % 3 })
+                    modifier = Modifier.width(66.dp).clickable { finMetric = (finMetric + 1) % 4 })
                 Text("FHA", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(42.dp))
                 Text("STAGE", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
@@ -452,6 +452,7 @@ private fun MatrixRow(
                 !c.hasFinance -> "\uFF0B"
                 metric == 1 -> "₹" + ValueParser.compact(c.coverRequired)
                 metric == 2 -> "₹" + ValueParser.compact(c.coverGap)
+                metric == 3 -> "₹" + ValueParser.compact(c.monthlyExpense * 300)
                 else -> "₹" + ValueParser.compact(c.incomePerYear)
             },
             fontSize = 11.5.sp,
