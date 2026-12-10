@@ -295,6 +295,7 @@ fun CardPane(onBack: () -> Unit) {
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
 
             Spacer(Modifier.height(6.dp))
             Text(
