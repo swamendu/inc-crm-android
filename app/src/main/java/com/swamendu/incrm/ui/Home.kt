@@ -67,19 +67,8 @@ fun HomePane(
     onImportBackup: () -> Unit,
     onOpenCalling: () -> Unit
 ) {
-    var segment by remember { mutableStateOf(0) }
-
     Column(Modifier.fillMaxSize()) {
-        Segmented(
-            options = listOf("Today", "Insights"),
-            selected = segment,
-            onSelect = { segment = it }
-        )
-        if (segment == 0) {
-            TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer, onImportContacts, onImportBackup, onOpenCalling)
-        } else {
-            InsightsSection(state, onOpen)
-        }
+        TodaySection(state, onOpen, onGoCustomers, onImport, onCallNext, onBackup, onStartFhc, onFhcCustomer, onImportContacts, onImportBackup, onOpenCalling)
     }
 }
 
@@ -576,7 +565,7 @@ private fun QueueRow(
 /*  INSIGHTS                                                           */
 /* ------------------------------------------------------------------ */
 @Composable
-private fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
+fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
     val all = state.customers.toList()
     val t = all.totals()
 

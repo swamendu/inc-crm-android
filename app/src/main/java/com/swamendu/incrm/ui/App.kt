@@ -85,7 +85,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Tab { HOME, CUSTOMERS, CARD, DICT, MORE }
+enum class Tab { HOME, INSIGHTS, CUSTOMERS, CARD, DICT, MORE }
 
 enum class ImportStage { IDLE, PARSING, MAPPING, IMPORTING, DONE }
 
@@ -1159,6 +1159,8 @@ fun CrmApp(
                         onImportBackup = { restoreLauncher.launch(arrayOf("application/json", "*/*")) },
                         onOpenCalling = { showCalling = true }
                     )
+                    Tab.INSIGHTS -> InsightsSection(state, onOpen = { state.detailId = it })
+
                     Tab.CUSTOMERS -> CustomersPane(
                         onFhc = { fhcCustomerId = it },
                         state = state,
@@ -1380,6 +1382,7 @@ private fun AppBar(
 ) {
     val title = when (tab) {
         Tab.HOME -> S.get("home.today", lang)
+        Tab.INSIGHTS -> "Insights"
         Tab.CUSTOMERS -> S.get("nav.customers", lang)
         Tab.CARD -> "Business card"
         Tab.DICT -> "Dictionary"
@@ -1493,6 +1496,7 @@ private fun BottomNav(current: Tab, lang: Lang, onSelect: (Tab) -> Unit) {
         // three keep a one-tap home; everything else lives in the hamburger
         val items = listOf(
             Item(Tab.HOME, S.get("nav.home", lang), AppIcons.Home),
+            Item(Tab.INSIGHTS, "Insights", AppIcons.Chart),
             Item(Tab.CUSTOMERS, S.get("nav.customers", lang), AppIcons.People),
             Item(Tab.MORE, S.get("nav.settings", lang), AppIcons.Settings)
         )
