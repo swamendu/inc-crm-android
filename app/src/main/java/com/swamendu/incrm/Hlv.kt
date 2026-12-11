@@ -3,8 +3,8 @@ package com.swamendu.incrm
 /**
  * Human life value, following the two standard industry methods.
  *
- * 1. Age multiple (their term-insurance table): 18-35 -> 25x annual income,
- *    36-45 -> 20x, 46-50 -> 15x, 51-60 -> 10x.
+ * 1. Age multiple, revised 2026: 18-30 -> 35x annual income, 31-35 -> 30x,
+ *    36-40 -> 25x, 41-45 -> 20x, 46-50 -> 15x, 51-55 -> 10x, 56+ -> 5x.
  * 2. Income replacement: annual income x working years left.
  *
  * The arithmetic inside the published calculators is not disclosed, so this
@@ -20,10 +20,12 @@ object Hlv {
 
     fun multiple(age: Int): Int = when {
         age <= 0 -> 10
-        age <= 35 -> 25
+        age <= 30 -> 35
+        age <= 35 -> 30
+        age <= 40 -> 25
         age <= 45 -> 20
         age <= 50 -> 15
-        age <= 60 -> 10
+        age <= 55 -> 10
         else -> 5
     }
 
