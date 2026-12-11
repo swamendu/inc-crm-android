@@ -181,6 +181,11 @@ fun CardPane(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            TextButton(onClick = {
+                persist(profile)
+                focusManager.clearFocus()
+                toast(ctx, "Card saved.")
+            }) { Text("Save", fontSize = 12.5.sp, fontWeight = FontWeight.Bold) }
         }
         Hairline()
 
