@@ -271,7 +271,7 @@ object S {
             "₹1.5 L of premiums → up to ₹46,800 saved at the 30% slab."
         ),
         Term(
-            listOf("Section 10(10D)", "ଧାରା 10(10D)", "Section 10(10D)", "Section 10(10D)"),
+            listOf("Section 10(10D)", "ଧାରା 10(10D)", "Dhara 10(10D)", "Dhara 10(10D)"),
             listOf(
                 "The rule that makes maturity and death payouts tax free, with conditions.", "ସର୍ତ୍ତ ସହିତ ମ୍ୟାଚୁରିଟି ଏବଂ ମୃତ୍ୟୁ ପେଆଉଟ୍‌କୁ ଟିକସ ମୁକ୍ତ କରୁଥିବା ନିୟମ।", "Sarta saha maturity ebam mrityu payout ku tikas mukta karuthiba niyama.", "Wo niyam jisse maturity aur death payout tax free hote hain, kuch shartein ke saath."),
             "₹1.5 L annual premium cap for policies issued after April 2023."
@@ -420,7 +420,7 @@ object S {
             "₹25,000 a year for a ₹50 L term plan."
         ),
         Term(
-            listOf("Sum assured", "ସମ ଆଶ୍ୟୋର୍ଡ", "Sum assured", "Sum assured"),
+            listOf("Sum assured", "ସମ ଆଶ୍ୟୋର୍ଡ", "Sunischita raashi", "Sum assured"),
             listOf(
                 "The amount the policy promises to pay when the claim happens.",
                 "ପଲିସି ଦାବି ସମୟରେ ଯେଉଁ ଟଙ୍କା ଦେବାକୁ ପ୍ରତିଶ୍ରୁତି ଦିଏ।",
