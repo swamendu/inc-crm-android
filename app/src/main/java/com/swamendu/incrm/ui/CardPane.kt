@@ -84,6 +84,7 @@ fun CardPane(onBack: () -> Unit) {
         }
     }
     var mode by remember { mutableStateOf("auto") }
+    var tab by remember { mutableStateOf(0) }
     var profile by remember { mutableStateOf(Prefs.cardProfile(ctx)) }
     var photo by remember { mutableStateOf(CardRenderer.loadPhoto(profile.photoPath)) }
     var pickingLogo by remember { mutableStateOf(false) }
@@ -287,6 +288,12 @@ fun CardPane(onBack: () -> Unit) {
                     "auto" to "Auto", "photo" to "Photo", "words" to "Words", "logo" to "Logo"
                 )) {
                     Chip(label, mode == id) { mode = id }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                for ((id, label) in listOf(0 to "Design", 1 to "Style", 2 to "Details")) {
+                    Chip(label, tab == id) { tab = id }
                 }
             }
 
@@ -610,6 +617,7 @@ fun CardPane(onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(S.get("u.resetCard"), fontSize = 11.5.sp, color = MaterialTheme.colorScheme.error) }
             }
+            if (tab == 1) {
 
             Spacer(Modifier.height(14.dp))
             SectionLabel("Style")
@@ -694,6 +702,8 @@ fun CardPane(onBack: () -> Unit) {
                     }
                 }
             }
+            }
+            if (tab == 2) {
 
             Spacer(Modifier.height(14.dp))
             SectionLabel("Details")
@@ -703,6 +713,7 @@ fun CardPane(onBack: () -> Unit) {
             Field("Email", profile.email) { persist(profile.copy(email = it)) }
             Field("Address", profile.address) { persist(profile.copy(address = it)) }
             Spacer(Modifier.height(16.dp))
+            }
             Button(
                 onClick = {
                     persist(profile)
