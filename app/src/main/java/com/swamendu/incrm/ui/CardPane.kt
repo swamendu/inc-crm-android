@@ -643,16 +643,16 @@ fun CardPane(onBack: () -> Unit) {
                 Triple("Phone", profile.phoneScale, { v: Float -> persist(profile.copy(phoneScale = v)) }),
                 Triple("Address", profile.addressScale, { v: Float -> persist(profile.copy(addressScale = v)) })
             )) {
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column {
                     Text(
                         label,
                         fontSize = 10.5.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(72.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     for ((l, v) in listOf("S" to 0.8f, "M" to 1.0f, "L" to 1.25f, "XL" to 1.5f)) {
                         Chip(l, kotlin.math.abs(cur - v) < 0.01f) { apply(v) }
-                        Spacer(Modifier.width(4.dp))
+                    }
                     }
                 }
             }
