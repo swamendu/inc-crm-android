@@ -266,7 +266,7 @@ object S {
         Term(
             listOf("Policy loan", "ପଲିସି ଋଣ", "Policy rina", "Policy loan"),
             listOf(
-                "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value."
+                "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Policy ke against loan, aam taur par surrender value ka 80–90% tak.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value.", "Borrowing against a traditional policy, usually up to 80–90% of surrender value."
             ),
             "₹60,000 surrender value → loan of about ₹50,000, no credit check."
         ),
@@ -350,7 +350,7 @@ object S {
         Term(
             listOf("Persistency", "ସ୍ଥାୟୀତ୍ୱ", "Sthayitwa", "Persistency"),
             listOf(
-                "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income."
+                "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "13, 25 ya 61 mahine baad bhi kitni policies chalu hain. Zyada persistency matlab kam lapse aur behtar renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income.", "The share of policies still in force after 13, 25 or 61 months. High persistency means fewer lapses and better renewal income."
             ),
             "85% 13-month persistency is strong; below 70% is weak."
         ),
@@ -364,7 +364,7 @@ object S {
         Term(
             listOf("Proposal form", "ପ୍ରସ୍ତାବ ଫର୍ମ", "Prastaba form", "Proposal form"),
             listOf(
-                "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims."
+                "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "Wo form jo aapki sehat aur aadatein kanoonan darj karta hai. Yahan galat jawab hi claim reject hone ki sabse badi wajah hai.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims.", "The application that legally records your health and habits. Wrong answers here are the main cause of refused claims."
             ),
             "Ticking non-smoker while smoking can void a ₹1 Cr claim."
         ),
@@ -385,7 +385,7 @@ object S {
         Term(
             listOf("Nomination", "ମନୋନୟନ", "Manonayana", "Nomination"),
             listOf(
-                "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39."
+                "Naming who receives the money. Section 39.", "Ye likhna ki paisa kaun lega. Section 39.", "Naming who receives the money. Section 39.", "Naming who receives the money. Section 39."
             ),
             "A nominee gets the money without a succession certificate."
         ),
