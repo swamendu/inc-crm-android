@@ -1135,7 +1135,15 @@ fun CrmApp(
                 onExit = { confirmExit = true }
             )
 
-            Box(Modifier.weight(1f)) {
+            // on a tablet the content would stretch edge to edge and read badly;
+            // cap it and centre it instead
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .widthIn(max = 760.dp)
+                    .align(androidx.compose.ui.Alignment.CenterHorizontally)
+            ) {
                 when (state.tab) {
                     Tab.HOME -> HomePane(
                         state = state,
