@@ -224,43 +224,37 @@ object S {
         Term(
             listOf("Sum at risk", "ବିପଦରେ ଥିବା ରାଶି", "Bipadare thiba rashi", "Jokhim mein rakam"),
             listOf(
-                "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "ବୀମାକାରୀଙ୍କ ପାଖରେ ପ୍ରକୃତରେ କ'ଣ ବାଜିରେ ଲାଗିଛି: ସୁନିଶ୍ଚିତ ରାଶି ବିଯୁକ୍ତ ପୂର୍ବରୁ ତିଆରି ହୋଇଥିବା ଫଣ୍ଡ ମୂଲ୍ୟ କିମ୍ବା ରିଜର୍ଭ।", "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "Bima company ke paas asli jokhim: sum assured minus fund value ya reserve."
-            ),
+                "What the insurer actually has at stake: sum assured minus the fund value or reserves already built up.", "ବୀମାକାରୀଙ୍କ ପାଖରେ ପ୍ରକୃତରେ କ'ଣ ବାଜିରେ ଲାଗିଛି: ସୁନିଶ୍ଚିତ ରାଶି ବିଯୁକ୍ତ ପୂର୍ବରୁ ତିଆରି ହୋଇଥିବା ଫଣ୍ଡ ମୂଲ୍ୟ କିମ୍ବା ରିଜର୍ଭ।", "Bimakari paakhare prakritare kana baaajire laagichhi: sunischita raashi bine fund mulya ba reserve.", "Bima company ke paas asli jokhim: sum assured minus fund value ya reserve."),
             "₹1 Cr sum assured with ₹20 L fund value → sum at risk is ₹80 L."
         ),
         Term(
             listOf("Free-look period", "ଫ୍ରି-ଲୁକ୍ ଅବଧି", "Free-look abadhi", "Free-look avadhi"),
             listOf(
-                "A window after purchase in which you can cancel and get your money back.", "କିଣିବା ପରେ ଏକ ସମୟ ଯେଉଁଥିରେ ଆପଣ ବାତିଲ କରି ନିଜର ଟଙ୍କା ଫେରସ୍ତ ପାଇପାରିବେ।", "A window after purchase in which you can cancel and get your money back.", "Kharidne ke baad ka waqt jab aap cancel karke paisa wapas le sakte hain."
-            ),
+                "A window after purchase in which you can cancel and get your money back.", "କିଣିବା ପରେ ଏକ ସମୟ ଯେଉଁଥିରେ ଆପଣ ବାତିଲ କରି ନିଜର ଟଙ୍କା ଫେରସ୍ତ ପାଇପାରିବେ।", "Kiniba pachhe ek samaya jeithi aapana baatila kari nijara tanka pherasta paai paribe.", "Kharidne ke baad ka waqt jab aap cancel karke paisa wapas le sakte hain."),
             "30 days for a policy bought online, 15 for one sold by an agent."
         ),
         Term(
             listOf("Grace period", "ଗ୍ରେସ୍ ଅବଧି", "Grace abadhi", "Grace avadhi"),
             listOf(
-                "Days after a missed premium during which cover still stands.", "ପ୍ରିମିୟମ୍ ଦେବାରେ ବିଫଳ ହେବାର କିଛି ଦିନ ପରେ ମଧ୍ୟ କଭର୍ ଜାରି ରହେ।", "Days after a missed premium during which cover still stands.", "Premium chhutne ke baad ke din jab tak cover chalta rehta hai."
-            ),
+                "Days after a missed premium during which cover still stands.", "ପ୍ରିମିୟମ୍ ଦେବାରେ ବିଫଳ ହେବାର କିଛି ଦିନ ପରେ ମଧ୍ୟ କଭର୍ ଜାରି ରହେ।", "Premium debare bifala hebaara kichhi dina pachhe madhya cover jaari rahe.", "Premium chhutne ke baad ke din jab tak cover chalta rehta hai."),
             "30 days for yearly mode, 15 for monthly."
         ),
         Term(
             listOf("Revival", "ପୁନରୁଦ୍ଧାର", "Punaruddhara", "Punarjeevan"),
             listOf(
-                "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "ଅଦାୟ ଥିବା ଟଙ୍କା ଦେଇ ଏକ ବନ୍ଦ ହୋଇଯାଇଥିବା ପଲିସିକୁ ପୁନର୍ବାର ଆରମ୍ଭ କରିବା, ସାଧାରଣତଃ ସୁଧ ଏବଂ ନୂଆ ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରଶ୍ନ ସହିତ।", "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "Band ho gayi policy ko baaki premium dekar phir chalu karna, thoda byaaj ke saath."
-            ),
+                "Restarting a lapsed policy by paying arrears, usually with interest and fresh health questions.", "ଅଦାୟ ଥିବା ଟଙ୍କା ଦେଇ ଏକ ବନ୍ଦ ହୋଇଯାଇଥିବା ପଲିସିକୁ ପୁନର୍ବାର ଆରମ୍ଭ କରିବା, ସାଧାରଣତଃ ସୁଧ ଏବଂ ନୂଆ ସ୍ୱାସ୍ଥ୍ୟ ପ୍ରଶ୍ନ ସହିତ।", "Bandha heigala policy ku baaki tanka dei punarara aarambha kariba, saadharanataha sudha saha.", "Band ho gayi policy ko baaki premium dekar phir chalu karna, thoda byaaj ke saath."),
             "Lapsed 8 months ago → pay 8 premiums plus interest to revive."
         ),
         Term(
             listOf("Surrender value", "ସମର୍ପଣ ମୂଲ୍ୟ", "Samarpana mulya", "Samarpan mulya"),
             listOf(
-                "The cash you get back if you close a policy early.", "ଯଦି ଆପଣ ଏକ ପଲିସିକୁ ଶୀଘ୍ର ବନ୍ଦ କରନ୍ତି ତେବେ ଆପଣଙ୍କୁ ଫେରସ୍ତ ମିଳୁଥିବା ଟଙ୍କା।", "The cash you get back if you close a policy early.", "Policy jaldi band karne par jo paisa wapas milta hai."
-            ),
+                "The cash you get back if you close a policy early.", "ଯଦି ଆପଣ ଏକ ପଲିସିକୁ ଶୀଘ୍ର ବନ୍ଦ କରନ୍ତି ତେବେ ଆପଣଙ୍କୁ ଫେରସ୍ତ ମିଳୁଥିବା ଟଙ୍କା।", "Jadi aapana ek policy ku seighra bandha karanti tabe aapananku pherasta miluthiba tanka.", "Policy jaldi band karne par jo paisa wapas milta hai."),
             "A ₹1 L yearly endowment surrendered in year 3 may return about ₹60,000."
         ),
         Term(
             listOf("Paid-up value", "ପେଡ୍-ଅପ୍ ମୂଲ୍ୟ", "Paid-up mulya", "Paid-up mulya"),
             listOf(
-                "A reduced cover you keep after stopping premiums on a traditional plan.", "ଏକ ପାରମ୍ପରିକ ଯୋଜନାରେ ପ୍ରିମିୟମ୍ ଦେବା ବନ୍ଦ କରିବା ପରେ ଆପଣ ରଖିଥିବା ଏକ ହ୍ରାସ ପାଇଥିବା କଭର୍।", "A reduced cover you keep after stopping premiums on a traditional plan.", "Premium band karne ke baad jo kam cover bacha rehta hai."
-            ),
+                "A reduced cover you keep after stopping premiums on a traditional plan.", "ଏକ ପାରମ୍ପରିକ ଯୋଜନାରେ ପ୍ରିମିୟମ୍ ଦେବା ବନ୍ଦ କରିବା ପରେ ଆପଣ ରଖିଥିବା ଏକ ହ୍ରାସ ପାଇଥିବା କଭର୍।", "Paramparika yojanaare premium bandha kariba pachhe aapana rakhithiba hrasa paai thiba cover.", "Premium band karne ke baad jo kam cover bacha rehta hai."),
             "2 of 10 years paid → roughly one-fifth of the original sum assured stays."
         ),
         Term(
@@ -273,78 +267,67 @@ object S {
         Term(
             listOf("Section 80C", "ଧାରା 80C", "Dhara 80C", "Dhara 80C"),
             listOf(
-                "The tax deduction for premiums paid, under the old regime.", "ପୁରୁଣା ବ୍ୟବସ୍ଥା ଅଧୀନରେ ଦିଆଯାଇଥିବା ପ୍ରିମିୟମ୍ ପାଇଁ ଟିକସ ରିହାତି।", "The tax deduction for premiums paid, under the old regime.", "Purane tax system mein premium par jo chhoot milti hai."
-            ),
+                "The tax deduction for premiums paid, under the old regime.", "ପୁରୁଣା ବ୍ୟବସ୍ଥା ଅଧୀନରେ ଦିଆଯାଇଥିବା ପ୍ରିମିୟମ୍ ପାଇଁ ଟିକସ ରିହାତି।", "Purana byabastha adhinare diaa jaithiba premium pain tikas rihaati.", "Purane tax system mein premium par jo chhoot milti hai."),
             "₹1.5 L of premiums → up to ₹46,800 saved at the 30% slab."
         ),
         Term(
             listOf("Section 10(10D)", "ଧାରା 10(10D)", "Section 10(10D)", "Section 10(10D)"),
             listOf(
-                "The rule that makes maturity and death payouts tax free, with conditions.", "ସର୍ତ୍ତ ସହିତ ମ୍ୟାଚୁରିଟି ଏବଂ ମୃତ୍ୟୁ ପେଆଉଟ୍‌କୁ ଟିକସ ମୁକ୍ତ କରୁଥିବା ନିୟମ।", "The rule that makes maturity and death payouts tax free, with conditions.", "Wo niyam jisse maturity aur death payout tax free hote hain, kuch shartein ke saath."
-            ),
+                "The rule that makes maturity and death payouts tax free, with conditions.", "ସର୍ତ୍ତ ସହିତ ମ୍ୟାଚୁରିଟି ଏବଂ ମୃତ୍ୟୁ ପେଆଉଟ୍‌କୁ ଟିକସ ମୁକ୍ତ କରୁଥିବା ନିୟମ।", "Sarta saha maturity ebam mrityu payout ku tikas mukta karuthiba niyama.", "Wo niyam jisse maturity aur death payout tax free hote hain, kuch shartein ke saath."),
             "₹1.5 L annual premium cap for policies issued after April 2023."
         ),
         Term(
             listOf("Claim settlement ratio", "ଦାବି ସମାଧାନ ଅନୁପାତ", "Dabi samadhana anupata", "Claim settlement anupat"),
             listOf(
-                "Claims paid out of claims received in a year.", "ଏକ ବର୍ଷରେ ମିଳିଥିବା ଦାବିରୁ ଦିଆଯାଇଥିବା ଦାବି।", "Claims paid out of claims received in a year.", "Saal bhar mein aaye claims mein se kitne chukaye gaye."
-            ),
+                "Claims paid out of claims received in a year.", "ଏକ ବର୍ଷରେ ମିଳିଥିବା ଦାବିରୁ ଦିଆଯାଇଥିବା ଦାବି।", "Eka barsare milithiba daabi ru diaa jaithiba daabi.", "Saal bhar mein aaye claims mein se kitne chukaye gaye."),
             "A 98.5% ratio means 98 or 99 of every 100 claims were settled."
         ),
         Term(
             listOf("Repudiation", "ପ୍ରତ୍ୟାଖ୍ୟାନ", "Pratyakhyana", "Pratyakhyan"),
             listOf(
-                "A claim refused outright, usually for non-disclosure or an exclusion.", "ଏକ ଦାବି ଯାହାକୁ ସମ୍ପୂର୍ଣ୍ଣ ରୂପେ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଇଛି, ସାଧାରଣତଃ ସୂଚନା ନଦେବା କିମ୍ବା ବାଦ୍ ଦେବା କାରଣରୁ।", "A claim refused outright, usually for non-disclosure or an exclusion.", "Claim seedha reject, aam taur par kuch chhupane ya exclusion ki wajah se."
-            ),
+                "A claim refused outright, usually for non-disclosure or an exclusion.", "ଏକ ଦାବି ଯାହାକୁ ସମ୍ପୂର୍ଣ୍ଣ ରୂପେ ପ୍ରତ୍ୟାଖ୍ୟାନ କରାଯାଇଛି, ସାଧାରଣତଃ ସୂଚନା ନଦେବା କିମ୍ବା ବାଦ୍ ଦେବା କାରଣରୁ।", "Eka daabi jahaaku sampurna rupare pratyakhyana karaa jaichhi, saadharanataha suchana na deba karana ru.", "Claim seedha reject, aam taur par kuch chhupane ya exclusion ki wajah se."),
             "Smoking suppressed at proposal → death claim repudiated."
         ),
         Term(
             listOf("Moral hazard", "ନୈତିକ ବିପଦ", "Naitika bipada", "Naitik jokhim"),
             listOf(
-                "The risk that the person insured behaves differently because cover exists.", "ବୀମା କରାଯାଇଥିବା ବ୍ୟକ୍ତି କଭର୍ ଥିବାରୁ ଭିନ୍ନ ଭାବରେ ଆଚରଣ କରିବାର ଆଶଙ୍କା।", "The risk that the person insured behaves differently because cover exists.", "Jokhim ki bima wala insaan cover hone ki wajah se badal jaye."
-            ),
+                "The risk that the person insured behaves differently because cover exists.", "ବୀମା କରାଯାଇଥିବା ବ୍ୟକ୍ତି କଭର୍ ଥିବାରୁ ଭିନ୍ନ ଭାବରେ ଆଚରଣ କରିବାର ଆଶଙ୍କା।", "Bima karaa jaithiba byakti cover thiba karana ru bhinn bhaabare acharana karibara aasanka.", "Jokhim ki bima wala insaan cover hone ki wajah se badal jaye."),
             "A heavily insured property left unguarded."
         ),
         Term(
             listOf("Adverse selection", "ପ୍ରତିକୂଳ ଚୟନ", "Pratikula chayana", "Pratikul chayan"),
             listOf(
-                "Sicker people buying more cover than healthy ones, which insurers price for.", "ସୁସ୍ଥ ଲୋକଙ୍କ ତୁଳନାରେ ଅଧିକ ଅସୁସ୍ଥ ଲୋକ ଅଧିକ କଭର୍ କିଣିବା, ଯାହା ପାଇଁ ବୀମାକାରୀମାନେ ମୂଲ୍ୟ ନିର୍ଧାରଣ କରନ୍ତି।", "Sicker people buying more cover than healthy ones, which insurers price for.", "Bimar log zyada cover kharidte hain, isliye premium badh jata hai."
-            ),
+                "Sicker people buying more cover than healthy ones, which insurers price for.", "ସୁସ୍ଥ ଲୋକଙ୍କ ତୁଳନାରେ ଅଧିକ ଅସୁସ୍ଥ ଲୋକ ଅଧିକ କଭର୍ କିଣିବା, ଯାହା ପାଇଁ ବୀମାକାରୀମାନେ ମୂଲ୍ୟ ନିର୍ଧାରଣ କରନ୍ତି।", "Sustha lokanka tulanaare adhika asustha loka adhika cover kiniba, jaha pain bimakarimane mulya nirdharana karanti.", "Bimar log zyada cover kharidte hain, isliye premium badh jata hai."),
             "Only those with a family history of illness apply → higher premiums."
         ),
         Term(
             listOf("Non-medical limit", "ଅଣ-ଚିକିତ୍ସା ସୀମା", "Ana-chikitsa sima", "Bina medical limit"),
             listOf(
-                "The cover an insurer will issue without a medical test.", "ଏକ ମେଡିକାଲ୍ ଟେଷ୍ଟ ବିନା ବୀମାକାରୀ ଦେଉଥିବା କଭର୍।", "The cover an insurer will issue without a medical test.", "Bina medical test ke jo cover mil jata hai."
-            ),
+                "The cover an insurer will issue without a medical test.", "ଏକ ମେଡିକାଲ୍ ଟେଷ୍ଟ ବିନା ବୀମାକାରୀ ଦେଉଥିବା କଭର୍।", "Eka medical test bina bimakari dauthiba cover.", "Bina medical test ke jo cover mil jata hai."),
             "₹50 L non-medical limit → ₹1 Cr needs medicals."
         ),
         Term(
             listOf("Waiver of premium", "ପ୍ରିମିୟମର ଛାଡ଼", "Premiumara chhada", "Premium ki chhoot"),
             listOf(
-                "A rider that pays your future premiums if you are disabled or critically ill.", "ଏକ ରାଇଡର୍ ଯାହା ଆପଣ ଅକ୍ଷମ କିମ୍ବା ଗୁରୁତର ଅସୁସ୍ଥ ହେଲେ ଆପଣଙ୍କର ଭବିଷ୍ୟତ ପ୍ରିମିୟମ୍ ପ୍ରଦାନ କରେ।", "A rider that pays your future premiums if you are disabled or critically ill.", "Rider jo disability ya gambhir bimari par aage ke premium chuka deta hai."
-            ),
+                "A rider that pays your future premiums if you are disabled or critically ill.", "ଏକ ରାଇଡର୍ ଯାହା ଆପଣ ଅକ୍ଷମ କିମ୍ବା ଗୁରୁତର ଅସୁସ୍ଥ ହେଲେ ଆପଣଙ୍କର ଭବିଷ୍ୟତ ପ୍ରିମିୟମ୍ ପ୍ରଦାନ କରେ।", "Eka rider jaha aapana akshama ba gurutara asustha hele aapanara bhabishyata premium pradana kare.", "Rider jo disability ya gambhir bimari par aage ke premium chuka deta hai."),
             "₹4,000 a year keeps a ₹1 Cr policy alive after a disability."
         ),
         Term(
             listOf("Critical illness rider", "ଗୁରୁତର ରୋଗ ରାଇଡର୍", "Gurutara roga rider", "Gambhir bimari rider"),
             listOf(
-                "A lump sum on diagnosis of a listed illness, paid while you are alive.", "ଏକ ତାଲିକାଭୁକ୍ତ ରୋଗ ଚିହ୍ନଟ ହେଲେ ମିଳୁଥିବା ଏକକାଳୀନ ରାଶି, ଯାହା ଆପଣ ଜୀବିତ ଥିବା ସମୟରେ ଦିଆଯାଏ।", "A lump sum on diagnosis of a listed illness, paid while you are alive.", "Bimari pakadne par ek moti rakam, aapke zinda rehte milti hai."
-            ),
+                "A lump sum on diagnosis of a listed illness, paid while you are alive.", "ଏକ ତାଲିକାଭୁକ୍ତ ରୋଗ ଚିହ୍ନଟ ହେଲେ ମିଳୁଥିବା ଏକକାଳୀନ ରାଶି, ଯାହା ଆପଣ ଜୀବିତ ଥିବା ସମୟରେ ଦିଆଯାଏ।", "Eka talikabhukta roga chihnata hele miluthiba ekakalina raashi, jaha aapana jibita thiba samayare diaa jaae.", "Bimari pakadne par ek moti rakam, aapke zinda rehte milti hai."),
             "₹10 L on cancer diagnosis, independent of hospital bills."
         ),
         Term(
             listOf("Annuitant", "ଆନ୍ୟୁଇଟାଣ୍ଟ", "Annuitant", "Annuitant"),
             listOf(
-                "The person whose life the pension is based on; the annuity stops when they die.", "ଯେଉଁ ବ୍ୟକ୍ତିଙ୍କ ଜୀବନ ଉପରେ ପେନସନ୍ ଆଧାରିତ; ସେମାନଙ୍କ ମୃତ୍ୟୁ ପରେ ଆନ୍ୟୁଇଟି ବନ୍ଦ ହୋଇଯାଏ।", "The person whose life the pension is based on; the annuity stops when they die.", "Jiski zindagi par pension tika hai; unke jaane par annuity band."
-            ),
+                "The person whose life the pension is based on; the annuity stops when they die.", "ଯେଉଁ ବ୍ୟକ୍ତିଙ୍କ ଜୀବନ ଉପରେ ପେନସନ୍ ଆଧାରିତ; ସେମାନଙ୍କ ମୃତ୍ୟୁ ପରେ ଆନ୍ୟୁଇଟି ବନ୍ଦ ହୋଇଯାଏ।", "Je byaktinka jibana upare pension aadharita; semananka mrityu pachhe annuity bandha heijae.", "Jiski zindagi par pension tika hai; unke jaane par annuity band."),
             "₹20 L corpus → about ₹13,000 a month for life at current rates."
         ),
         Term(
             listOf("Deferred annuity", "ସ୍ଥଗିତ ଆନ୍ୟୁଇଟି", "Sthagita annuity", "Sthagit annuity"),
             listOf(
-                "You pay now and the pension starts later, letting the corpus grow.", "ଆପଣ ବର୍ତ୍ତମାନ ଦିଅନ୍ତି ଏବଂ ପେନସନ୍ ପରେ ଆରମ୍ଭ ହୁଏ, ଯାହାଦ୍ୱାରା କର୍ପସ୍ ବଢ଼ିବାକୁ ସୁଯୋଗ ପାଏ।", "You pay now and the pension starts later, letting the corpus grow.", "Ab paisa do, pension baad mein shuru - tab tak corpus badhta hai."
-            ),
+                "You pay now and the pension starts later, letting the corpus grow.", "ଆପଣ ବର୍ତ୍ତମାନ ଦିଅନ୍ତି ଏବଂ ପେନସନ୍ ପରେ ଆରମ୍ଭ ହୁଏ, ଯାହାଦ୍ୱାରା କର୍ପସ୍ ବଢ଼ିବାକୁ ସୁଯୋଗ ପାଏ।", "Aapana bartamana diaanti ebam pension pare aarambha hue, jahaduara corpus badhibaku sujoga paae.", "Ab paisa do, pension baad mein shuru - tab tak corpus badhta hai."),
             "Pay ₹10 L at 45, start drawing at 60."
         ),
         Term(
@@ -357,8 +340,7 @@ object S {
         Term(
             listOf("Lapse", "ଲାପ୍ସ", "Lapse", "Lapse"),
             listOf(
-                "Cover ends because premiums stopped and the policy was not revived.", "ପ୍ରିମିୟମ୍ ବନ୍ଦ ହୋଇଯିବା ଏବଂ ପଲିସିକୁ ପୁନର୍ଜୀବିତ କରାଯାଇନଥିବାରୁ କଭର୍ ଶେଷ ହୋଇଯାଏ।", "Cover ends because premiums stopped and the policy was not revived.", "Premium band aur policy revive na hone se cover khatam."
-            ),
+                "Cover ends because premiums stopped and the policy was not revived.", "ପ୍ରିମିୟମ୍ ବନ୍ଦ ହୋଇଯିବା ଏବଂ ପଲିସିକୁ ପୁନର୍ଜୀବିତ କରାଯାଇନଥିବାରୁ କଭର୍ ଶେଷ ହୋଇଯାଏ।", "Premium bandha heiba ebam policy ku punarjibita karaa jainathibaru cover sesha heijae.", "Premium band aur policy revive na hone se cover khatam."),
             "Stop paying a term plan → cover stops, nothing returned."
         ),
         Term(
@@ -371,15 +353,13 @@ object S {
         Term(
             listOf("Underwriting", "ଅଣ୍ଡରରାଇଟିଂ", "Underwriting", "Underwriting"),
             listOf(
-                "How the insurer decides whether to accept you and on what terms.", "ବୀମାକାରୀ କିପରି ସ୍ଥିର କରନ୍ତି ଯେ ଆପଣଙ୍କୁ ଗ୍ରହଣ କରିବେ କି ନାହିଁ ଏବଂ କେଉଁ ସର୍ତ୍ତରେ।", "How the insurer decides whether to accept you and on what terms.", "Bima company kaise tay karti hai ki aapko lena hai ya nahi."
-            ),
+                "How the insurer decides whether to accept you and on what terms.", "ବୀମାକାରୀ କିପରି ସ୍ଥିର କରନ୍ତି ଯେ ଆପଣଙ୍କୁ ଗ୍ରହଣ କରିବେ କି ନାହିଁ ଏବଂ କେଉଁ ସର୍ତ୍ତରେ।", "Bimakari kipari sthirikaranti je aapananku grahana karibe ki nahin ebam keu sartare.", "Bima company kaise tay karti hai ki aapko lena hai ya nahi."),
             "Diabetes controlled → accepted with a 25% extra premium."
         ),
         Term(
             listOf("Assignment", "ଆସାଇନମେଣ୍ଟ", "Assignment", "Assignment"),
             listOf(
-                "Legally transferring a policy's rights, often to a lender for a home loan.", "ଆଇନଗତ ଭାବରେ ଏକ ପଲିସିର ଅଧିକାର ହସ୍ତାନ୍ତର କରିବା, ପ୍ରାୟତଃ ଗୃହ ଋଣ ପାଇଁ ଋଣଦାତାଙ୍କୁ।", "Legally transferring a policy's rights, often to a lender for a home loan.", "Policy ke haq kanoonan kisi aur ko dena, jaise ghar ke loan ke liye bank ko."
-            ),
+                "Legally transferring a policy's rights, often to a lender for a home loan.", "ଆଇନଗତ ଭାବରେ ଏକ ପଲିସିର ଅଧିକାର ହସ୍ତାନ୍ତର କରିବା, ପ୍ରାୟତଃ ଗୃହ ଋଣ ପାଇଁ ଋଣଦାତାଙ୍କୁ।", "Aainagata bhabare eka policyra adhikara hastantara kariba, praayataha gruha rina pain rinadaata ku.", "Policy ke haq kanoonan kisi aur ko dena, jaise ghar ke loan ke liye bank ko."),
             "Bank takes assignment of the policy as security."
         ),
         Term(
@@ -392,36 +372,31 @@ object S {
         Term(
             listOf("Money-back policy", "ମନି-ବ୍ୟାକ୍ ପଲିସି", "Money-back policy", "Money-back policy"),
             listOf(
-                "Pays part of the sum assured at intervals and the rest at maturity.", "ମଚୁରିଟି ସମୟରେ ବାକି ଅଂଶ ସହିତ ବ୍ୟବଧାନରେ ସୁନିଶ୍ଚିତ ରାଶିର କିଛି ଅଂଶ ପ୍ରଦାନ କରେ।", "Pays part of the sum assured at intervals and the rest at maturity.", "Thodi rakam beech beech mein, baaki maturity par."
-            ),
+                "Pays part of the sum assured at intervals and the rest at maturity.", "ମଚୁରିଟି ସମୟରେ ବାକି ଅଂଶ ସହିତ ବ୍ୟବଧାନରେ ସୁନିଶ୍ଚିତ ରାଶିର କିଛି ଅଂଶ ପ୍ରଦାନ କରେ।", "Sunischita raashira kichhi ansha byabadhaanare ebam baaki ansha maturity samayare pradana kare.", "Thodi rakam beech beech mein, baaki maturity par."),
             "₹10 L over 20 years → ₹2 L at years 5, 10, 15, rest at 20."
         ),
         Term(
             listOf("ULIP", "ULIP", "ULIP", "ULIP"),
             listOf(
-                "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose.", "ୟୁନିଟ୍-ଲିଙ୍କଡ୍ ପ୍ଲାନ୍: ଅଂଶ ପ୍ରିମିୟମ୍ ଜୀବନ କଭର୍ କିଣେ, ବାକି ଅଂଶ ଆପଣ ବାଛିଥିବା ଫଣ୍ଡରେ ବିନିଯୋଗ କରାଯାଏ।", "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose.", "ULIP: thoda premium cover ke liye, baaki aapki chuni hui fund mein."
-            ),
+                "Unit-linked plan: part premium buys life cover, the rest is invested in funds you choose.", "ୟୁନିଟ୍-ଲିଙ୍କଡ୍ ପ୍ଲାନ୍: ଅଂଶ ପ୍ରିମିୟମ୍ ଜୀବନ କଭର୍ କିଣେ, ବାକି ଅଂଶ ଆପଣ ବାଛିଥିବା ଫଣ୍ଡରେ ବିନିଯୋଗ କରାଯାଏ।", "Unit-linked plan: ansha premium jibana cover kine, baaki ansha aapana baachithiba fund re binijoga hue.", "ULIP: thoda premium cover ke liye, baaki aapki chuni hui fund mein."),
             "₹1 L premium → ₹85,000 invested after charges."
         ),
         Term(
             listOf("Whole life policy", "ସମ୍ପୂର୍ଣ୍ଣ ଜୀବନ ପଲିସି", "Sampurna jibana policy", "Poori zindagi policy"),
             listOf(
-                "Covers you for your entire life, paying on death whenever it occurs.", "ଆପଣଙ୍କ ସମଗ୍ର ଜୀବନ ପାଇଁ କଭର୍ କରେ, ମୃତ୍ୟୁ କେବେ ହେଲେ ମଧ୍ୟ ପେମେଣ୍ଟ କରେ।", "Covers you for your entire life, paying on death whenever it occurs.", "Poori zindagi ka cover, jis din bhi ho payout."
-            ),
+                "Covers you for your entire life, paying on death whenever it occurs.", "ଆପଣଙ୍କ ସମଗ୍ର ଜୀବନ ପାଇଁ କଭର୍ କରେ, ମୃତ୍ୟୁ କେବେ ହେଲେ ମଧ୍ୟ ପେମେଣ୍ଟ କରେ।", "Aapanara samagra jibana pain cover kare, mrityu kebe hele madhya payment kare.", "Poori zindagi ka cover, jis din bhi ho payout."),
             "₹1 Cr cover with premiums for 20 years, payout whenever death happens."
         ),
         Term(
             listOf("Group term insurance", "ଗ୍ରୁପ୍ ଟର୍ମ ବୀମା", "Group term bima", "Group term bima"),
             listOf(
-                "Cheap cover bought through an employer or association.", "ଏକ ନିଯୁକ୍ତିଦାତା କିମ୍ବା ସଙ୍ଗଠନ ମାଧ୍ୟମରେ କିଣାଯାଇଥିବା ଶସ୍ତା କଭର୍।", "Cheap cover bought through an employer or association.", "Company ya group ke through sasta cover."
-            ),
+                "Cheap cover bought through an employer or association.", "ଏକ ନିଯୁକ୍ତିଦାତା କିମ୍ବା ସଙ୍ଗଠନ ମାଧ୍ୟମରେ କିଣାଯାଇଥିବା ଶସ୍ତା କଭର୍।", "Eka niyuktidata ba sangathana madhyamare kinaa jaithiba sasta cover.", "Company ya group ke through sasta cover."),
             "₹2 L group cover for a fraction of an individual premium."
         ),
         Term(
             listOf("Need analysis", "ଆବଶ୍ୟକତା ବିଶ୍ଳେଷଣ", "Abashyakata bishleshana", "Zaroorat ka hisaab"),
             listOf(
-                "Working out how much cover a family actually needs before selling anything.", "କିଛି ବିକ୍ରି କରିବା ପୂର୍ବରୁ ଏକ ପରିବାରକୁ ପ୍ରକୃତରେ କେତେ କଭର୍ ଆବଶ୍ୟକ ତାହା ହିସାବ କରିବା।", "Working out how much cover a family actually needs before selling anything.", "Kuch bechne se pehle ye samajhna ki parivar ko kitna cover chahiye."
-            ),
+                "Working out how much cover a family actually needs before selling anything.", "କିଛି ବିକ୍ରି କରିବା ପୂର୍ବରୁ ଏକ ପରିବାରକୁ ପ୍ରକୃତରେ କେତେ କଭର୍ ଆବଶ୍ୟକ ତାହା ହିସାବ କରିବା।", "Kichhi bikri karibara purbaru eka pariwaraku prakritare kete cover aabashyaka taha hisaba kariba.", "Kuch bechne se pehle ye samajhna ki parivar ko kitna cover chahiye."),
             "₹30 L gap → recommend ₹30 L term before any savings product."
         ),
         Term(
