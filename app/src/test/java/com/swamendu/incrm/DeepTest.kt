@@ -101,9 +101,9 @@ class DeepTest {
 
     @Test
     fun blankOrJunkRenewalIsNeverDue() {
-        assertTrue(!Dates.isRenewalDue("", 30))
-        assertTrue(!Dates.isRenewalDue("not a date", 30))
-        assertTrue(!Dates.isRenewalOverdue(""))
+        assertTrue("blank is not due", !Dates.isRenewalDue("", 30))
+        assertTrue("junk is not due", !Dates.isRenewalDue("not a date", 30))
+        assertTrue("blank is not overdue", !Dates.isRenewalOverdue(""))
     }
 
     @Test
@@ -139,7 +139,7 @@ class DeepTest {
 
     @Test
     fun addressCleanerBlanksPunctuationOnly() {
-        assertEquals("", Addresses.clean(",,,, ,, .. ,"))
+        assertEquals("punctuation only must blank", "", Addresses.clean(",,,, ,, .. ,"))
     }
 
     /* ---------- the check-up score ---------- */
