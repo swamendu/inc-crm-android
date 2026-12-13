@@ -80,9 +80,22 @@ object Wa {
                     "Reply YES and I will walk you through it on a call." + sign
             ),
             Template(
-                "Policy renewal",
-                "Namaskar {name} ji,\n\nA reminder that your policy renewal is due on {renewal}. " +
-                    "Shall I share the premium details?\n\nIgnoring a renewal can lapse the cover." + sign
+                "Renewal - 30 days ahead",
+                "Namaskar {name} ji,\n\nYour policy renews on {renewal}, about a month from now. " +
+                    "The premium is {premium} on {mode} mode.\n\nI can collect it or you can pay " +
+                    "directly to the insurer. Shall I send the details?" + sign
+            ),
+            Template(
+                "Renewal - 7 days ahead",
+                "Namaskar {name} ji,\n\nA short reminder: your policy renews on {renewal}. " +
+                    "Premium {premium}, {mode} mode.\n\nIf it is not paid by then the cover stops. " +
+                    "Reply here and I will help you pay." + sign
+            ),
+            Template(
+                "Renewal - in grace",
+                "Namaskar {name} ji,\n\nYour policy renewal date has passed. It can still be " +
+                    "revived within the grace period ending {grace}.\n\nPremium {premium}, {mode} " +
+                    "mode. After that the policy lapses and the cover is lost. Shall I help today?" + sign
             ),
             Template(
                 "Thank you",
@@ -93,12 +106,18 @@ object Wa {
         )
     }
 
-    fun fill(body: String, name: String, advisor: String, spend: String, renewal: String): String =
+    fun fill(
+        body: String, name: String, advisor: String, spend: String, renewal: String,
+        premium: String = "", mode: String = "", grace: String = ""
+    ): String =
         body
             .replace("{name}", name.ifBlank { "ji" })
             .replace("{advisor}", advisor.ifBlank { "your advisor" })
             .replace("{spend}", spend.ifBlank { "your recent" })
             .replace("{renewal}", renewal.ifBlank { "the due date" })
+            .replace("{premium}", premium.ifBlank { "as per your policy" })
+            .replace("{mode}", mode.ifBlank { "your" })
+            .replace("{grace}", grace.ifBlank { "the grace period" })
 
     fun sendUrl(phone: String, text: String): String =
         "https://wa.me/" + Phone.withCountryCode(phone) + "?text=" + android.net.Uri.encode(text)

@@ -399,10 +399,21 @@ fun WaTemplateDialog(customer: com.swamendu.incrm.Customer, onDismiss: () -> Uni
                     Column(
                         Modifier.fillMaxWidth()
                             .clickable {
+                                val modeLabel = when (customer.paymentMode) {
+                                    "Y" -> "yearly"; "H" -> "half-yearly"
+                                    "Q" -> "quarterly"; "M" -> "monthly"
+                                    else -> ""
+                                }
+                                val graceEnd = com.swamendu.incrm.Dates.parseDay(customer.renewalDate)
+                                    ?.let { it + com.swamendu.incrm.Dates.graceDays(customer.paymentMode) * 24L * 60 * 60 * 1000 }
+                                    ?.let { com.swamendu.incrm.Dates.formatDay(it) } ?: ""
                                 val body = com.swamendu.incrm.Wa.fill(
                                     t.body, customer.name, advisor,
                                     "₹" + com.swamendu.incrm.ValueParser.compact(customer.totalSpend),
-                                    customer.renewalDate
+                                    customer.renewalDate,
+                                    if (customer.premium.isBlank()) "" else "₹" + customer.premium,
+                                    modeLabel,
+                                    graceEnd
                                 )
                                 openUrl(context, com.swamendu.incrm.Wa.sendUrl(customer.phone, body))
                                 onDismiss()
