@@ -100,6 +100,7 @@ data class Customer(
     var manualValue: String = "",
     var age: Int = 0,
     var dob: String = "",           // dd/mm/yyyy; when set, the age is derived from it
+    var maturityDate: String = "",  // dd/mm/yyyy, when the policy pays out
     var annualIncome: Double = 0.0,
     var monthlyIncome: Double = 0.0,
     var monthlyExpense: Double = 0.0,

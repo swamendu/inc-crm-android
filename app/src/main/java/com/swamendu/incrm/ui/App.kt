@@ -1010,6 +1010,34 @@ fun CrmApp(
                             HorizontalDivider()
                         }
                     }
+                    val maturing = state.customers
+                        .filter {
+                            Dates.parseDay(it.maturityDate)?.let { d -> Dates.daysUntil(d) in 0..365 } == true
+                        }
+                        .sortedBy { Dates.parseDay(it.maturityDate) ?: Long.MAX_VALUE }
+                    if (maturing.isNotEmpty()) {
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "MATURITIES, NEXT 12 MONTHS",
+                            fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        for (c in maturing) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                                Text(
+                                    c.name.ifBlank { c.phone },
+                                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+                                )
+                                Text(
+                                    c.maturityDate + if (c.sumAssured.isNotBlank()) "  ·  ₹" + c.sumAssured else "",
+                                    fontSize = 10.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            HorizontalDivider()
+                        }
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { showRenewals = false }) { Text("Close") } }
