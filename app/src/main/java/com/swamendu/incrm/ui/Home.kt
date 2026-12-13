@@ -45,6 +45,8 @@ import com.swamendu.incrm.Dates
 import com.swamendu.incrm.FollowUp
 import com.swamendu.incrm.Phone
 import com.swamendu.incrm.Prefs
+import com.swamendu.incrm.RenewalPhase
+import com.swamendu.incrm.renewalPhase
 import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
