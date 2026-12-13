@@ -67,6 +67,8 @@ fun EditorPane(
     var premium by remember { mutableStateOf(existing?.premium ?: "") }
     var paymentMode by remember { mutableStateOf(existing?.paymentMode ?: "") }
     var consentAt by remember { mutableStateOf(existing?.consentAt ?: 0L) }
+    var optedOut by remember { mutableStateOf(existing?.optedOut ?: false) }
+    var optedOutAt by remember { mutableStateOf(existing?.optedOutAt ?: 0L) }
     var sumAssured by remember { mutableStateOf(existing?.sumAssured ?: "") }
     var renewal by remember { mutableStateOf(existing?.renewalDate ?: "") }
     var duplicateOf by remember { mutableStateOf<Customer?>(null) }
@@ -88,6 +90,8 @@ fun EditorPane(
         c.premium = premium.trim()
         c.paymentMode = paymentMode
         c.consentAt = consentAt
+        c.optedOut = optedOut
+        c.optedOutAt = optedOutAt
         c.sumAssured = sumAssured.trim()
         c.renewalDate = renewal.trim()
         // the policy's sum assured IS the cover the customer already holds, so the
@@ -207,6 +211,10 @@ fun EditorPane(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Chip("Given", consentAt > 0L) {
                         consentAt = if (consentAt > 0L) 0L else System.currentTimeMillis()
+                    }
+                    Chip("Opted out", optedOut) {
+                        optedOut = !optedOut
+                        optedOutAt = if (optedOut) System.currentTimeMillis() else 0L
                     }
                     if (consentAt > 0L) {
                         Text(

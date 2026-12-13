@@ -13,8 +13,8 @@ android {
         applicationId = "com.swamendu.incrm"
         minSdk = 24
         targetSdk = 36
-        versionCode = 211
-        versionName = "22.9"
+        versionCode = 212
+        versionName = "23.0"
         vectorDrawables.useSupportLibrary = true
     }
 

@@ -412,6 +412,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
     }
 
     fun delete(id: String) {
+        byId(id)?.let { Audit.log(ctx, "Customer erased: " + it.name.ifBlank { it.phone }) }
         customers.removeAll { it.id == id }
         rebuildIndex()
         persist()

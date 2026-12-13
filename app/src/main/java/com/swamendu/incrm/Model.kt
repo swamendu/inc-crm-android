@@ -93,6 +93,8 @@ data class Customer(
     var paymentMode: String = "",   // Y yearly, H half, Q quarter, M monthly
     var attempts: Int = 0,          // calls made since the last real conversation
     var consentAt: Long = 0L,       // when he agreed to be contacted; 0 means not recorded
+    var optedOut: Boolean = false,  // he asked not to be called or messaged
+    var optedOutAt: Long = 0L,
     var sumAssured: String = "",
     var renewalDate: String = "",
     var manualValue: String = "",

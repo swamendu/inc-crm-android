@@ -215,7 +215,8 @@ private fun TodaySection(
         // years ago cannot. Six unanswered calls earns a 90-day rest.
         val coolOff = 90L * 24 * 60 * 60 * 1000
         val reachable = state.customers.filter { c ->
-            c.attempts < 6 || System.currentTimeMillis() - c.lastContactedAt > coolOff
+            // someone who asked not to be contacted is never suggested
+            !c.optedOut && (c.attempts < 6 || System.currentTimeMillis() - c.lastContactedAt > coolOff)
         }
         val nextUp =
             reachable.firstOrNull { it.renewalPhase() == RenewalPhase.IN_GRACE }

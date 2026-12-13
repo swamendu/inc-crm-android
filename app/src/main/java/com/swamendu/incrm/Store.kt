@@ -109,6 +109,8 @@ object Store {
         o.put("paymentMode", c.paymentMode)
         o.put("attempts", c.attempts)
         o.put("consentAt", c.consentAt)
+        o.put("optedOut", c.optedOut)
+        o.put("optedOutAt", c.optedOutAt)
         o.put("sumAssured", c.sumAssured)
         o.put("renewalDate", c.renewalDate)
         o.put("manualValue", c.manualValue)
@@ -209,6 +211,8 @@ object Store {
             paymentMode = o.optString("paymentMode"),
             attempts = o.optInt("attempts", 0),
             consentAt = o.optLong("consentAt", 0L),
+            optedOut = o.optBoolean("optedOut", false),
+            optedOutAt = o.optLong("optedOutAt", 0L),
             sumAssured = o.optString("sumAssured"),
             renewalDate = o.optString("renewalDate"),
             // older files stored the whole purchase figure here
