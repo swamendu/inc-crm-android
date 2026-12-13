@@ -90,6 +90,7 @@ data class Customer(
     var insurer: String = "",
     var policyProduct: String = "",
     var premium: String = "",
+    var paymentMode: String = "",   // Y yearly, H half, Q quarter, M monthly
     var sumAssured: String = "",
     var renewalDate: String = "",
     var manualValue: String = "",

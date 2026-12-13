@@ -65,6 +65,7 @@ fun EditorPane(
     var insurer by remember { mutableStateOf(existing?.insurer ?: "") }
     var policyProduct by remember { mutableStateOf(existing?.policyProduct ?: "") }
     var premium by remember { mutableStateOf(existing?.premium ?: "") }
+    var paymentMode by remember { mutableStateOf(existing?.paymentMode ?: "") }
     var sumAssured by remember { mutableStateOf(existing?.sumAssured ?: "") }
     var renewal by remember { mutableStateOf(existing?.renewalDate ?: "") }
     var duplicateOf by remember { mutableStateOf<Customer?>(null) }
@@ -84,6 +85,7 @@ fun EditorPane(
         c.insurer = insurer.trim()
         c.policyProduct = policyProduct.trim()
         c.premium = premium.trim()
+        c.paymentMode = paymentMode
         c.sumAssured = sumAssured.trim()
         c.renewalDate = renewal.trim()
         // the policy's sum assured IS the cover the customer already holds, so the
@@ -194,6 +196,21 @@ fun EditorPane(
 
             SectionCard("Insurance policy (optional)") {
                 Field("Policy number", policyNo) { policyNo = it }
+                Field("Modal premium (₹)", premium, KeyboardType.Decimal) { premium = it }
+                Text(
+                    "Payment mode - sets the grace period",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for ((code, label) in listOf(
+                        "Y" to "Yearly", "H" to "Half", "Q" to "Quarter", "M" to "Monthly"
+                    )) {
+                        Chip(label, paymentMode == code) { paymentMode = code }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 Field("Sum assured (₹)", sumAssured, KeyboardType.Decimal) { sumAssured = it }
                 Field("Renewal date (dd/mm/yyyy)", renewal, KeyboardType.Number) { renewal = it }
                 if (renewal.isNotBlank() && Dates.parseDay(renewal) == null) {
