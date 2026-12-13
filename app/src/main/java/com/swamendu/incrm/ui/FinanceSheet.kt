@@ -115,14 +115,14 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
                 if (ready) {
                     Result("Monthly saving", "₹" + ValueParser.format(saving), false)
-                    Result("Cover needed", "₹" + ValueParser.format(required), true)
+                    Result("Max cover the insurer allows", "₹" + ValueParser.format(required), true)
                     Text(
                         Hlv.working(ageN, annual, method),
                         fontSize = 10.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 4.dp)
                     )
-                    Result("Gap after existing cover", "₹" + ValueParser.format(gap), true)
+                    Result("Gap to that ceiling", "₹" + ValueParser.format(gap), true)
 
                     Spacer(Modifier.height(10.dp))
                     Text(
@@ -137,7 +137,8 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
                         Result("Freedom corpus", "₹" + ValueParser.format(freedom), true)
                         Text(
                             "300 months of household expense. At 4% a year that pays " +
-                                "₹" + ValueParser.format(expenseN) + " a month without touching the capital.",
+                                "₹" + ValueParser.format(expenseN) + " a month, drawing 4% a year. " +
+                                "The capital is spent down over time; it is not preserved.",
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 4.dp)

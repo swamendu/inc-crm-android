@@ -1032,7 +1032,7 @@ fun CrmApp(
                     Faq("How do I import my billing sheet?",
                         "Settings -> Import customers -> Choose Excel file. Only name, phone, address, district and pincode are kept; bills and product rows are ignored.")
                     Faq("What is the gap?",
-                        "Cover needed minus the cover he already has. Cover needed follows the age multiple: 25x income up to 35, 20x to 45, 15x to 50, 10x to 60.")
+                        "The gap is the ceiling minus the cover he already holds. The ceiling follows the 2026 age multiple: 35x income to age 30, 30x to 35, 25x to 40, 20x to 45, 15x to 50, 10x to 55, 5x above. It is the most an insurer will issue, not what a family needs.")
                     Faq("Why does a customer show a plus sign?",
                         "No age or income entered yet. Tap the plus, fill both, save.")
                     Faq("How do I fit my photo on the card?",

@@ -612,7 +612,7 @@ fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                 KpiCard("Customers", ValueParser.format(t.customers.toDouble()), "${t.withIncome} with income", Indigo, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(56.dp).background(MaterialTheme.colorScheme.outline))
-                KpiCard("Cover needed", "₹" + ValueParser.compact(t.totalCover), "across customers", Green, Modifier.weight(1f))
+                KpiCard("Max cover", "₹" + ValueParser.compact(t.totalCover), "underwriting ceiling", Green, Modifier.weight(1f))
             }
             Hairline()
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(14.dp)) {

@@ -232,7 +232,7 @@ fun CustomersPane(
                 Text("NAME", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Text(
-                    text = when (finMetric) { 0 -> "INCOME"; 1 -> "COVER"; 2 -> "GAP"; else -> "FREEDOM" } + " \u21C5",
+                    text = when (finMetric) { 0 -> "INCOME"; 1 -> "MAX"; 2 -> "GAP"; else -> "FREEDOM" } + " \u21C5",
                     fontSize = 8.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.width(66.dp).clickable { finMetric = (finMetric + 1) % 4 })
