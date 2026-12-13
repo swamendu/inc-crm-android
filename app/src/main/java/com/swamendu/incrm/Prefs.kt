@@ -202,6 +202,19 @@ object Prefs {
         e.apply()
     }
 
+    fun lastActive(ctx: Context): Long = sp(ctx).getLong("last_active", 0L)
+
+    fun setLastActive(ctx: Context, at: Long) {
+        sp(ctx).edit().putLong("last_active", at).apply()
+    }
+
+    /** Minutes of absence before the app asks for the PIN again. */
+    fun lockAfterMinutes(ctx: Context): Int = sp(ctx).getInt("lock_after", 2)
+
+    fun setLockAfterMinutes(ctx: Context, m: Int) {
+        sp(ctx).edit().putInt("lock_after", m).apply()
+    }
+
     private const val KEY_TEXT_SCALE = "text_scale"
 
     fun textScale(ctx: Context): Float = sp(ctx).getFloat(KEY_TEXT_SCALE, 1f)

@@ -329,6 +329,25 @@ fun SettingsPane(
                     AppIcons.Shield, "Change PIN", "4 digits, used when fingerprint is unavailable",
                     { pinValue = ""; showPin = true }
                 )
+                Hairline(Modifier.padding(start = 16.dp))
+                var lockAfter by remember { mutableStateOf(Prefs.lockAfterMinutes(ctx)) }
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Text("Lock again after", fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                    Text(
+                        "Minutes away before the PIN is asked again",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        for (m in listOf(0, 1, 2, 5, 15)) {
+                            Chip(if (m == 0) "Instantly" else "$m min", lockAfter == m) {
+                                lockAfter = m
+                                Prefs.setLockAfterMinutes(ctx, m)
+                            }
+                        }
+                    }
+                }
             }
 
             if (showPin) {

@@ -21,6 +21,12 @@ import com.swamendu.incrm.ui.IncCrmTheme
 
 class MainActivity : ComponentActivity() {
 
+    override fun onStop() {
+        super.onStop()
+        Prefs.setLastActive(this, System.currentTimeMillis())
+    }
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // a customer's financial profile must not be captured by screenshots or
@@ -61,7 +67,10 @@ class MainActivity : ComponentActivity() {
                 var stage by remember { mutableStateOf(0) }
                 when (stage) {
                     0 -> com.swamendu.incrm.ui.SplashScreen {
-                        stage = if (Prefs.lockEnabled(ctx)) 1 else 2
+                        val away = System.currentTimeMillis() - Prefs.lastActive(ctx)
+                        val limit = Prefs.lockAfterMinutes(ctx) * 60_000L
+                        val needsLock = Prefs.lockEnabled(ctx) && (Prefs.lastActive(ctx) == 0L || away > limit)
+                        stage = if (needsLock) 1 else 2
                     }
                     1 -> com.swamendu.incrm.ui.LockScreen { stage = 2 }
                     else -> CrmApp(
