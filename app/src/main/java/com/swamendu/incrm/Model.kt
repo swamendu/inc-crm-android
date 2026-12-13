@@ -91,6 +91,7 @@ data class Customer(
     var policyProduct: String = "",
     var premium: String = "",
     var paymentMode: String = "",   // Y yearly, H half, Q quarter, M monthly
+    var attempts: Int = 0,          // calls made since the last real conversation
     var sumAssured: String = "",
     var renewalDate: String = "",
     var manualValue: String = "",
@@ -368,6 +369,9 @@ object Dates {
         return daysUntil(t) in 0..withinDays.toLong()
     }
 
+    /** Grace is 15 days on monthly mode and 30 on every other mode. */
+    fun graceDays(paymentMode: String): Int = if (paymentMode == "M") 15 else 30
+
     fun isRenewalOverdue(renewal: String): Boolean {
         val t = parseDay(renewal) ?: return false
         return daysUntil(t) < 0
@@ -530,5 +534,24 @@ object Phone {
     fun pretty(raw: String): String {
         val n = normalise(raw)
         return if (n.length == 10) "${n.substring(0, 5)} ${n.substring(5)}" else raw.trim()
+    }
+}
+
+/** Where a policy stands, which decides how urgent the call is. */
+enum class RenewalPhase(val label: String) {
+    NONE("No renewal"),
+    DUE_SOON("Renewal due"),
+    IN_GRACE("In grace"),
+    DEEP_LAPSED("Lapsed")
+}
+
+fun Customer.renewalPhase(): RenewalPhase {
+    val t = Dates.parseDay(renewalDate) ?: return RenewalPhase.NONE
+    val days = Dates.daysUntil(t)
+    return when {
+        days in 0..30 -> RenewalPhase.DUE_SOON
+        days < 0 && -days <= Dates.graceDays(paymentMode) -> RenewalPhase.IN_GRACE
+        days < 0 -> RenewalPhase.DEEP_LAPSED
+        else -> RenewalPhase.NONE
     }
 }

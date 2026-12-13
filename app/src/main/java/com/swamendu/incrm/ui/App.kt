@@ -270,6 +270,7 @@ class CrmState(val ctx: Context, private val scope: kotlinx.coroutines.Coroutine
         if (c.stage != stage) c.log("Stage: ${c.stage.label} → ${stage.label}")
         c.stage = stage
         c.lastContactedAt = System.currentTimeMillis()
+        c.attempts = c.attempts + 1
         c.followUpDate = followUp
         if (note.isNotBlank()) {
             c.notes.add(0, Note(System.currentTimeMillis(), note.trim()))

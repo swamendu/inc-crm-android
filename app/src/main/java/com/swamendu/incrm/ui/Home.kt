@@ -209,17 +209,25 @@ private fun TodaySection(
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         // one card that answers "who do I ring right now?"
-        val renewNow = state.customers.firstOrNull { Dates.isRenewalOverdue(it.renewalDate) }
-            ?: state.customers.firstOrNull { Dates.isRenewalDue(it.renewalDate, 30) }
-        val nextUp = renewNow
-            ?: state.customers.firstOrNull { it.followUp() == FollowUp.OVERDUE || it.followUp() == FollowUp.TODAY }
-            ?: state.customers.firstOrNull { it.lastContactedAt == 0L }
+        // a policy inside its grace period can still be rescued; one that lapsed
+        // years ago cannot. Six unanswered calls earns a 90-day rest.
+        val coolOff = 90L * 24 * 60 * 60 * 1000
+        val reachable = state.customers.filter { c ->
+            c.attempts < 6 || System.currentTimeMillis() - c.lastContactedAt > coolOff
+        }
+        val nextUp =
+            reachable.firstOrNull { it.renewalPhase() == RenewalPhase.IN_GRACE }
+            ?: reachable.firstOrNull { it.followUp() == FollowUp.OVERDUE || it.followUp() == FollowUp.TODAY }
+            ?: reachable.firstOrNull { it.renewalPhase() == RenewalPhase.DUE_SOON }
+            ?: reachable.firstOrNull { it.lastContactedAt == 0L }
+            ?: reachable.firstOrNull { it.renewalPhase() == RenewalPhase.DEEP_LAPSED }
         if (nextUp != null) {
-            val why = when {
-                Dates.isRenewalOverdue(nextUp.renewalDate) -> "Renewal overdue"
-                Dates.isRenewalDue(nextUp.renewalDate, 30) -> "Renewal due"
-                nextUp.lastContactedAt == 0L -> "Never contacted"
-                else -> "Follow-up due"
+            val why = when (nextUp.renewalPhase()) {
+                RenewalPhase.IN_GRACE -> "In grace - still rescueable"
+                RenewalPhase.DUE_SOON -> "Renewal due"
+                RenewalPhase.DEEP_LAPSED -> "Lapsed policy"
+                RenewalPhase.NONE ->
+                    if (nextUp.lastContactedAt == 0L) "Never contacted" else "Follow-up due"
             }
             item {
                 Column(
