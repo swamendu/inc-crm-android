@@ -112,6 +112,7 @@ object Store {
         o.put("dob", c.dob)
         o.put("maturityDate", c.maturityDate)
         o.put("policyStart", c.policyStart)
+        o.put("household", c.household)
         o.put("optedOut", c.optedOut)
         o.put("optedOutAt", c.optedOutAt)
         o.put("sumAssured", c.sumAssured)
@@ -217,6 +218,7 @@ object Store {
             dob = o.optString("dob"),
             maturityDate = o.optString("maturityDate"),
             policyStart = o.optString("policyStart"),
+            household = o.optString("household"),
             optedOut = o.optBoolean("optedOut", false),
             optedOutAt = o.optLong("optedOutAt", 0L),
             sumAssured = o.optString("sumAssured"),

@@ -102,6 +102,7 @@ data class Customer(
     var dob: String = "",           // dd/mm/yyyy; when set, the age is derived from it
     var maturityDate: String = "",  // dd/mm/yyyy, when the policy pays out
     var policyStart: String = "",   // dd/mm/yyyy, when the policy began
+    var household: String = "",     // a shared label that groups one family
     var annualIncome: Double = 0.0,
     var monthlyIncome: Double = 0.0,
     var monthlyExpense: Double = 0.0,

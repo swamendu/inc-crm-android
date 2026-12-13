@@ -69,6 +69,7 @@ fun EditorPane(
     var consentAt by remember { mutableStateOf(existing?.consentAt ?: 0L) }
     var maturityDate by remember { mutableStateOf(existing?.maturityDate ?: "") }
     var policyStart by remember { mutableStateOf(existing?.policyStart ?: "") }
+    var household by remember { mutableStateOf(existing?.household ?: "") }
     var optedOut by remember { mutableStateOf(existing?.optedOut ?: false) }
     var optedOutAt by remember { mutableStateOf(existing?.optedOutAt ?: 0L) }
     var sumAssured by remember { mutableStateOf(existing?.sumAssured ?: "") }
@@ -98,6 +99,7 @@ fun EditorPane(
         c.renewalDate = renewal.trim()
         c.maturityDate = maturityDate.trim()
         c.policyStart = policyStart.trim()
+        c.household = household.trim()
         // the policy's sum assured IS the cover the customer already holds, so the
         // gap calculation should not need it typed a second time
         ValueParser.total(sumAssured).let { if (it > 0) c.existingCover = it }
@@ -199,6 +201,39 @@ fun EditorPane(
                             followUp = Dates.formatDay(System.currentTimeMillis() + days * 86_400_000L)
                         }
                     }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            SectionCard("Household") {
+                Field("Household name", household, "Same words on each member groups them") { household = it }
+                val others = if (household.isBlank()) emptyList() else
+                    state.customers.filter {
+                        it.id != existing?.id && it.household.isNotBlank() &&
+                            it.household.trim().equals(household.trim(), true)
+                    }
+                if (others.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Also in this household",
+                        fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    for (o in others.take(6)) {
+                        Text(
+                            o.name.ifBlank { o.phone } +
+                                if (o.sumAssured.isNotBlank()) "  ·  ₹" + o.sumAssured else "",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    val covered = others.sumOf { ValueParser.total(it.sumAssured) }
+                    Text(
+                        "Their existing cover: ₹" + ValueParser.compact(covered),
+                        fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
 
