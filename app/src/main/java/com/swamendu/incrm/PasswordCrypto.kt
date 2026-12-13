@@ -17,7 +17,7 @@ import java.security.SecureRandom
 object PasswordCrypto {
 
     private const val PREFIX = "INCRMPW1:"
-    private const val ITERATIONS = 120_000
+    private const val ITERATIONS = 600_000
     private const val KEY_BITS = 256
     private const val TAG_BITS = 128
 
