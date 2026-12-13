@@ -224,6 +224,55 @@ private fun TodaySection(
             ?: reachable.firstOrNull { it.renewalPhase() == RenewalPhase.DUE_SOON }
             ?: reachable.firstOrNull { it.lastContactedAt == 0L }
             ?: reachable.firstOrNull { it.renewalPhase() == RenewalPhase.DEEP_LAPSED }
+        val turningSoon = state.customers
+            .filter { !it.optedOut }
+            .mapNotNull { c -> Dates.daysToBirthday(c.dob)?.let { d -> c to d } }
+            .filter { (_, d) -> d <= 30 }
+            .sortedBy { (_, d) -> d }
+        if (turningSoon.isNotEmpty()) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        "TURNING SOON",
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Their cover multiple drops on the birthday. Ring before, not after.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    for ((c, d) in turningSoon.take(5)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    c.name.ifBlank { c.phone },
+                                    fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+                                )
+                                Text(
+                                    "turns " + (Dates.ageFromDob(c.dob) + 1) +
+                                        " · " + if (d == 0) "today" else "in $d days",
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(onClick = { onOpen(c.id) }) {
+                                Text("Open", fontSize = 11.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (nextUp != null) {
             val why = when (nextUp.renewalPhase()) {
                 RenewalPhase.IN_GRACE -> "In grace - still rescueable"

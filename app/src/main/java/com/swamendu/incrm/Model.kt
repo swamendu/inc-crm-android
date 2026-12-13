@@ -385,6 +385,24 @@ object Dates {
         return years.coerceIn(0, 120)
     }
 
+    /** Days until the next birthday, or null when no date of birth is held. */
+    fun daysToBirthday(dob: String, now: Long = System.currentTimeMillis()): Int? {
+        val born = parseDay(dob) ?: return null
+        val b = java.util.Calendar.getInstance().apply { timeInMillis = born }
+        val today = java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val next = java.util.Calendar.getInstance().apply {
+            timeInMillis = today.timeInMillis
+            set(java.util.Calendar.MONTH, b.get(java.util.Calendar.MONTH))
+            set(java.util.Calendar.DAY_OF_MONTH, b.get(java.util.Calendar.DAY_OF_MONTH))
+        }
+        if (next.before(today)) next.add(java.util.Calendar.YEAR, 1)
+        return ((next.timeInMillis - today.timeInMillis) / (24L * 60 * 60 * 1000)).toInt()
+    }
+
     fun graceDays(paymentMode: String): Int = if (paymentMode == "M") 15 else 30
 
     fun isRenewalOverdue(renewal: String): Boolean {
