@@ -10,7 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
 import com.swamendu.incrm.ui.CallingPane
-import com.swamendu.incrm.ui.Theme
+import com.swamendu.incrm.ui.CrmState
+import com.swamendu.incrm.ui.IncCrmTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertTrue
@@ -41,7 +42,7 @@ class ScreenTest {
     fun theCallingScreenRendersItsTargets() {
         val s = state()
         compose.setContent {
-            Theme(dark = false) {
+            IncCrmTheme(dark = false) {
                 CallingPane(s) { }
             }
         }
@@ -54,7 +55,7 @@ class ScreenTest {
     fun aScreenInsideAScrollContainerStillRenders() {
         // the exact shape that broke twice: content inside weight + verticalScroll
         compose.setContent {
-            Theme(dark = false) {
+            IncCrmTheme(dark = false) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     androidx.compose.material3.Text("first row")
                     androidx.compose.material3.Text("second row")
@@ -68,7 +69,7 @@ class ScreenTest {
     @Test
     fun theThemeBuildsWithoutThrowing() {
         // a smoke test: if the palette or typography is broken, this throws
-        compose.setContent { Theme(dark = true) { androidx.compose.material3.Text("ok") } }
+        compose.setContent { IncCrmTheme(dark = true) { androidx.compose.material3.Text("ok") } }
         compose.onNodeWithText("ok").assertIsDisplayed()
         assertTrue(true)
     }
