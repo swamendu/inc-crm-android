@@ -47,8 +47,10 @@ class ScreenTest {
             }
         }
         compose.onNodeWithText("Calling").assertIsDisplayed()
-        compose.onNodeWithText("Today", substring = true).assertIsDisplayed()
+        // "Today" appears more than once on this screen, so ask for the unique labels
         compose.onNodeWithText("Daily target").assertIsDisplayed()
+        compose.onNodeWithText("Monthly target").assertIsDisplayed()
+        compose.onNodeWithText("Send a test notification now").assertIsDisplayed()
     }
 
     @Test
