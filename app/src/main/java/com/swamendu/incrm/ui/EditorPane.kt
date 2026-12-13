@@ -68,6 +68,7 @@ fun EditorPane(
     var paymentMode by remember { mutableStateOf(existing?.paymentMode ?: "") }
     var consentAt by remember { mutableStateOf(existing?.consentAt ?: 0L) }
     var maturityDate by remember { mutableStateOf(existing?.maturityDate ?: "") }
+    var policyStart by remember { mutableStateOf(existing?.policyStart ?: "") }
     var optedOut by remember { mutableStateOf(existing?.optedOut ?: false) }
     var optedOutAt by remember { mutableStateOf(existing?.optedOutAt ?: 0L) }
     var sumAssured by remember { mutableStateOf(existing?.sumAssured ?: "") }
@@ -96,6 +97,7 @@ fun EditorPane(
         c.sumAssured = sumAssured.trim()
         c.renewalDate = renewal.trim()
         c.maturityDate = maturityDate.trim()
+        c.policyStart = policyStart.trim()
         // the policy's sum assured IS the cover the customer already holds, so the
         // gap calculation should not need it typed a second time
         ValueParser.total(sumAssured).let { if (it > 0) c.existingCover = it }
@@ -249,6 +251,7 @@ fun EditorPane(
                 }
                 Spacer(Modifier.height(8.dp))
                 Field("Sum assured (₹)", sumAssured, KeyboardType.Decimal) { sumAssured = it }
+                Field("Policy start (dd/mm/yyyy)", policyStart, KeyboardType.Number) { policyStart = it }
                 Field("Renewal date (dd/mm/yyyy)", renewal, KeyboardType.Number) { renewal = it }
                 Field("Maturity / payout date (dd/mm/yyyy)", maturityDate, KeyboardType.Number) { maturityDate = it }
                 if (renewal.isNotBlank() && Dates.parseDay(renewal) == null) {

@@ -665,6 +665,36 @@ fun InsightsSection(state: CrmState, onOpen: (String) -> Unit) {
                 KpiCard("Max cover", "₹" + ValueParser.compact(t.totalCover), "underwriting ceiling", Green, Modifier.weight(1f))
             }
             Hairline()
+            // 13th-month persistency: of the policies that have crossed a year,
+            // how many are still alive. This is what an insurer judges an agent on.
+            val aged = state.customers.filter { c ->
+                Dates.parseDay(c.policyStart)?.let { d -> Dates.daysUntil(d) < -365 } == true
+            }
+            if (aged.isNotEmpty()) {
+                val alive = aged.count { it.renewalPhase() != RenewalPhase.DEEP_LAPSED }
+                val pct = (alive * 100) / aged.size
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(14.dp)) {
+                    Text(
+                        "13TH-MONTH PERSISTENCY",
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "$pct%",
+                        fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                        color = if (pct >= 80) Green else if (pct >= 60) Amber else MaterialTheme.colorScheme.error
+                    )
+                    Text(
+                        "$alive of ${aged.size} policies older than a year are still in force",
+                        fontSize = 10.5.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Hairline()
+            }
+
+            Hairline()
             Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(14.dp)) {
                 Text(
                     "PIPELINE",
