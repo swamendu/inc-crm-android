@@ -99,6 +99,7 @@ data class Customer(
     var renewalDate: String = "",
     var manualValue: String = "",
     var age: Int = 0,
+    var dob: String = "",           // dd/mm/yyyy; when set, the age is derived from it
     var annualIncome: Double = 0.0,
     var monthlyIncome: Double = 0.0,
     var monthlyExpense: Double = 0.0,
@@ -373,6 +374,17 @@ object Dates {
     }
 
     /** Grace is 15 days on monthly mode and 30 on every other mode. */
+    /** Whole years between a dd/mm/yyyy birth date and today. */
+    fun ageFromDob(dob: String, now: Long = System.currentTimeMillis()): Int {
+        val born = parseDay(dob) ?: return 0
+        val a = java.util.Calendar.getInstance().apply { timeInMillis = born }
+        val b = java.util.Calendar.getInstance().apply { timeInMillis = now }
+        var years = b.get(java.util.Calendar.YEAR) - a.get(java.util.Calendar.YEAR)
+        val before = b.get(java.util.Calendar.DAY_OF_YEAR) < a.get(java.util.Calendar.DAY_OF_YEAR)
+        if (before) years -= 1
+        return years.coerceIn(0, 120)
+    }
+
     fun graceDays(paymentMode: String): Int = if (paymentMode == "M") 15 else 30
 
     fun isRenewalOverdue(renewal: String): Boolean {

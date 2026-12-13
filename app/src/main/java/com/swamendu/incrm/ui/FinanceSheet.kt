@@ -42,6 +42,7 @@ import com.swamendu.incrm.ValueParser
 @Composable
 fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
     var age by remember { mutableStateOf(if (customer.age > 0) customer.age.toString() else "") }
+    var dob by remember { mutableStateOf(customer.dob) }
     var monthly by remember {
         mutableStateOf(
             when {
@@ -80,6 +81,11 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
 
+                Field("Date of birth (dd/mm/yyyy)", dob, "Age follows from it, and never goes stale") {
+                    dob = it
+                    val computed = com.swamendu.incrm.Dates.ageFromDob(dob)
+                    if (computed > 0) age = computed.toString()
+                }
                 Field("Age", age, "Used for the cover multiple") {
                     age = it.filter { ch -> ch.isDigit() }.take(2)
                 }
@@ -166,6 +172,7 @@ fun FinanceSheet(customer: Customer, state: CrmState, onClose: () -> Unit) {
                 enabled = true,
                 onClick = {
                     customer.age = ageN
+                    customer.dob = dob.trim()
                     customer.monthlyIncome = monthlyN
                     customer.annualIncome = annual
                     customer.monthlyExpense = expenseN
