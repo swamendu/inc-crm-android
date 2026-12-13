@@ -207,7 +207,12 @@ fun EditorPane(
             Spacer(Modifier.height(10.dp))
 
             SectionCard("Household") {
-                Field("Household name", household, "Same words on each member groups them") { household = it }
+                Field("Household name", household) { household = it }
+                Text(
+                    "Same words on each member groups them into one family",
+                    fontSize = 9.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 val others = if (household.isBlank()) emptyList() else
                     state.customers.filter {
                         it.id != existing?.id && it.household.isNotBlank() &&
