@@ -146,11 +146,18 @@ class DeepTest {
 
     @Test
     fun checkupScoreStaysInRange() {
-        for (n in 0..10) {
-            val answers = List(10) { n % 3 }
-            val score = Fhc.score(answers)
-            assertTrue("score $score for pattern $n", score in 0..100)
+        val patterns = listOf(FhcAnswer.YES, FhcAnswer.PARTIAL, FhcAnswer.NO, FhcAnswer.NA)
+        for (a in patterns) {
+            val answers = (1..10).associateWith { a }
+            val r = Fhc.score(answers)
+            assertTrue("all ${a.name}: percent ${r.percent}", r.percent in 0..100)
+            assertTrue("all ${a.name}: earned never above available", r.earned <= r.available)
         }
+        // the all-yes case must not be a perfect score: Q8 is reverse scored
+        val allYes = Fhc.score((1..10).associateWith { FhcAnswer.YES })
+        assertTrue("all yes is ${allYes.percent}, should be under 100", allYes.percent < 100)
+        // no answers at all is zero, not a divide by zero
+        assertEquals("no answers is 0", 0, Fhc.score(emptyMap()).percent)
     }
 
     /* ---------- the card ---------- */
