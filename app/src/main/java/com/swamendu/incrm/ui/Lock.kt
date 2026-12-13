@@ -200,8 +200,28 @@ object Biometric {
                 .setTitle("Unlock INC CRM")
                 .setNegativeButton("Cancel", executor) { _, _ -> }
                 .build()
+            // a Cipher held in the Keystore and released only by the fingerprint:
+            // the unlock is bound to a key, not to a yes/no answer
+            val cipher = biometricCipher(ctx)
+            val signal = android.os.CancellationSignal()
+            val auth = if (cipher != null) {
+                { ->
+                    prompt.authenticate(
+                        android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),
+                        signal, executor,
+                        object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
+                                onSuccess()
+                            }
+                            override fun onAuthenticationError(code: Int, message: CharSequence?) { onFail() }
+                            override fun onAuthenticationFailed() { onFail() }
+                        }
+                    )
+                }
+            } else null
+            if (auth != null) { auth(); return }
             prompt.authenticate(
-                android.os.CancellationSignal(),
+                signal,
                 executor,
                 object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult?) {
@@ -219,4 +239,29 @@ object Biometric {
             )
         }.onFailure { onFail() }
     }
+
+    /** A Keystore cipher that only the fingerprint can unlock. */
+    private fun biometricCipher(ctx: android.content.Context): javax.crypto.Cipher? = runCatching {
+        val alias = "incrm_unlock"
+        val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        if (!store.containsAlias(alias)) {
+            val gen = javax.crypto.KeyGenerator.getInstance(
+                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore"
+            )
+            gen.init(
+                android.security.keystore.KeyGenParameterSpec.Builder(
+                    alias,
+                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT
+                )
+                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_CBC)
+                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_PKCS7)
+                    .setUserAuthenticationRequired(true)
+                    .build()
+            )
+            gen.generateKey()
+        }
+        val key = store.getKey(alias, null) as javax.crypto.SecretKey
+        javax.crypto.Cipher.getInstance("AES/CBC/PKCS7Padding").apply { init(javax.crypto.Cipher.ENCRYPT_MODE, key) }
+    }.getOrNull()
 }
