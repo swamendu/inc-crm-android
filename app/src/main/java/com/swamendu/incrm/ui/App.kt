@@ -701,6 +701,7 @@ fun CrmApp(
                     runCatching {
                         ctx.contentResolver.openOutputStream(uri)?.use {
                             Store.writeTo(it, state.customers, backupPassword, Prefs.dump(ctx))
+                                Audit.log(ctx, "Backup written: ${state.customers.size} customers")
                         }
                         true
                     }.getOrDefault(false)
@@ -871,6 +872,7 @@ fun CrmApp(
                     scope.launch {
                         val loaded = withContext(Dispatchers.IO) {
                             runCatching {
+                                Audit.log(ctx, "Restore started")
                                 val restoredPrefs = ctx.contentResolver.openInputStream(uri!!)?.use {
                                     Store.readPrefs(it, pw)
                                 }
@@ -1359,6 +1361,7 @@ fun CrmApp(
             },
             confirmButton = {
                 TextButton(onClick = {
+                    Audit.log(ctx, "ALL DATA DELETED by the user")
                     state.resetAll()
                     confirmReset = false
                     toast(ctx, "All data deleted.")

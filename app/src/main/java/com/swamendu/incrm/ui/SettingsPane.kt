@@ -458,6 +458,42 @@ fun SettingsPane(
             )
         }
 
+        SectionLabel("Records")
+        Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
+            var showAudit by remember { mutableStateOf(false) }
+            SettingRow(
+                AppIcons.Document, "Activity log",
+                "Backups, restores and deletions, kept for a year",
+                { showAudit = true }
+            )
+            if (showAudit) {
+                val entries = remember { com.swamendu.incrm.Audit.read(ctx) }
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showAudit = false },
+                    title = { Text("Activity log", fontWeight = FontWeight.Bold, fontSize = 15.sp) },
+                    text = {
+                        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                            if (entries.isEmpty()) {
+                                Text(
+                                    "Nothing recorded yet. Backups, restores and deletions appear here.",
+                                    fontSize = 11.5.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                for ((at, what) in entries.take(80)) {
+                                    val d = java.text.SimpleDateFormat("dd/MM/yy HH:mm", java.util.Locale.UK)
+                                        .format(java.util.Date(at))
+                                    Text("$d  ·  $what", fontSize = 11.sp)
+                                    Hairline()
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showAudit = false }) { Text("Close") } }
+                )
+            }
+        }
+
         SectionLabel(S.get("s.danger", state.lang))
         Column(Modifier.background(MaterialTheme.colorScheme.surface)) {
             SettingRow(
