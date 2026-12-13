@@ -66,6 +66,7 @@ fun EditorPane(
     var policyProduct by remember { mutableStateOf(existing?.policyProduct ?: "") }
     var premium by remember { mutableStateOf(existing?.premium ?: "") }
     var paymentMode by remember { mutableStateOf(existing?.paymentMode ?: "") }
+    var consentAt by remember { mutableStateOf(existing?.consentAt ?: 0L) }
     var sumAssured by remember { mutableStateOf(existing?.sumAssured ?: "") }
     var renewal by remember { mutableStateOf(existing?.renewalDate ?: "") }
     var duplicateOf by remember { mutableStateOf<Customer?>(null) }
@@ -86,6 +87,7 @@ fun EditorPane(
         c.policyProduct = policyProduct.trim()
         c.premium = premium.trim()
         c.paymentMode = paymentMode
+        c.consentAt = consentAt
         c.sumAssured = sumAssured.trim()
         c.renewalDate = renewal.trim()
         // the policy's sum assured IS the cover the customer already holds, so the
@@ -188,6 +190,31 @@ fun EditorPane(
                         Chip(label, false) {
                             followUp = Dates.formatDay(System.currentTimeMillis() + days * 86_400_000L)
                         }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            SectionCard("Consent to be contacted") {
+                Text(
+                    "Record when he agreed to be called or messaged. Leave it off and the app " +
+                        "will still show him, but the record is what a complaint turns on.",
+                    fontSize = 10.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Chip("Given", consentAt > 0L) {
+                        consentAt = if (consentAt > 0L) 0L else System.currentTimeMillis()
+                    }
+                    if (consentAt > 0L) {
+                        Text(
+                            com.swamendu.incrm.Dates.formatDay(consentAt),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                     }
                 }
             }
