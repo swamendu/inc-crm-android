@@ -47,6 +47,7 @@ import com.swamendu.incrm.Phone
 import com.swamendu.incrm.Prefs
 import com.swamendu.incrm.RenewalPhase
 import com.swamendu.incrm.renewalPhase
+import com.swamendu.incrm.propensity
 import com.swamendu.incrm.S
 import com.swamendu.incrm.Stage
 import com.swamendu.incrm.ValueParser
@@ -224,6 +225,57 @@ private fun TodaySection(
             ?: reachable.firstOrNull { it.renewalPhase() == RenewalPhase.DUE_SOON }
             ?: reachable.firstOrNull { it.lastContactedAt == 0L }
             ?: reachable.firstOrNull { it.renewalPhase() == RenewalPhase.DEEP_LAPSED }
+        val topTen = state.customers
+            .filter { !it.optedOut }
+            .map { it to it.propensity() }
+            .sortedByDescending { (_, s) -> s }
+            .take(10)
+        if (topTen.isNotEmpty()) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp)
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        "TOP 10 THIS MONTH",
+                        fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.9.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "Warmth, age, surplus, existing cover, maturities and age changes - not cover gap.",
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    for ((c, sc) in topTen) {
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onOpen(c.id) }.padding(vertical = 4.dp),
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                        ) {
+                            Text(
+                                sc.toString(),
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                                color = if (sc >= 60) Green else if (sc >= 35) Amber else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.width(28.dp),
+                                style = Tabular
+                            )
+                            Text(
+                                c.name.ifBlank { c.phone },
+                                fontSize = 12.5.sp, maxLines = 1,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                c.stage.label,
+                                fontSize = 9.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         val turningSoon = state.customers
             .filter { !it.optedOut }
             .mapNotNull { c -> Dates.daysToBirthday(c.dob)?.let { d -> c to d } }

@@ -591,3 +591,74 @@ fun Customer.renewalPhase(): RenewalPhase {
         else -> RenewalPhase.NONE
     }
 }
+
+/**
+ * How likely this person is to buy this month, out of 100.
+ *
+ * Deterministic and offline - no model, no training, nothing that can drift. The
+ * weights are a judgement about life-insurance buying, not a measured result, and
+ * they are written here so they can be argued with and changed.
+ */
+fun Customer.propensity(): Int {
+    var score = 0
+
+    // warmth: talked recently, and kept the appointment
+    val daysSince = if (lastContactedAt == 0L) 999L
+                    else ((System.currentTimeMillis() - lastContactedAt) / 86_400_000L)
+    score += when {
+        daysSince <= 14 -> 25
+        daysSince <= 45 -> 18
+        daysSince <= 120 -> 10
+        daysSince == 999L -> 6      // never contacted: unknown, not warm
+        else -> 2
+    }
+
+    // prime buying age
+    val a = if (dob.isNotBlank()) Dates.ageFromDob(dob) else age
+    score += when {
+        a in 28..45 -> 20
+        a in 25..27 || a in 46..52 -> 14
+        a in 18..24 -> 8
+        a > 52 -> 5
+        else -> 4
+    }
+
+    // money left at the end of the month
+    val surplus = monthlyIncome - monthlyExpense - monthlyEmi
+    score += when {
+        monthlyIncome <= 0.0 -> 0
+        surplus >= 20_000 -> 15
+        surplus >= 10_000 -> 12
+        surplus >= 5_000 -> 8
+        surplus > 0 -> 4
+        else -> 0
+    }
+
+    // a little trust already: one or two policies is the sweet spot
+    val held = if (existingCover > 0) 1 else 0
+    score += when (held) {
+        1 -> 10
+        else -> 4
+    }
+
+    // a payout arriving is a conversation arriving
+    Dates.parseDay(maturityDate)?.let { if (Dates.daysUntil(it) in 0..365) score += 10 }
+
+    // about to cross into a lower underwriting band
+    val days = Dates.daysToBirthday(dob)
+    if (days != null && days <= 45) {
+        val next = a + 1
+        if (next in listOf(31, 36, 41, 46, 51, 56)) score += 10 else score += 4
+    }
+
+    // a live EMI means obligations, and usually a reason to talk
+    if (monthlyEmi > 0) score += 5
+
+    // burnt out: six tries without a conversation
+    if (attempts >= 6) score -= 30
+
+    // asked not to be contacted: never
+    if (optedOut) return 0
+
+    return score.coerceIn(0, 100)
+}
